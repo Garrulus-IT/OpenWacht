@@ -188,7 +188,7 @@ func (s *Server) escalate(ctx context.Context, tx pgx.Tx, maint maintenanceSet, 
 			failed++
 			continue
 		}
-		if _, err := s.pool.Exec(context.WithoutCancel(ctx), `SELECT openwacht.escalation_sent($1::uuid[], $2)`, alarmsOf[ch.id], ch.id); err != nil {
+		if err := s.markEscalated(ctx, alarmsOf[ch.id], ch.id); err != nil {
 			slog.Warn("Eskalation: Versand nicht vermerkt", "kanal", ch.id, "fehler", err)
 			failed++
 			continue
@@ -196,6 +196,27 @@ func (s *Server) escalate(ctx context.Context, tx pgx.Tx, maint maintenanceSet, 
 		sent++
 	}
 	return sent, failed
+}
+
+// escalationMarkTimeout begrenzt das Vermerken einer verschickten Eskalation.
+var escalationMarkTimeout = 30 * time.Second // Variable für Tests
+
+// markEscalated vermerkt den Versand über eine eigene Verbindung, damit er auch
+// gilt, wenn die Transaktion des Durchlaufs später zurückgerollt wird. Ein
+// Abbruch des Durchlaufs (Beenden der Zentrale) bricht das Vermerken nicht ab,
+// sonst ginge die Eskalation beim nächsten Start doppelt raus.
+//
+// Sperren gibt es dabei nicht: Der Vermerk fasst nur Alarme an, die mindestens
+// fünf Minuten alt sind (escalate_after_min ab 5), also nie einen, den der
+// Durchlauf gerade erst angelegt hat. Er kann aber auf eine freie Verbindung
+// im Pool warten, während der Durchlauf seine hält. Die Wartezeit ist darum
+// begrenzt; schlägt sie fehl, zählt der Kanal als fehlgeschlagen und die
+// Eskalation geht im nächsten Durchlauf noch einmal raus.
+func (s *Server) markEscalated(ctx context.Context, alarms []string, channel string) error {
+	mctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), escalationMarkTimeout)
+	defer cancel()
+	_, err := s.pool.Exec(mctx, `SELECT openwacht.escalation_sent($1::uuid[], $2)`, alarms, channel)
+	return err
 }
 
 // handleChannelDelivery: Bereitschaft und Eskalation eines Kanals (Admins

@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/garrulus-it/openwacht/internal/alarm"
 )
 
@@ -206,5 +208,44 @@ func TestAbhaengigkeitenUndEskalation(t *testing.T) {
 	expectStatus(t, "Haupt immer", esk("v_it", chHaupt, map[string]any{}), 200)
 	if got := round(); len(got["haupt"]) != 1 {
 		t.Errorf("nachgeholt: %+v", got)
+	}
+}
+
+// TestEskalationVermerkPoolVoll: Hält der Durchlauf die einzige Verbindung,
+// wartet das Vermerken nicht ewig, sondern meldet nach der Zeitgrenze einen
+// Fehler (die Eskalation geht dann im nächsten Durchlauf noch einmal raus).
+func TestEskalationVermerkPoolVoll(t *testing.T) {
+	verwaltungSetup(t)
+	ctx := context.Background()
+	pcfg := pool.Config()
+	pcfg.MaxConns, pcfg.MinConns = 1, 0
+	klein, err := pgxpool.NewWithConfig(ctx, pcfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer klein.Close()
+	s, err := New(vServer.cfg, klein, testKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	alt := escalationMarkTimeout
+	escalationMarkTimeout = 300 * time.Millisecond
+	defer func() { escalationMarkTimeout = alt }()
+
+	tx, err := klein.Begin(ctx) // wie der Alarmdurchlauf: hält die Verbindung
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx)
+	id, _ := newUUID()
+	done := make(chan error, 1)
+	go func() { done <- s.markEscalated(ctx, []string{id}, id) }()
+	select {
+	case err := <-done:
+		if err == nil {
+			t.Error("Vermerk ohne freie Verbindung gelungen")
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("Vermerk hängt trotz Zeitgrenze")
 	}
 }

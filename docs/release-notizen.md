@@ -1,5 +1,11 @@
 # Release-Notizen OpenWacht
 
+## Unveröffentlicht
+
+- **Eskalation hängt nicht mehr bei vollem Verbindungspool.** Das Vermerken einer verschickten Eskalation wartet
+  höchstens 30 Sekunden auf eine freie Datenbankverbindung. Klappt es nicht, gilt der Versand als fehlgeschlagen und
+  die Eskalation geht im nächsten Durchlauf noch einmal raus, statt den Alarmdurchlauf anzuhalten.
+
 ## 1.0.14
 
 - **Seite „Downloads“.** Alle Agents (Windows, Linux, macOS, FreeBSD), die MSI, die Desktop-App und die Agent-Pakete
