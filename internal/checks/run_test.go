@@ -201,8 +201,8 @@ func TestTLS(t *testing.T) {
 	}
 	expect(t, "gültig", check("dms.test", p.server(t, "dms.test", 100*day, true), ""), OK, "Aussteller Test Zwischen-CA")
 	expect(t, "Restlaufzeit", check("dms.test", p.server(t, "dms.test", 100*day, true), ""), OK, "noch 99 Tage")
-	expect(t, "Warnung", check("dms.test", p.server(t, "dms.test", 10*day, true), ""), Warn, "läuft in 9 Tage")
-	expect(t, "kritisch", check("dms.test", p.server(t, "dms.test", 3*day, true), ""), Crit, "läuft in 2 Tage")
+	expect(t, "Warnung", check("dms.test", p.server(t, "dms.test", 10*day, true), ""), Warn, "läuft in 9 Tagen ab")
+	expect(t, "kritisch", check("dms.test", p.server(t, "dms.test", 3*day, true), ""), Crit, "läuft in 2 Tagen ab")
 	expect(t, "eigene Schwellen", check("dms.test", p.server(t, "dms.test", 3*day, true), `,"warnung_tage":2,"kritisch_tage":1`), OK, "gültig bis")
 	expect(t, "weniger als ein Tag", check("dms.test", p.server(t, "dms.test", 10*time.Hour, true), ""), Crit, "weniger als 1 Tag")
 	expect(t, "abgelaufen", check("dms.test", p.server(t, "dms.test", -day, true), ""), Crit, "abgelaufen am")

@@ -278,6 +278,14 @@ func explainVerify(cv *tls.CertificateVerificationError) string {
 }
 
 // remaining: bewusst grob, damit sich die Meldung nicht bei jedem Lauf ändert.
+// remainingIn: dieselbe Angabe im Dativ für „läuft in … ab“.
+func remainingIn(d time.Duration) string {
+	if days := d.Hours() / 24; days >= 2 {
+		return fmt.Sprintf("%d Tagen", int(days))
+	}
+	return remaining(d)
+}
+
 func remaining(d time.Duration) string {
 	days := d.Hours() / 24
 	switch {
@@ -366,9 +374,9 @@ func (r *Runner) tls(ctx context.Context, s Spec, timeout time.Duration) Result 
 	case problem != "":
 		return Result{Crit, problem + "; gültig bis " + until + by, "", 0}
 	case left < critAt:
-		return Result{Crit, "läuft in " + remaining(left) + " ab (" + until + ")" + by, "", 0}
+		return Result{Crit, "läuft in " + remainingIn(left) + " ab (" + until + ")" + by, "", 0}
 	case left < warnAt:
-		return Result{Warn, "läuft in " + remaining(left) + " ab (" + until + ")" + by, "", 0}
+		return Result{Warn, "läuft in " + remainingIn(left) + " ab (" + until + ")" + by, "", 0}
 	}
 	return Result{OK, "gültig bis " + until + " (noch " + remaining(left) + ")" + by, "", 0}
 }

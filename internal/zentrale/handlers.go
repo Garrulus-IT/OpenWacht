@@ -23,6 +23,12 @@ import (
 const msgLoginFailed = "Anmeldung fehlgeschlagen. Prüfe E-Mail und Passwort. Nach mehreren Fehlversuchen wird das Konto kurz gesperrt."
 
 func internalError(w http.ResponseWriter, where string, err error) {
+	// Abgebrochen hat der Browser (Seitenwechsel, Neuladen), kein Fehler der Zentrale.
+	if errors.Is(err, context.Canceled) {
+		slog.Debug("Anfrage abgebrochen", "ort", where)
+		writeError(w, http.StatusInternalServerError, "Anfrage abgebrochen.")
+		return
+	}
 	slog.Error("interner Fehler", "ort", where, "fehler", err)
 	writeError(w, http.StatusInternalServerError, "Interner Fehler.")
 }

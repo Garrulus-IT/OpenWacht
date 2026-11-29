@@ -34,6 +34,10 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 - **Eskalation hängt nicht mehr bei vollem Verbindungspool.** Das Vermerken einer verschickten Eskalation wartet
   höchstens 30 Sekunden auf eine freie Datenbankverbindung. Klappt es nicht, gilt der Versand als fehlgeschlagen und
   die Eskalation geht im nächsten Durchlauf noch einmal raus, statt den Alarmdurchlauf anzuhalten.
+- **Zertifikate:** Die Meldung bei bald ablaufenden Zertifikaten lautet „läuft in 9 Tagen ab“ (bisher „in 9 Tage ab“).
+- **Protokoll:** Bricht der Browser eine Anfrage ab (schneller Seitenwechsel, Neuladen), steht dafür kein Eintrag
+  „interner Fehler … context canceled“ mehr mit Stufe ERROR im Protokoll der Zentrale.
+- **Handbuch:** Die Befehle zum Kopieren in Kapitel 1, 5 und 14 nennen die Pakete von 1.0.15 (bisher 1.0.14).
 
 ## 1.0.14
 
