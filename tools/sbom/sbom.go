@@ -52,6 +52,30 @@ type Input struct {
 	Fonts    []Font    // Schriftdateien der Oberfläche (optional, LoadFonts)
 }
 
+// goLizenzen: Lizenz (SPDX) je Go-Modul aus go.mod, aus der LICENSE-Datei des
+// Moduls abgelesen. go.sum hat keine Lizenzen und der Bau liest den
+// Modul-Cache nicht, deshalb von Hand; ein Test verlangt einen Eintrag für
+// jedes Modul.
+var goLizenzen = map[string]string{
+	"github.com/Azure/go-ntlmssp":     "MIT",
+	"github.com/go-asn1-ber/asn1-ber": "MIT",
+	"github.com/go-ldap/ldap/v3":      "MIT",
+	"github.com/google/uuid":          "BSD-3-Clause",
+	"github.com/gosnmp/gosnmp":        "BSD-3-Clause",
+	"github.com/jackc/pgpassfile":     "MIT",
+	"github.com/jackc/pgservicefile":  "MIT",
+	"github.com/jackc/pgx/v5":         "MIT",
+	"github.com/jackc/puddle/v2":      "MIT",
+	"golang.org/x/crypto":             "BSD-3-Clause",
+	"golang.org/x/mod":                "BSD-3-Clause",
+	"golang.org/x/sync":               "BSD-3-Clause",
+	"golang.org/x/sys":                "BSD-3-Clause",
+	"golang.org/x/telemetry":          "BSD-3-Clause",
+	"golang.org/x/text":               "BSD-3-Clause",
+	"golang.org/x/tools":              "BSD-3-Clause",
+	"golang.org/x/vuln":               "BSD-3-Clause",
+}
+
 // Grenzen gegen kaputte oder fremde Eingaben.
 const (
 	maxComponents = 5000
@@ -133,6 +157,9 @@ func Generate(in Input) ([]byte, error) {
 		} else {
 			c.Scope = "excluded"
 			c.Properties = append(c.Properties, property{"openwacht:verwendung", "nur Entwicklung und Werkzeuge, nicht ausgeliefert"})
+		}
+		if lic := goLizenzen[path]; lic != "" {
+			c.Licenses = []license{{Expression: lic}}
 		}
 		if m.Indirect {
 			c.Properties = append(c.Properties, property{"openwacht:go-indirekt", "true"})

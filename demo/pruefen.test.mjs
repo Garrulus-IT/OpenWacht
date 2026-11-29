@@ -153,6 +153,9 @@ test("Jede Seite lässt sich direkt aufrufen", async () => {
     await p.waitForSelector(".app", { timeout: 30000 });
     await p.waitForFunction((t) => document.title === `${t} – OpenWacht`, titel, { timeout: 10000 }).catch(() => {});
     assert.equal(await p.title(), `${titel} – OpenWacht`, `direkter Aufruf von ${pfad}`);
+    // Genau eine Hauptüberschrift je Seite (Screenreader springen dorthin).
+    await p.waitForSelector("main h1", { state: "attached", timeout: 10000 }).catch(() => {});
+    assert.equal(await p.locator("main h1").count(), 1, `Hauptüberschrift auf ${pfad}`);
   }
 });
 

@@ -38,6 +38,19 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 - **Protokoll:** Bricht der Browser eine Anfrage ab (schneller Seitenwechsel, Neuladen), steht dafür kein Eintrag
   „interner Fehler … context canceled“ mehr mit Stufe ERROR im Protokoll der Zentrale.
 - **Handbuch:** Die Befehle zum Kopieren in Kapitel 1, 5 und 14 nennen die Pakete von 1.0.15 (bisher 1.0.14).
+- **Zweiter Faktor:** Die Sperre nach zehn falschen Codes in 15 Minuten hält jetzt auch gleichzeitig geschickten Codes
+  stand. Bisher wurde die Sperre vor der Prüfung nur abgefragt und erst danach gezählt; viele gleichzeitige Codes kamen
+  so an ihr vorbei. Jeder Versuch wird jetzt vor der Prüfung gebucht (Migration 0065).
+- **Datenbank kurz weg:** Ist PostgreSQL kurz nicht erreichbar (Neustart, Update), meldet die Zentrale niemanden mehr
+  ab. Bisher löschte sie dabei das Sitzungs-Cookie, und alle Browser und Desktop-Apps mit Konto mussten sich neu
+  anmelden. Jetzt antwortet sie mit 503, die Sitzung gilt danach weiter.
+- **Agent-Setup auf Englisch:** Die Meldungen der Eingabeprüfung (z. B. bei einem Token mit falscher Länge) erscheinen
+  im englischen Setup auf Englisch. Ändert sich Zentrale oder Token nach „Verbindung prüfen“, verschwindet das alte
+  Ergebnis.
+- **Desktop-Setup:** Der Hinweis auf der Seite „Entfernt“ empfiehlt nicht mehr einen Befehl der schon entfernten App.
+- **Barrierefreiheit:** Die Seiten Hosts, Topologie, SNMP-Profile und Wandanzeigen haben eine Hauptüberschrift für
+  Screenreader.
+- **Stückliste:** Die Go-Module stehen mit ihrer Lizenz in der Stückliste (CycloneDX).
 
 ## 1.0.14
 

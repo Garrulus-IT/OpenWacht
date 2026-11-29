@@ -272,12 +272,21 @@ func (l *lauf) registrierung() {
 		l.ein.Zentrale, l.ein.Token, l.ein.Hostname = strings.TrimSpace(l.a.Wert(zen)), strings.TrimSpace(l.a.Wert(tok)), strings.TrimSpace(l.a.Wert(host))
 	}
 	felder := map[string]*setup.Element{"zentrale": zen, "token": tok, "hostname": host}
+	// Ändert sich Zentrale oder Token, gilt das Ergebnis des Verbindungstests nicht mehr.
+	vergessen := func() {
+		if pruef.Ergebnis != setup.Offen {
+			pruef.Unter, pruef.Ergebnis = "", setup.Offen
+			l.a.Neuzeichnen()
+		}
+	}
+	zen.BeiAenderung, tok.BeiAenderung = vergessen, vergessen
 	zeigeFehler := func(err error) {
 		fehl.Text, fehl.Versteckt = err.Error(), false
 		var ef *setup.Eingabefehler
 		if errors.As(err, &ef) {
+			fehl.Text = ef.Text(l.sp)
 			if f := felder[ef.Feld]; f != nil {
-				fehl.Text = setup.OhneKuerzel(f.Text) + ": " + err.Error()
+				fehl.Text = setup.OhneKuerzel(f.Text) + ": " + ef.Text(l.sp)
 				l.a.Fokus(f)
 			}
 		}
@@ -296,6 +305,9 @@ func (l *lauf) registrierung() {
 		go func() {
 			err := agent.Verbindungstest(context.Background(), z, t)
 			l.a.ImFenster(func() {
+				if strings.TrimSpace(l.a.Wert(zen)) != z || strings.TrimSpace(l.a.Wert(tok)) != t {
+					return // Eingaben inzwischen geändert: Ergebnis gilt nicht mehr
+				}
 				switch {
 				case err == nil:
 					pruef.Unter, pruef.Ergebnis = l.T("a_pruefen_ok"), setup.Erledigt
@@ -397,12 +409,13 @@ func (l *lauf) sensoren() {
 				fehl.Text, fehl.Versteckt, komma.Versteckt = err.Error(), false, true
 				var ef *setup.Eingabefehler
 				if errors.As(err, &ef) {
+					fehl.Text = ef.Text(l.sp)
 					switch ef.Feld {
 					case "ordner":
-						fehl.Text = setup.OhneKuerzel(l.T("a_s_datei")) + " " + err.Error()
+						fehl.Text = setup.OhneKuerzel(l.T("a_s_datei")) + " " + ef.Text(l.sp)
 						l.a.Fokus(ordner)
 					case "indikatoren":
-						fehl.Text = setup.OhneKuerzel(l.T("a_s_leistungsindikator")) + " " + err.Error()
+						fehl.Text = setup.OhneKuerzel(l.T("a_s_leistungsindikator")) + " " + ef.Text(l.sp)
 						l.a.Fokus(ind)
 					}
 				}
@@ -428,6 +441,10 @@ func (l *lauf) sammler() {
 			l.ein.Netze = l.a.Wert(netze)
 			if err := l.ein.PruefenFreigaben(); err != nil {
 				fehl.Text, fehl.Versteckt = err.Error(), false
+				var ef *setup.Eingabefehler
+				if errors.As(err, &ef) {
+					fehl.Text = ef.Text(l.sp)
+				}
 				l.a.Fokus(netze)
 				l.a.Neuzeichnen()
 				return

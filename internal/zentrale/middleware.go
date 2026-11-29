@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"mime"
 	"net"
 	"net/http"
@@ -17,6 +18,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 const sessionCookie = "__Host-openwacht"
@@ -166,6 +169,13 @@ func (s *Server) requireSession(allowWithoutMFA bool, next http.Handler) http.Ha
 		err = s.pool.QueryRow(r.Context(),
 			`SELECT user_id::text, kind, totp_enabled FROM openwacht.session_get($1)`, th).
 			Scan(&sess.UserID, &kind, &sess.TOTPEnabled)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			// Datenbank nicht erreichbar (Neustart, Update): nicht abmelden,
+			// die Sitzung gilt danach weiter.
+			slog.Warn("Sitzung nicht prüfbar", "fehler", err)
+			writeError(w, http.StatusServiceUnavailable, "Die Datenbank ist gerade nicht erreichbar. Bitte gleich noch einmal versuchen.")
+			return
+		}
 		if err != nil || kind != "voll" {
 			s.clearCookie(w, sessionCookie)
 			writeError(w, http.StatusUnauthorized, "Nicht angemeldet.")

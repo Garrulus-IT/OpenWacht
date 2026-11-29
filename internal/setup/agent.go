@@ -40,26 +40,38 @@ const maxFeld = 250
 
 // Eingabefehler nennt das Feld, das nicht passt.
 type Eingabefehler struct {
-	Feld string // "zentrale", "token", "hostname", "ordner", "indikatoren", "netze"
-	Err  error
+	Feld       string // "zentrale", "token", "hostname", "ordner", "indikatoren", "netze"
+	Err        error
+	Schluessel string // Text in texte_agent.go für die Anzeige
 }
 
 func (e *Eingabefehler) Error() string { return e.Err.Error() }
 
-func feldFehler(feld, text string) error { return &Eingabefehler{feld, errors.New(text)} }
+// Text: Meldung in der Sprache des Setups. Deutsch bleibt die genaue Meldung
+// der Prüfung, Englisch der Text aus der Tabelle.
+func (e *Eingabefehler) Text(s Sprache) string {
+	if s == Deutsch || e.Schluessel == "" {
+		return e.Err.Error()
+	}
+	return s.T(e.Schluessel)
+}
+
+func feldFehler(feld, schluessel string) error {
+	return &Eingabefehler{feld, errors.New(Deutsch.T(schluessel)), schluessel}
+}
 
 // sauber: keine Anführungszeichen, keine Steuerzeichen, nicht zu lang, und
 // kein führendes „-“ (würde als Option gelesen).
 func sauber(feld, s string) error {
 	if len(s) > maxFeld {
-		return feldFehler(feld, "zu lang")
+		return feldFehler(feld, "e_zu_lang")
 	}
 	if strings.HasPrefix(strings.TrimSpace(s), "-") {
-		return feldFehler(feld, "darf nicht mit „-“ beginnen")
+		return feldFehler(feld, "e_minus")
 	}
 	for _, r := range s {
 		if r == '"' || r == '\'' || r == '`' || unicode.IsControl(r) || r == '\u2028' || r == '\u2029' {
-			return feldFehler(feld, "ohne Anführungszeichen und Steuerzeichen")
+			return feldFehler(feld, "e_zeichen")
 		}
 	}
 	return nil
@@ -80,23 +92,23 @@ func Liste(s string) []string {
 func (e AgentEingaben) PruefenRegistrierung() error {
 	for _, f := range []struct{ feld, wert string }{{"zentrale", e.Zentrale}, {"token", e.Token}, {"hostname", e.Hostname}} {
 		if strings.TrimSpace(f.wert) == "" {
-			return feldFehler(f.feld, "fehlt")
+			return feldFehler(f.feld, "e_fehlt")
 		}
 		if err := sauber(f.feld, f.wert); err != nil {
 			return err
 		}
 	}
 	if err := agent.PruefeZentrale(strings.TrimSpace(e.Zentrale)); err != nil {
-		return &Eingabefehler{"zentrale", err}
+		return &Eingabefehler{"zentrale", err, "e_zentrale"}
 	}
 	if len(strings.TrimSpace(e.Token)) != agentproto.TokenLen {
-		return feldFehler("token", "hat nicht die richtige Länge")
+		return feldFehler("token", "e_token_laenge")
 	}
 	if _, _, err := agentproto.ParseToken(e.Token); err != nil {
-		return &Eingabefehler{"token", err}
+		return &Eingabefehler{"token", err, "e_token"}
 	}
 	if err := agentproto.ValidHostname(strings.TrimSpace(e.Hostname)); err != nil {
-		return &Eingabefehler{"hostname", err}
+		return &Eingabefehler{"hostname", err, "e_hostname"}
 	}
 	return nil
 }
@@ -109,7 +121,7 @@ func (e AgentEingaben) PruefenFreigaben() error {
 			ok = ok || a == s
 		}
 		if !ok {
-			return feldFehler("arten", "unbekannte Sensorart")
+			return feldFehler("arten", "e_sensorart")
 		}
 	}
 	hat := func(a string) bool {
@@ -128,20 +140,20 @@ func (e AgentEingaben) PruefenFreigaben() error {
 	if hat("datei") {
 		l := Liste(e.Ordner)
 		if len(l) == 0 {
-			return feldFehler("ordner", "mindestens einen Ordner angeben")
+			return feldFehler("ordner", "e_ordner_fehlt")
 		}
 		for _, o := range l {
 			if !absolutWindows(o) {
-				return feldFehler("ordner", "vollständiger Pfad, z. B. C:\\Daten\\Export")
+				return feldFehler("ordner", "e_ordner_pfad")
 			}
 		}
 	}
 	if hat("leistungsindikator") && len(Liste(e.Indikatoren)) == 0 {
-		return feldFehler("indikatoren", "mindestens ein Objekt angeben")
+		return feldFehler("indikatoren", "e_indikator_fehlt")
 	}
 	for _, n := range Liste(e.Netze) {
 		if _, err := netip.ParsePrefix(n); err != nil {
-			return feldFehler("netze", "Netz in CIDR-Schreibweise, z. B. 10.20.0.0/24")
+			return feldFehler("netze", "e_netz")
 		}
 	}
 	return nil
