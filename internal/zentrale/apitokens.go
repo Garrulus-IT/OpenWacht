@@ -192,3 +192,25 @@ func (s *Server) handleAPITokenRevoke(w http.ResponseWriter, r *http.Request) {
 		return http.StatusOK, map[string]any{"widerrufen": true}, nil
 	})
 }
+
+// handleAPITokenDelete entfernt ein widerrufenes oder abgelaufenes Token
+// endgültig (samt Token-Konto); ein gültiges muss erst widerrufen werden.
+func (s *Server) handleAPITokenDelete(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r, "id")
+	if !ok {
+		return
+	}
+	s.handle(w, r, "api-token", func(ctx context.Context, tx pgx.Tx) (int, any, error) {
+		var res string
+		if err := tx.QueryRow(ctx, `SELECT openwacht.api_token_delete($1)`, id).Scan(&res); err != nil {
+			return 0, nil, err
+		}
+		switch res {
+		case "entfernt":
+			return http.StatusOK, map[string]any{"entfernt": true}, nil
+		case "gueltig":
+			return 0, nil, &apiError{http.StatusConflict, "Das Token ist noch gültig. Bitte zuerst widerrufen."}
+		}
+		return 0, nil, errNotFound
+	})
+}

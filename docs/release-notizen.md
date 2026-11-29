@@ -61,6 +61,9 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 - **Update-Signaturen:** `tools/signieren` überspringt Agents, die sich nicht selbst aktualisieren (armv7, Windows auf
   ARM), mit einem Hinweis, statt bei ihnen abzubrechen. Bisher fehlte nach dem Befehl aus Kapitel 15 die Signatur des
   Windows-Agents. Kapitel 15 nennt die drei Agents und alle vier `SHA256SUMS` ausdrücklich.
+- **API-Tokens entfernen:** Widerrufene und abgelaufene Tokens lassen sich mit „Entfernen“ endgültig aus der Liste
+  nehmen; das Konto des Tokens geht mit, das Audit-Log behält den Eintrag (`api_token.entfernt`). Gültige Tokens erst
+  widerrufen (Migration 0066, [Kapitel 11](handbuch/11-api-tokens.md)).
 
 ## 1.0.14
 

@@ -60,6 +60,9 @@ in German with a translation in brackets. Links point to the [English handbook](
 - **Update signatures:** `tools/signieren` skips agents that do not update themselves (armv7, Windows on ARM) with a
   note instead of stopping at them. Until now the signature of the Windows agent was missing after the command from
   chapter 15. Chapter 15 now names the three agents and all four `SHA256SUMS` explicitly.
+- **Remove API tokens:** revoked and expired tokens can be taken out of the list for good with “Entfernen” (remove);
+  the token's account goes with it, the audit log keeps the entry (`api_token.entfernt`). Revoke valid tokens first
+  (migration 0066, [chapter 11](handbook/11-api-tokens.md)).
 
 ## 1.0.14
 

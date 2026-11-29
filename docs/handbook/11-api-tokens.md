@@ -17,6 +17,9 @@ curl -H "Authorization: Bearer owt1.…" https://openwacht.beispiel.example/api/
 - Not possible: sessions, two-factor, administration and settings.
 - At most 300 requests per minute and token. Creating and revoking are recorded in the audit log. “Zuletzt benutzt”
   (last used) shows whether a token is still needed; “Widerrufen” (revoke) blocks it immediately.
+- **“Entfernen”** (remove) takes revoked and expired tokens out of the list for good (from 1.0.16; the token's account goes
+  with it). A valid token must be revoked first. The audit log keeps creation, revocation and removal. If nobody acts,
+  revoked tokens disappear by themselves after 90 days; expired ones stay.
 
 ## Description of the API (OpenAPI)
 

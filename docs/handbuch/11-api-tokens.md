@@ -16,6 +16,9 @@ curl -H "Authorization: Bearer owt1.…" https://openwacht.beispiel.example/api/
 - Nicht möglich: Sitzungen, Zwei-Faktor, Verwaltung und Einstellungen.
 - Höchstens 300 Anfragen je Minute und Token. Anlegen und Widerrufen stehen im Audit. „Zuletzt benutzt“ zeigt, ob ein
   Token noch gebraucht wird; „Widerrufen“ sperrt es sofort.
+- Widerrufene und abgelaufene Tokens nimmt **„Entfernen“** endgültig aus der Liste (ab 1.0.16; das Konto des Tokens geht
+  mit). Ein gültiges Token muss erst widerrufen werden. Im Audit-Log bleiben Anlegen, Widerruf und Entfernen. Wer nichts
+  tut: Widerrufene verschwinden nach 90 Tagen von selbst, abgelaufene bleiben stehen.
 
 ## Beschreibung der API (OpenAPI)
 

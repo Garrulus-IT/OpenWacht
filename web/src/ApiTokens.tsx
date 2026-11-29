@@ -134,6 +134,22 @@ export function ApiTokens(props: { mandant: Mandant; melden: (e: unknown) => voi
                       Widerrufen
                     </button>
                   )}
+                  {!t.gueltig && (
+                    <button
+                      className="knopf"
+                      onClick={async () => {
+                        if (!window.confirm(`Token „${t.name}“ endgültig entfernen? Im Audit-Log bleibt es sichtbar.`)) return;
+                        try {
+                          await api("POST", `/api/v1/api-tokens/${t.id}/entfernen`);
+                          void laden();
+                        } catch (e) {
+                          melden(e);
+                        }
+                      }}
+                    >
+                      Entfernen
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}
