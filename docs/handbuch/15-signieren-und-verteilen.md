@@ -93,10 +93,28 @@ Je Release auf dem Windows-PC des Herausgebers, im Wurzelverzeichnis des Reposit
    `Get-AuthenticodeSignature` (gültig, dieses Zertifikat, mit Zeitstempel). Es warnt, wenn der Fingerabdruck nicht in
    `internal/update/authenticode.txt` steht oder das Zertifikat in weniger als 30 Tagen abläuft. Am 28.11.2026 zum ersten
    Mal mit dem echten Zertifikat gelaufen (1.0.12): alle sechs Dateien gültig, mit Zeitstempel.
-4. Offline die Agents mit dem Update-Schlüssel signieren (`tools/signieren -version`, Schritt 6 unten), dann
-   `go run ./tools/build -pakete-neu`: Das Paket der Zentrale bringt die `.sig` mit, und die Zentrale legt die Agents
-   nach ihrem Update selbst unter „Agent-Updates“ ab ([Kapitel 12](12-agent-updates.md)).
-5. Offline `SHA256SUMS` in `dist\linux` und `dist\windows` mit dem Update-Schlüssel signieren (Schritt 6 unten).
+4. Offline die Agents mit dem Update-Schlüssel signieren, dann das Paket der Zentrale neu bauen: Es bringt die `.sig`
+   mit, und die Zentrale legt die Agents nach ihrem Update selbst unter „Agent-Updates“ ab
+   ([Kapitel 12](12-agent-updates.md)). Selbst aktualisieren können sich nur drei Agents (Linux amd64 und arm64,
+   Windows amd64); die anderen überspringt das Werkzeug mit einem Hinweis.
+5. Offline `SHA256SUMS` in allen vier Ordnern mit dem Update-Schlüssel signieren.
+
+   Das Skript nennt die Befehle am Ende mit den Pfaden seiner Werkzeuge; sinngemäß (Schlüssel auf dem Stick `E:`):
+
+   ```powershell
+   $sig = "$env:TEMP\openwacht-signieren.exe"; $k = "E:\openwacht-aktiv.key"
+   & $sig -schluessel $k -version <version> dist\linux\openwacht-agent_linux_amd64 dist\linux\openwacht-agent_linux_arm64 dist\windows\openwacht-agent_windows_amd64.exe
+   & "$env:TEMP\openwacht-build.exe" -pakete-neu
+   foreach ($o in "linux","windows","darwin","freebsd") { & $sig -schluessel $k -summen dist\$o\SHA256SUMS }
+   ```
+
+   Erwartet: drei `.sig` neben den Agents und vier `SHA256SUMS.sig`, alle mit der Kennung des aktiven Schlüssels.
+
+**Smart App Control (Windows 11):** Es lässt kein unsigniertes Programm aus dem Temp-Ordner starten, also auch kein
+`go run`. Das Skript baut deshalb Bau- und Signierwerkzeug einmal (`%TEMP%\openwacht-build.exe`,
+`%TEMP%\openwacht-signieren.exe`), signiert beide mit dem Zertifikat und benutzt sie für alle weiteren Schritte
+(seit 1.0.16; bis dahin brach es nach den Programmen mit „Eine Anwendungssteuerungsrichtlinie hat diese Datei
+blockiert“ ab).
 
 Ein Certum-Open-Source-Zertifikat erlaubt laut Certum bis zu 5000 Signaturen im Monat; ein Release braucht ab 1.0.15
 elf (5 Programme: Agent und Desktop-App je amd64 und arm64, die Zentrale für Windows Server; 2 MSI; 4 Setups). Das Skript
@@ -135,9 +153,12 @@ go run ./tools/build -setup-neu
 go run ./tools/build -pakete-neu
 
 # 6. offline: Update-Signaturen für die Agents und Signatur der Prüfsummen (Kapitel 12 und 14)
-go run ./tools/signieren -schluessel ~/openwacht-update.key -version <version> dist/linux/openwacht-agent_linux_* dist/windows/openwacht-agent_windows_*.exe
-go run ./tools/signieren -schluessel ~/openwacht-update.key -summen dist/linux/SHA256SUMS
-go run ./tools/signieren -schluessel ~/openwacht-update.key -summen dist/windows/SHA256SUMS
+#    Nur Linux amd64/arm64 und Windows amd64 aktualisieren sich selbst; einen Stern mit armv7 oder Windows arm64
+#    überspringt das Werkzeug mit einem Hinweis (bis 1.0.15 brach es dort ab).
+go run ./tools/signieren -schluessel ~/openwacht-update.key -version <version> \
+  dist/linux/openwacht-agent_linux_amd64 dist/linux/openwacht-agent_linux_arm64 dist/windows/openwacht-agent_windows_amd64.exe
+go run ./tools/build -pakete-neu
+for o in linux windows darwin freebsd; do go run ./tools/signieren -schluessel ~/openwacht-update.key -summen dist/$o/SHA256SUMS; done
 ```
 
 Prüfen: `osslsigncode verify -in dist/windows/openwacht-agent_<version>_amd64.msi` bzw. unter Windows

@@ -91,10 +91,27 @@ Per release on the publisher’s Windows PC, in the root directory of the reposi
    certificate, with timestamp). It warns if the fingerprint is not in `internal/update/authenticode.txt` or the
    certificate expires in less than 30 days. First run with the real certificate on 28.11.2026 (1.0.12): all six files
    valid, with timestamp.
-4. Sign the agents offline with the update key (`tools/signieren -version`, step 6 below), then
-   `go run ./tools/build -pakete-neu`: the central server package brings the `.sig` files along, and after its update
-   the central server stores the agents under “Agent-Updates” itself ([chapter 12](12-agent-updates.md)).
-5. Sign `SHA256SUMS` in `dist\linux` and `dist\windows` offline with the update key (step 6 below).
+4. Sign the agents offline with the update key, then rebuild the central server package: it brings the `.sig` files
+   along, and after its update the central server stores the agents under “Agent-Updates” itself
+   ([chapter 12](12-agent-updates.md)). Only three agents can update themselves (Linux amd64 and arm64, Windows amd64);
+   the tool skips the others with a note.
+5. Sign `SHA256SUMS` in all four folders offline with the update key.
+
+   At the end the script prints the commands with the paths of its tools; in essence (key on the USB stick `E:`):
+
+   ```powershell
+   $sig = "$env:TEMP\openwacht-signieren.exe"; $k = "E:\openwacht-aktiv.key"
+   & $sig -schluessel $k -version <version> dist\linux\openwacht-agent_linux_amd64 dist\linux\openwacht-agent_linux_arm64 dist\windows\openwacht-agent_windows_amd64.exe
+   & "$env:TEMP\openwacht-build.exe" -pakete-neu
+   foreach ($o in "linux","windows","darwin","freebsd") { & $sig -schluessel $k -summen dist\$o\SHA256SUMS }
+   ```
+
+   Expected: three `.sig` files next to the agents and four `SHA256SUMS.sig`, all with the identifier of the active key.
+
+**Smart App Control (Windows 11):** it does not let any unsigned program start from the temp folder, so no `go run`
+either. The script therefore builds the build and signing tools once (`%TEMP%\openwacht-build.exe`,
+`%TEMP%\openwacht-signieren.exe`), signs both with the certificate and uses them for all further steps (from 1.0.16;
+until then it stopped after the programs with “An application control policy has blocked this file”).
 
 According to Certum, a Certum open source certificate allows up to 5000 signatures per month; from 1.0.15 a release
 needs eleven (5 programs: agent and desktop app for amd64 and arm64 each, the central server for Windows Server; 2 MSI;
@@ -133,9 +150,12 @@ go run ./tools/build -setup-neu
 go run ./tools/build -pakete-neu
 
 # 6. offline: update signatures for the agents and signature of the checksums (chapters 12 and 14)
-go run ./tools/signieren -schluessel ~/openwacht-update.key -version <version> dist/linux/openwacht-agent_linux_* dist/windows/openwacht-agent_windows_*.exe
-go run ./tools/signieren -schluessel ~/openwacht-update.key -summen dist/linux/SHA256SUMS
-go run ./tools/signieren -schluessel ~/openwacht-update.key -summen dist/windows/SHA256SUMS
+#    Only Linux amd64/arm64 and Windows amd64 update themselves; with a wildcard the tool skips armv7 and
+#    Windows arm64 with a note (up to 1.0.15 it stopped there).
+go run ./tools/signieren -schluessel ~/openwacht-update.key -version <version> \
+  dist/linux/openwacht-agent_linux_amd64 dist/linux/openwacht-agent_linux_arm64 dist/windows/openwacht-agent_windows_amd64.exe
+go run ./tools/build -pakete-neu
+for o in linux windows darwin freebsd; do go run ./tools/signieren -schluessel ~/openwacht-update.key -summen dist/$o/SHA256SUMS; done
 ```
 
 Check: `osslsigncode verify -in dist/windows/openwacht-agent_<version>_amd64.msi` or on Windows

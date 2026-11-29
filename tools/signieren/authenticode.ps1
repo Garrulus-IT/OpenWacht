@@ -8,8 +8,10 @@
 # Programme signieren, MSI aus den signierten Agents neu bauen, MSI signieren,
 # Setup-Programme aus den signierten Programmen und MSI neu bauen, Setups
 # signieren, Paket der Zentrale und SHA256SUMS neu, alles prüfen (elf
-# Signaturen: fünf Programme, zwei MSI, vier Setups). Die Signatur von SHA256SUMS mit dem
-# Update-Schlüssel (tools/signieren) kommt danach offline.
+# Signaturen: fünf Programme, zwei MSI, vier Setups; dazu Bau- und
+# Signierwerkzeug im Temp-Ordner, damit sie unter Smart App Control starten).
+# Die Signatur von SHA256SUMS mit dem Update-Schlüssel (tools/signieren)
+# kommt danach offline.
 #
 # Voraussetzungen: SimplySign Desktop angemeldet (Zertifikat im Speicher
 # „Eigene Zertifikate“), Windows SDK (signtool.exe), Go und Git.
@@ -61,6 +63,7 @@ if ($liste -notcontains $fp) {
 # Beschreibung (/d): Windows zeigt sie in der UAC-Abfrage als Programmnamen.
 function Beschreibung([string]$Datei) {
     $n = Split-Path $Datei -Leaf
+    if ($n -like "openwacht-build.exe" -or $n -like "openwacht-signieren.exe") { return "OpenWacht Werkzeug" }
     if ($n -like "openwacht-agent-setup_*") { return "OpenWacht Agent Setup" }
     if ($n -like "openwacht-desktop-setup_*") { return "OpenWacht Desktop Setup" }
     return "OpenWacht"
@@ -75,13 +78,25 @@ function Signieren([string[]]$Dateien) {
     }
 }
 
+# 0. Bau- und Signierwerkzeug einmal als Datei bauen und signieren. Mit Smart
+#    App Control (Windows 11) startet kein unsigniertes Programm aus dem
+#    Temp-Ordner, und genau das wäre „go run“. Beide bleiben im Temp-Ordner
+#    für die Schritte danach (-pakete-neu, Update-Signaturen offline).
+$bau = Join-Path $env:TEMP "openwacht-build.exe"
+$sig = Join-Path $env:TEMP "openwacht-signieren.exe"
+& go build -o $bau ./tools/build
+if ($LASTEXITCODE -ne 0) { throw "Bauwerkzeug bauen fehlgeschlagen." }
+& go build -o $sig ./tools/signieren
+if ($LASTEXITCODE -ne 0) { throw "Signierwerkzeug bauen fehlgeschlagen." }
+Signieren @($bau, $sig)
+
 # 1. Programme (Agent und Desktop-App, amd64 und arm64)
 $programme = Get-ChildItem $Ordner -Filter "openwacht-*_windows_*.exe" | Select-Object -ExpandProperty FullName
 if (-not $programme) { throw "Keine Windows-Programme in $Ordner." }
 Signieren $programme
 
 # 2. MSI aus den signierten Agents neu bauen (reproduzierbar)
-& go run ./tools/build -out $Ordner -msi-neu
+& $bau -out $Ordner -msi-neu
 if ($LASTEXITCODE -ne 0) { throw "MSI neu bauen fehlgeschlagen." }
 
 # 3. MSI signieren
@@ -90,7 +105,7 @@ Signieren $msi
 
 # 4. Setup-Programme aus den signierten Programmen und dem signierten MSI neu
 #    bauen und signieren
-& go run ./tools/build -out $Ordner -setup-neu
+& $bau -out $Ordner -setup-neu
 if ($LASTEXITCODE -ne 0) { throw "Setups neu bauen fehlgeschlagen." }
 $setups = Get-ChildItem $Ordner -Filter "openwacht-*-setup_*.exe" | Select-Object -ExpandProperty FullName
 if (-not $setups) { throw "Keine Setup-Programme in $Ordner." }
@@ -98,7 +113,7 @@ Signieren $setups
 
 # 5. Paket der Zentrale mit den signierten Downloads neu, Prüfsummen neu
 #    (MSI und Setups haben sich durch die Signatur geändert)
-& go run ./tools/build -out $Ordner -pakete-neu
+& $bau -out $Ordner -pakete-neu
 if ($LASTEXITCODE -ne 0) { throw "Paket der Zentrale und SHA256SUMS neu bauen fehlgeschlagen." }
 
 # 6. Prüfen: gültig, richtiges Zertifikat, mit Zeitstempel
@@ -116,4 +131,7 @@ foreach ($d in $alle) {
 }
 if ($fehler) { throw "$fehler Datei(en) nicht richtig signiert." }
 if ($alle.Count -ne 11) { Write-Warning ("{0} Signaturen statt elf: Fehlt ein Ziel im Bau (go run ./tools/build -ziele alle)?" -f $alle.Count) }
-Write-Host "Fertig. Weiter offline (Handbuch Kapitel 15): Agents mit -version signieren, go run ./tools/build -pakete-neu, dann SHA256SUMS in dist\linux und dist\windows signieren."
+Write-Host "Fertig. Weiter offline (Handbuch Kapitel 15), Stick mit dem Update-Schlüssel eingesteckt:"
+Write-Host "  & `"$sig`" -schluessel <schlüsseldatei> -version <version> dist\linux\openwacht-agent_linux_amd64 dist\linux\openwacht-agent_linux_arm64 dist\windows\openwacht-agent_windows_amd64.exe"
+Write-Host "  & `"$bau`" -pakete-neu"
+Write-Host "  foreach (`$o in 'linux','windows','darwin','freebsd') { & `"$sig`" -schluessel <schlüsseldatei> -summen dist\`$o\SHA256SUMS }"

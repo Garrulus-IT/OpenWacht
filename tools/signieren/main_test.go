@@ -108,3 +108,34 @@ func captureStdout(t *testing.T, fn func()) string {
 	b, _ := io.ReadAll(r)
 	return string(b)
 }
+
+// Mit einem Stern wie dist/linux/openwacht-agent_linux_* kommen auch
+// Agents ohne Selbst-Update (armv7, Windows auf ARM) und schon vorhandene
+// .sig mit. Die überspringt das Werkzeug; alle anderen bekommen ihre .sig.
+func TestSignierenMitSternUeberspringtOhneSelbstUpdate(t *testing.T) {
+	dir := t.TempDir()
+	key := filepath.Join(dir, "test.key")
+	if err := run([]string{"-neu", "-schluessel", key}); err != nil {
+		t.Fatal(err)
+	}
+	namen := []string{"openwacht-agent_linux_amd64", "openwacht-agent_linux_arm64", "openwacht-agent_linux_armv7",
+		"openwacht-agent_windows_amd64.exe", "openwacht-agent_windows_arm64.exe", "openwacht-agent_linux_amd64.sig"}
+	var args []string
+	for _, n := range namen {
+		os.WriteFile(filepath.Join(dir, n), []byte(n), 0o644)
+		args = append(args, filepath.Join(dir, n))
+	}
+	if err := run(append([]string{"-schluessel", key, "-version", "1.0.16"}, args...)); err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range []string{"openwacht-agent_linux_amd64", "openwacht-agent_linux_arm64", "openwacht-agent_windows_amd64.exe"} {
+		if _, err := os.Stat(filepath.Join(dir, n+".sig")); err != nil {
+			t.Errorf("%s.sig fehlt: %v", n, err)
+		}
+	}
+	for _, n := range []string{"openwacht-agent_linux_armv7", "openwacht-agent_windows_arm64.exe", "openwacht-agent_linux_amd64.sig"} {
+		if _, err := os.Stat(filepath.Join(dir, n+".sig")); err == nil {
+			t.Errorf("%s.sig angelegt", n)
+		}
+	}
+}

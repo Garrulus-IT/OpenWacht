@@ -55,6 +55,12 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
   das ausgepackte MSI mit Schreibrecht offen, und Windows Installer konnte es deshalb nicht öffnen. Jetzt hält das
   Setup das Paket nach der Prüfung nur noch lesend offen (weiter gegen Ändern und Löschen gesperrt) und prüft es danach
   noch einmal.
+- **Signieren unter Windows 11 mit Smart App Control:** `authenticode.ps1` brach nach den Programmen ab, weil Windows
+  das mit `go run` gebaute Werkzeug im Temp-Ordner blockierte. Das Skript baut Bau- und Signierwerkzeug jetzt einmal,
+  signiert beide und benutzt sie für alle weiteren Schritte; am Ende nennt es die Befehle für die Update-Signaturen.
+- **Update-Signaturen:** `tools/signieren` überspringt Agents, die sich nicht selbst aktualisieren (armv7, Windows auf
+  ARM), mit einem Hinweis, statt bei ihnen abzubrechen. Bisher fehlte nach dem Befehl aus Kapitel 15 die Signatur des
+  Windows-Agents. Kapitel 15 nennt die drei Agents und alle vier `SHA256SUMS` ausdrücklich.
 
 ## 1.0.14
 

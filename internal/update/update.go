@@ -76,6 +76,9 @@ var (
 	osArch       = map[string]bool{"linux/amd64": true, "linux/arm64": true, "windows/amd64": true}
 )
 
+// SelbstUpdate: Kann sich ein Agent für diese Plattform selbst aktualisieren?
+func SelbstUpdate(goos, goarch string) bool { return osArch[goos+"/"+goarch] }
+
 // Key: ein öffentlicher Schlüssel mit Zustand.
 type Key struct {
 	Pub   ed25519.PublicKey
