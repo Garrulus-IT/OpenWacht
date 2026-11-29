@@ -267,7 +267,8 @@ Die Zentrale läuft auch als Windows-Dienst, mit PostgreSQL auf demselben oder e
    ```
 2. **Zentrale:** den Ordner `OpenWacht` aus dem ZIP nach `C:\Program Files\OpenWacht` kopieren.
 3. **Einstellungen:** `C:\ProgramData\OpenWacht\zentrale.env` aus `zentrale.env.beispiel` anlegen und die beiden
-   Verbindungen eintragen. Der Ordner sollte nur für Administratoren und SYSTEM lesbar sein.
+   Verbindungen eintragen. `dienst-einrichten` und der Dienst setzen die Rechte des Ordners selbst: nur SYSTEM und
+   Administratoren, Eigentümer Administratoren, nichts geerbt (Prüfen: `icacls C:\ProgramData\OpenWacht`).
 4. **Dienst**, in einer PowerShell als Administrator:
    ```powershell
    & "C:\Program Files\OpenWacht\openwacht-zentrale.exe" dienst-einrichten

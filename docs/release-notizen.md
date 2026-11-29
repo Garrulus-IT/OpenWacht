@@ -6,6 +6,11 @@
   lässt sich jede Seite der Leiste direkt aufrufen, auch künftige (ein Test prüft alle). Die Tabellen der Seite fluchten
   untereinander, Agents stehen je Art in der Reihenfolge x64, ARM64, ARMv7, ein Klick auf die Prüfsumme zeigt sie ganz,
   und der Hinweis auf die Authenticode-Signatur gilt ausdrücklich für Releases (ein eigener Bau ist nicht signiert).
+- **Windows Server: Datenordner geschützt.** `dienst-einrichten` und der Dienst setzen die Rechte von
+  `C:\ProgramData\OpenWacht` selbst (nur SYSTEM und Administratoren, nichts geerbt). Bisher erbte der Ordner von
+  ProgramData Lesen für alle Benutzer des Servers; Hauptschlüssel und `zentrale.env` mit den Passwörtern der Datenbank
+  waren damit für jedes Konto lesbar, das sich am Server anmelden darf. Wer 1.0.14 schon unter Windows betreibt: Dienst
+  einmal neu starten und die Passwörter der beiden Datenbankrollen wechseln.
 - **Dashboard am Handy:** Der Knopf „An Fenster anpassen“ entfällt unter 600 px (dort wirkt er nicht); der Kopf passt
   wieder in 390 px.
 - **Eskalation hängt nicht mehr bei vollem Verbindungspool.** Das Vermerken einer verschickten Eskalation wartet

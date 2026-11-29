@@ -265,7 +265,8 @@ The central server also runs as a Windows service, with PostgreSQL on the same o
    ```
 2. **Central server:** copy the folder `OpenWacht` from the ZIP to `C:\Program Files\OpenWacht`.
 3. **Settings:** create `C:\ProgramData\OpenWacht\zentrale.env` from `zentrale.env.beispiel` and enter both
-   connections. The folder should be readable only by administrators and SYSTEM.
+   connections. `dienst-einrichten` and the service set the folder permissions themselves: only SYSTEM and
+   administrators, owner administrators, nothing inherited (check: `icacls C:\ProgramData\OpenWacht`).
 4. **Service**, in a PowerShell as administrator:
    ```powershell
    & "C:\Program Files\OpenWacht\openwacht-zentrale.exe" dienst-einrichten
