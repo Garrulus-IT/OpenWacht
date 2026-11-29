@@ -99,17 +99,19 @@ func (s *Server) sourceLocked(ctx context.Context, userID string, src []byte) bo
 	return locked
 }
 
-// mfaLocked: zweiter Faktor des Kontos gesperrt (H5, im Zweifel ja).
-func (s *Server) mfaLocked(ctx context.Context, userID string) bool {
-	var locked bool
-	if err := s.pool.QueryRow(ctx, `SELECT openwacht.auth_mfa_locked($1)`, userID).Scan(&locked); err != nil {
-		slog.Error("Sperre des zweiten Faktors nicht prüfbar", "fehler", err)
-		return true
+// mfaTry bucht einen Versuch für den zweiten Faktor des Kontos, bevor der
+// Code geprüft wird (H5, in einem Schritt, auch bei gleichzeitigen Codes).
+// false: gesperrt, den Code nicht prüfen (im Zweifel gesperrt).
+func (s *Server) mfaTry(ctx context.Context, userID string) bool {
+	var ok bool
+	if err := s.pool.QueryRow(ctx, `SELECT openwacht.auth_mfa_try($1)`, userID).Scan(&ok); err != nil {
+		slog.Error("Versuch für den zweiten Faktor nicht gebucht", "fehler", err)
+		return false
 	}
-	return locked
+	return ok
 }
 
-// mfaFailed zählt einen falschen Code für das ganze Konto (H5).
+// mfaFailed: falscher Code; war es der zehnte im Fenster, beginnt die Sperre (H5).
 func (s *Server) mfaFailed(ctx context.Context, userID string) {
 	if _, err := s.pool.Exec(ctx, `SELECT openwacht.auth_mfa_failed($1)`, userID); err != nil {
 		slog.Error("falscher Code nicht gezählt", "fehler", err)

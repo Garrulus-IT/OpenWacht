@@ -285,8 +285,8 @@ func (s *Server) handleSecondFactor(w http.ResponseWriter, r *http.Request) {
 	}
 	src := s.loginSource(r)
 	locked, why := s.sourceLocked(ctx, userID, src), map[string]any(nil)
-	if !locked && s.mfaLocked(ctx, userID) {
-		// H5: zu viele falsche Codes aus allen Quellen
+	if !locked && !s.mfaTry(ctx, userID) {
+		// H5: zu viele Codes aus allen Quellen (gebucht vor der Prüfung)
 		locked, why = true, map[string]any{"grund": "zweiter_faktor_konto"}
 	}
 	if locked {
