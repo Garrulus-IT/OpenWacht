@@ -41,6 +41,8 @@ var texteAgent = map[string]text{
 	"a_s_leistungsindikator": {"&Leistungsindikatoren aus den Objekten:", "Performance &counters from the objects:"},
 	"a_s_hyperv":             {"&Hyper-V (virtuelle Maschinen dieses Hosts)", "&Hyper-V (virtual machines of this host)"},
 	"a_komma":                {"Mehrere Ordner bzw. Objekte trennst du mit Komma.", "Separate several folders or objects with commas."},
+	"a_ordner_waehlen":       {"&Ordner hinzufügen …", "Add f&older …"},
+	"a_ordner_dialog":        {"Ordner für den Agent freigeben", "Folder the agent may read"},
 	"a_sammler_titel":        {"Sammler", "Collector"},
 	"a_sammler_unter":        {"Darf der Agent Geräte im Netz abfragen?", "May the agent query devices on the network?"},
 	"a_sammler_text":         {"Der Agent kann als Sammler SNMP-Geräte in deinem Netz abfragen, die die Zentrale selbst nicht erreicht. Ohne Angabe ist er kein Sammler.", "As a collector, the agent can query SNMP devices on your network that the central server cannot reach. Leave empty for no collector."},

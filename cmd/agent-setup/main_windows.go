@@ -270,6 +270,12 @@ func (l *lauf) registrierung() {
 	fehl := &setup.Element{Art: setup.ArtFehler, Versteckt: true}
 	lesen := func() {
 		l.ein.Zentrale, l.ein.Token, l.ein.Hostname = strings.TrimSpace(l.a.Wert(zen)), strings.TrimSpace(l.a.Wert(tok)), strings.TrimSpace(l.a.Wert(host))
+		// Ohne Port spräche der Agent die Weboberfläche auf 443 an: 8444 ergänzen
+		// und im Feld zeigen.
+		if z := setup.ZentraleMitPort(l.ein.Zentrale); z != l.ein.Zentrale {
+			l.ein.Zentrale = z
+			l.a.SetzeWert(zen, z)
+		}
 	}
 	felder := map[string]*setup.Element{"zentrale": zen, "token": tok, "hostname": host}
 	// Ändert sich Zentrale oder Token, gilt das Ergebnis des Verbindungstests nicht mehr.
@@ -363,6 +369,21 @@ func (l *lauf) sensoren() {
 	ordner := &setup.Element{Art: setup.ArtFeld, Wert: l.ein.Ordner, Mono: true, Einzug: true, Platzhalter: `C:\Daten\Export`, MaxLaenge: 250, Aus: !hat["datei"]}
 	ind := &setup.Element{Art: setup.ArtFeld, Wert: l.ein.Indikatoren, Einzug: true, Platzhalter: "SwyxServer", MaxLaenge: 250, Aus: !hat["leistungsindikator"]}
 	fehl := &setup.Element{Art: setup.ArtFehler, Versteckt: true}
+	// Ordner per Windows-Dialog wählen; der Pfad kommt mit Komma an die Liste.
+	waehlen := &setup.Element{Art: setup.ArtKnopf, Text: l.T("a_ordner_waehlen"), Einzug: true, Aus: !hat["datei"]}
+	waehlen.BeiKlick = func() {
+		pfad, err := l.a.OrdnerWaehlen(l.T("a_ordner_dialog"))
+		if err != nil {
+			fehl.Text, fehl.Versteckt = err.Error(), false
+			l.a.Neuzeichnen()
+			return
+		}
+		if pfad == "" {
+			return
+		}
+		l.a.SetzeWert(ordner, setup.OrdnerAnhaengen(l.a.Wert(ordner), pfad))
+		l.a.Fokus(ordner)
+	}
 	var els []*setup.Element
 	kaesten := map[string]*setup.Element{}
 	for _, art := range setup.Sensorarten {
@@ -371,8 +392,8 @@ func (l *lauf) sensoren() {
 		els = append(els, k)
 		switch art {
 		case "datei":
-			k.BeiAenderung = func() { ordner.Aus = !k.An; l.a.Neuzeichnen() }
-			els = append(els, ordner)
+			k.BeiAenderung = func() { ordner.Aus, waehlen.Aus = !k.An, !k.An; l.a.Neuzeichnen() }
+			els = append(els, ordner, waehlen)
 		case "leistungsindikator":
 			k.BeiAenderung = func() { ind.Aus = !k.An; l.a.Neuzeichnen() }
 			els = append(els, ind)

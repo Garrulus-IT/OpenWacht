@@ -64,6 +64,11 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 - **API-Tokens entfernen:** Widerrufene und abgelaufene Tokens lassen sich mit „Entfernen“ endgültig aus der Liste
   nehmen; das Konto des Tokens geht mit, das Audit-Log behält den Eintrag (`api_token.entfernt`). Gültige Tokens erst
   widerrufen (Migration 0066, [Kapitel 11](handbuch/11-api-tokens.md)).
+- **Agent-Setup: Ordner wählen.** Unter „Dateien und Ordner“ öffnet **Ordner hinzufügen …** die Ordnerauswahl von
+  Windows; der Ordner kommt mit Komma an die Liste, doppelte nicht ([Kapitel 5](handbuch/05-agent.md)).
+- **Agent-Setup: Port der Zentrale.** Fehlt in der Adresse der Port (z. B. die Adresse der Weboberfläche
+  `https://openwacht.firma.de/`), ergänzt das Setup den Agent-Port `:8444`. Bisher meldete der Verbindungstest dann
+  „Zertifikat passt nicht zum Token“.
 
 ## 1.0.14
 

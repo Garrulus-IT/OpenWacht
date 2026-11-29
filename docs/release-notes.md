@@ -63,6 +63,11 @@ in German with a translation in brackets. Links point to the [English handbook](
 - **Remove API tokens:** revoked and expired tokens can be taken out of the list for good with “Entfernen” (remove);
   the token's account goes with it, the audit log keeps the entry (`api_token.entfernt`). Revoke valid tokens first
   (migration 0066, [chapter 11](handbook/11-api-tokens.md)).
+- **Agent setup: choose folders.** Under “Files and folders”, **Add folder …** opens the Windows folder picker; the
+  folder is appended to the list with a comma, duplicates are skipped ([chapter 5](handbook/05-agent.md)).
+- **Agent setup: port of the central server.** If the address has no port (for example the address of the web
+  interface `https://openwacht.example.com/`), the setup adds the agent port `:8444`. Until now the connection test then
+  reported “certificate does not match the token”.
 
 ## 1.0.14
 

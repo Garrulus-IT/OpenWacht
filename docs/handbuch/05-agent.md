@@ -74,9 +74,11 @@ gesammelt hat; „Weitere Informationen“ zeigt den Herausgeber. Das Setup spri
 2. **Zentrale und Token:** Adresse des Agent-Ports (z. B. `https://openwacht.firma.de:8444`), Token (Eingabe
    verdeckt) und Name des Rechners. **Verbindung prüfen** baut nur die verschlüsselte Verbindung auf und prüft das
    Zertifikat der Zentrale gegen den Fingerabdruck im Token; **das Token wird dabei nicht verbraucht.** Der Dienst
-   läuft später unter einem eigenen Konto; der Test ist ein Indiz, kein Beweis.
+   läuft später unter einem eigenen Konto; der Test ist ein Indiz, kein Beweis. Fehlt in der Adresse der Port (etwa
+   `https://openwacht.firma.de/`, die Adresse der Weboberfläche), ergänzt das Setup `:8444` (ab 1.0.16).
 3. **Sensoren freigeben:** wie im MSI-Assistenten (Dienste, automatische Dienste, Prozesse, Dateien mit Ordnern,
-   Leistungsindikatoren mit Objekten, Hyper-V).
+   Leistungsindikatoren mit Objekten, Hyper-V). **Ordner hinzufügen …** öffnet die Ordnerauswahl von Windows und hängt
+   den gewählten Ordner mit Komma an die Liste (ab 1.0.16).
 4. **Sammler:** Netze, in denen der Agent SNMP-Geräte abfragen darf (leer = kein Sammler).
 5. **Zusammenfassung**, dann **Installieren** mit Fortschritt und Protokoll im Fenster.
 6. **Fertig:** Zustand des Dienstes `openwacht-agent` und wo der Rechner in der Zentrale erscheint (Hosts, im Mandanten

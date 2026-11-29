@@ -73,9 +73,11 @@ the publisher. The setup follows the language of the Windows user interface (Ger
 2. **Central server and token:** address of the agent port (for example `https://openwacht.example.com:8444`), token
    (hidden input) and computer name. **Check connection** only establishes the encrypted connection and checks the
    certificate of the central server against the fingerprint in the token; **the token is not used up.** The service
-   later runs under its own account; the test is an indication, not proof.
+   later runs under its own account; the test is an indication, not proof. If the address has no port (for example
+   `https://openwacht.example.com/`, the address of the web interface), the setup adds `:8444` (from 1.0.16).
 3. **Allow sensors:** as in the MSI wizard (services, automatic services, processes, files with folders, performance
-   counters with objects, Hyper-V).
+   counters with objects, Hyper-V). **Add folder …** opens the Windows folder picker and appends the chosen folder to
+   the list with a comma (from 1.0.16).
 4. **Collector:** networks in which the agent may query SNMP devices (empty = no collector).
 5. **Summary**, then **Install** with progress and a log in the window.
 6. **Finish:** state of the `openwacht-agent` service and where the computer appears on the central server (Hosts, in

@@ -579,6 +579,14 @@ func (a *Assistent) Wert(e *Element) string {
 	return e.Wert
 }
 
+// SetzeWert ersetzt den Inhalt des Felds e.
+func (a *Assistent) SetzeWert(e *Element, s string) {
+	e.Wert = s
+	if e.hwnd != 0 {
+		pSetWindowTextW.Call(uintptr(e.hwnd), uintptr(unsafe.Pointer(winui.UTF16(s))))
+	}
+}
+
 // Anhaengen fügt Text an das Protokollfeld e an (mit Zeilenende).
 func (a *Assistent) Anhaengen(e *Element, zeile string) {
 	e.Wert += zeile + "\r\n"
