@@ -35,6 +35,11 @@ in German with a translation in brackets. Links point to the [English handbook](
 - **Escalation no longer hangs when the connection pool is full.** Recording a sent escalation waits at most 30 seconds
   for a free database connection. If that fails, the sending counts as failed and the escalation goes out again in the
   next run instead of holding up the alarm run.
+- **Certificates:** The message for certificates that expire soon now reads „läuft in 9 Tagen ab“ (expires in 9 days);
+  before, the German grammar was wrong („in 9 Tage ab“).
+- **Log:** When the browser cancels a request (quick change of page, reload), the central server no longer writes an
+  entry „interner Fehler … context canceled“ (internal error) at level ERROR.
+- **Handbook:** The commands to copy in chapters 1, 5 and 14 name the packages of 1.0.15 (before: 1.0.14).
 
 ## 1.0.14
 
