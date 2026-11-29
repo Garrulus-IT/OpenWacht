@@ -392,3 +392,31 @@ func TestEchterLockfile(t *testing.T) {
 		}
 	}
 }
+
+// Jedes Go-Modul aus go.mod hat eine Lizenz in der Stückliste. Kommt ein
+// Modul dazu, muss seine Lizenz in goLizenzen nachgetragen werden.
+func TestGoModuleMitLizenz(t *testing.T) {
+	data, err := os.ReadFile("../../go.mod")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mods, _, err := ParseGoMod(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := Generate(Input{Version: "0.0.0", GoMod: data})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for path := range mods {
+		if !strings.Contains(string(out), `"pkg:golang/`+path) {
+			continue
+		}
+		if goLizenzen[path] == "" {
+			t.Errorf("%s: keine Lizenz in goLizenzen", path)
+		}
+	}
+	if !strings.Contains(string(out), `"BSD-3-Clause"`) || !strings.Contains(string(out), `"MIT"`) {
+		t.Error("Lizenzen der Go-Module fehlen in der Stückliste")
+	}
+}
