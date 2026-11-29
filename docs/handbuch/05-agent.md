@@ -29,10 +29,10 @@ Rechner auch gleich und startet den Dienst. Als root:
 ```bash
 # Debian, Ubuntu
 OPENWACHT_ZENTRALE=https://openwacht.beispiel.example:8444 OPENWACHT_TOKEN=owa1.… \
-  apt install ./openwacht-agent_1.0.15_amd64.deb
+  apt install ./openwacht-agent_1.0.16_amd64.deb
 # RHEL, Rocky, Alma, SUSE
 OPENWACHT_ZENTRALE=https://openwacht.beispiel.example:8444 OPENWACHT_TOKEN=owa1.… \
-  dnf install ./openwacht-agent-1.0.15-1.x86_64.rpm
+  dnf install ./openwacht-agent-1.0.16-1.x86_64.rpm
 ```
 
 Das Token nicht in die Befehlszeile tippen, wenn die Shell-Historie mitschreibt, sondern vorher geschützt einlesen und
@@ -42,7 +42,7 @@ kurz prüfen (ein vollständiges Token hat **92 Zeichen** und beginnt mit `owa1.
 read -rs OPENWACHT_TOKEN
 echo "${#OPENWACHT_TOKEN} ${OPENWACHT_TOKEN:0:5}"     # erwartet: 92 owa1.
 OPENWACHT_ZENTRALE=https://openwacht.beispiel.example:8444 OPENWACHT_TOKEN="$OPENWACHT_TOKEN" \
-  apt install ./openwacht-agent_1.0.15_amd64.deb
+  apt install ./openwacht-agent_1.0.16_amd64.deb
 unset OPENWACHT_TOKEN
 ```
 
@@ -74,9 +74,11 @@ gesammelt hat; „Weitere Informationen“ zeigt den Herausgeber. Das Setup spri
 2. **Zentrale und Token:** Adresse des Agent-Ports (z. B. `https://openwacht.firma.de:8444`), Token (Eingabe
    verdeckt) und Name des Rechners. **Verbindung prüfen** baut nur die verschlüsselte Verbindung auf und prüft das
    Zertifikat der Zentrale gegen den Fingerabdruck im Token; **das Token wird dabei nicht verbraucht.** Der Dienst
-   läuft später unter einem eigenen Konto; der Test ist ein Indiz, kein Beweis.
+   läuft später unter einem eigenen Konto; der Test ist ein Indiz, kein Beweis. Fehlt in der Adresse der Port (etwa
+   `https://openwacht.firma.de/`, die Adresse der Weboberfläche), ergänzt das Setup `:8444` (ab 1.0.16).
 3. **Sensoren freigeben:** wie im MSI-Assistenten (Dienste, automatische Dienste, Prozesse, Dateien mit Ordnern,
-   Leistungsindikatoren mit Objekten, Hyper-V).
+   Leistungsindikatoren mit Objekten, Hyper-V). **Ordner hinzufügen …** öffnet die Ordnerauswahl von Windows und hängt
+   den gewählten Ordner mit Komma an die Liste (ab 1.0.16).
 4. **Sammler:** Netze, in denen der Agent SNMP-Geräte abfragen darf (leer = kein Sammler).
 5. **Zusammenfassung**, dann **Installieren** mit Fortschritt und Protokoll im Fenster.
 6. **Fertig:** Zustand des Dienstes `openwacht-agent` und wo der Rechner in der Zentrale erscheint (Hosts, im Mandanten
@@ -137,7 +139,7 @@ bzw. `sammler -aus`. Still: `msiexec /x <Datei> OW_REG_LOESCHEN=1 /qn` entfernt 
 **Stille Installation:**
 
 ```powershell
-msiexec /i openwacht-agent_1.0.15_amd64.msi /qn ZENTRALE=https://openwacht.beispiel.example:8444 TOKEN=owa1.…
+msiexec /i openwacht-agent_1.0.16_amd64.msi /qn ZENTRALE=https://openwacht.beispiel.example:8444 TOKEN=owa1.…
 ```
 
 - `TOKEN` ist eine versteckte Eigenschaft: Sie erscheint nicht im Installationsprotokoll (`/l*v`), die Befehlszeile der

@@ -51,6 +51,24 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 - **Barrierefreiheit:** Die Seiten Hosts, Topologie, SNMP-Profile und Wandanzeigen haben eine Hauptüberschrift für
   Screenreader.
 - **Stückliste:** Die Go-Module stehen mit ihrer Lizenz in der Stückliste (CycloneDX).
+- **Agent-Setup unter Windows:** Die Installation brach mit „Windows Installer meldet Fehler 1619“ ab. Das Setup hielt
+  das ausgepackte MSI mit Schreibrecht offen, und Windows Installer konnte es deshalb nicht öffnen. Jetzt hält das
+  Setup das Paket nach der Prüfung nur noch lesend offen (weiter gegen Ändern und Löschen gesperrt) und prüft es danach
+  noch einmal.
+- **Signieren unter Windows 11 mit Smart App Control:** `authenticode.ps1` brach nach den Programmen ab, weil Windows
+  das mit `go run` gebaute Werkzeug im Temp-Ordner blockierte. Das Skript baut Bau- und Signierwerkzeug jetzt einmal,
+  signiert beide und benutzt sie für alle weiteren Schritte; am Ende nennt es die Befehle für die Update-Signaturen.
+- **Update-Signaturen:** `tools/signieren` überspringt Agents, die sich nicht selbst aktualisieren (armv7, Windows auf
+  ARM), mit einem Hinweis, statt bei ihnen abzubrechen. Bisher fehlte nach dem Befehl aus Kapitel 15 die Signatur des
+  Windows-Agents. Kapitel 15 nennt die drei Agents und alle vier `SHA256SUMS` ausdrücklich.
+- **API-Tokens entfernen:** Widerrufene und abgelaufene Tokens lassen sich mit „Entfernen“ endgültig aus der Liste
+  nehmen; das Konto des Tokens geht mit, das Audit-Log behält den Eintrag (`api_token.entfernt`). Gültige Tokens erst
+  widerrufen (Migration 0066, [Kapitel 11](handbuch/11-api-tokens.md)).
+- **Agent-Setup: Ordner wählen.** Unter „Dateien und Ordner“ öffnet **Ordner hinzufügen …** die Ordnerauswahl von
+  Windows; der Ordner kommt mit Komma an die Liste, doppelte nicht ([Kapitel 5](handbuch/05-agent.md)).
+- **Agent-Setup: Port der Zentrale.** Fehlt in der Adresse der Port (z. B. die Adresse der Weboberfläche
+  `https://openwacht.firma.de/`), ergänzt das Setup den Agent-Port `:8444`. Bisher meldete der Verbindungstest dann
+  „Zertifikat passt nicht zum Token“.
 
 ## 1.0.14
 

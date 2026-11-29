@@ -51,6 +51,23 @@ in German with a translation in brackets. Links point to the [English handbook](
 - **Desktop setup:** The note on the page “Removed” no longer recommends a command of the app that has just been removed.
 - **Accessibility:** The pages Hosts, Topology, SNMP profiles and Wall displays have a main heading for screen readers.
 - **Software bill of materials:** The Go modules are listed with their licence in the SBOM (CycloneDX).
+- **Agent setup on Windows:** Installation stopped with “Windows Installer reports error 1619”. The setup kept the
+  unpacked MSI open with write access, so Windows Installer could not open it. The setup now keeps the package open
+  read-only after checking it (still locked against changes and deletion) and checks it once more.
+- **Signing on Windows 11 with Smart App Control:** `authenticode.ps1` stopped after the programs because Windows blocked
+  the tool built with `go run` in the temp folder. The script now builds the build and signing tools once, signs both
+  and uses them for all further steps; at the end it prints the commands for the update signatures.
+- **Update signatures:** `tools/signieren` skips agents that do not update themselves (armv7, Windows on ARM) with a
+  note instead of stopping at them. Until now the signature of the Windows agent was missing after the command from
+  chapter 15. Chapter 15 now names the three agents and all four `SHA256SUMS` explicitly.
+- **Remove API tokens:** revoked and expired tokens can be taken out of the list for good with “Entfernen” (remove);
+  the token's account goes with it, the audit log keeps the entry (`api_token.entfernt`). Revoke valid tokens first
+  (migration 0066, [chapter 11](handbook/11-api-tokens.md)).
+- **Agent setup: choose folders.** Under “Files and folders”, **Add folder …** opens the Windows folder picker; the
+  folder is appended to the list with a comma, duplicates are skipped ([chapter 5](handbook/05-agent.md)).
+- **Agent setup: port of the central server.** If the address has no port (for example the address of the web
+  interface `https://openwacht.example.com/`), the setup adds the agent port `:8444`. Until now the connection test then
+  reported “certificate does not match the token”.
 
 ## 1.0.14
 

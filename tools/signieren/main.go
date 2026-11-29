@@ -39,6 +39,10 @@ import (
 
 var nameRe = regexp.MustCompile(`openwacht-agent_(linux|windows)_(amd64|arm64)(\.exe)?$`)
 
+// alleAgents: jeder Agent aus dem Bau, auch die ohne Selbst-Update
+// (armv7, Windows auf ARM, macOS, FreeBSD).
+var alleAgents = regexp.MustCompile(`^openwacht-agent_([a-z]+)_([a-z0-9]+)(\.exe)?$`)
+
 func main() {
 	if err := run(os.Args[1:]); err != nil {
 		fmt.Fprintln(os.Stderr, "Fehler:", err)
@@ -122,6 +126,13 @@ func run(args []string) error {
 		return errors.New("keine Binarys angegeben")
 	}
 	for _, p := range fs.Args() {
+		if strings.HasSuffix(p, ".sig") {
+			continue // kommt mit einem Stern mit, ist schon eine Signatur
+		}
+		if m := alleAgents.FindStringSubmatch(filepath.Base(p)); m != nil && !update.SelbstUpdate(m[1], m[2]) {
+			fmt.Printf("%s übersprungen (%s/%s aktualisiert sich nicht selbst)\n", p, m[1], m[2])
+			continue
+		}
 		m := nameRe.FindStringSubmatch(filepath.Base(p))
 		if m == nil {
 			return fmt.Errorf("%s: Name passt nicht (openwacht-agent_<os>_<arch>[.exe])", p)

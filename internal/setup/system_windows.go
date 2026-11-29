@@ -208,8 +208,8 @@ func Verknuepfung(pfad string) bool {
 	return fi.Mode()&(fs.ModeSymlink|fs.ModeIrregular) != 0
 }
 
-// GepruefteDatei: geschriebene Datei, über dasselbe Handle geprüft und ohne
-// Schreibfreigabe offen gehalten, bis Schliessen. Solange kann sie niemand
+// GepruefteDatei: geschriebene Datei, geprüft und danach nur lesend, ohne
+// Schreib- und Löschfreigabe offen gehalten, bis Schliessen. Solange kann sie niemand
 // ändern, ersetzen oder löschen; andere dürfen sie nur lesen (z. B. der
 // Windows Installer).
 type GepruefteDatei struct {
@@ -255,6 +255,27 @@ func SchreibenUndPruefen(pfad string, daten []byte, sum [32]byte) (*GepruefteDat
 	}
 	if subtle.ConstantTimeCompare(hs.Sum(nil), sum[:]) != 1 {
 		return fehler(errors.New("geschriebene Datei passt nicht zur Prüfsumme"))
+	}
+	// Das Schreibrecht abgeben: Solange dieses Handle schreiben darf, kann
+	// niemand die Datei mit Schreibsperre öffnen, und genau so öffnet der
+	// Windows Installer sein Paket (sonst Fehler 1619). Nur lesend neu
+	// öffnen, ohne Schreib- und Löschfreigabe, und noch einmal prüfen.
+	windows.CloseHandle(h)
+	d.h = 0
+	h, err = windows.CreateFile(p, windows.GENERIC_READ, windows.FILE_SHARE_READ, nil,
+		windows.OPEN_EXISTING, windows.FILE_ATTRIBUTE_NORMAL|windows.FILE_FLAG_OPEN_REPARSE_POINT, 0)
+	if err != nil {
+		os.Remove(pfad)
+		return nil, fmt.Errorf("%s lesend öffnen: %w", pfad, err)
+	}
+	d.h = h
+	f = os.NewFile(uintptr(h), pfad)
+	hs.Reset()
+	if _, err := io.Copy(hs, f); err != nil {
+		return fehler(err)
+	}
+	if subtle.ConstantTimeCompare(hs.Sum(nil), sum[:]) != 1 {
+		return fehler(errors.New("Datei hat sich nach dem Schreiben geändert"))
 	}
 	return d, nil
 }

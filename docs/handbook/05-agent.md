@@ -30,10 +30,10 @@ the computer straight away and starts the service. As root:
 ```bash
 # Debian, Ubuntu
 OPENWACHT_ZENTRALE=https://openwacht.beispiel.example:8444 OPENWACHT_TOKEN=owa1.… \
-  apt install ./openwacht-agent_1.0.15_amd64.deb
+  apt install ./openwacht-agent_1.0.16_amd64.deb
 # RHEL, Rocky, Alma, SUSE
 OPENWACHT_ZENTRALE=https://openwacht.beispiel.example:8444 OPENWACHT_TOKEN=owa1.… \
-  dnf install ./openwacht-agent-1.0.15-1.x86_64.rpm
+  dnf install ./openwacht-agent-1.0.16-1.x86_64.rpm
 ```
 
 Do not type the token on the command line if the shell history records it; read it in protected first and check it
@@ -43,7 +43,7 @@ briefly (a complete token has **92 characters** and starts with `owa1.`):
 read -rs OPENWACHT_TOKEN
 echo "${#OPENWACHT_TOKEN} ${OPENWACHT_TOKEN:0:5}"     # expected: 92 owa1.
 OPENWACHT_ZENTRALE=https://openwacht.beispiel.example:8444 OPENWACHT_TOKEN="$OPENWACHT_TOKEN" \
-  apt install ./openwacht-agent_1.0.15_amd64.deb
+  apt install ./openwacht-agent_1.0.16_amd64.deb
 unset OPENWACHT_TOKEN
 ```
 
@@ -73,9 +73,11 @@ the publisher. The setup follows the language of the Windows user interface (Ger
 2. **Central server and token:** address of the agent port (for example `https://openwacht.example.com:8444`), token
    (hidden input) and computer name. **Check connection** only establishes the encrypted connection and checks the
    certificate of the central server against the fingerprint in the token; **the token is not used up.** The service
-   later runs under its own account; the test is an indication, not proof.
+   later runs under its own account; the test is an indication, not proof. If the address has no port (for example
+   `https://openwacht.example.com/`, the address of the web interface), the setup adds `:8444` (from 1.0.16).
 3. **Allow sensors:** as in the MSI wizard (services, automatic services, processes, files with folders, performance
-   counters with objects, Hyper-V).
+   counters with objects, Hyper-V). **Add folder …** opens the Windows folder picker and appends the chosen folder to
+   the list with a comma (from 1.0.16).
 4. **Collector:** networks in which the agent may query SNMP devices (empty = no collector).
 5. **Summary**, then **Install** with progress and a log in the window.
 6. **Finish:** state of the `openwacht-agent` service and where the computer appears on the central server (Hosts, in
@@ -136,7 +138,7 @@ Permissions that are not ticked change nothing during an update; withdrawing sti
 **Silent installation:**
 
 ```powershell
-msiexec /i openwacht-agent_1.0.15_amd64.msi /qn ZENTRALE=https://openwacht.beispiel.example:8444 TOKEN=owa1.…
+msiexec /i openwacht-agent_1.0.16_amd64.msi /qn ZENTRALE=https://openwacht.beispiel.example:8444 TOKEN=owa1.…
 ```
 
 - `TOKEN` is a hidden property: it does not appear in the installation log (`/l*v`), nor does the setup’s command line.
