@@ -26,6 +26,8 @@ package main
 // (Handbuch Kapitel 15), dann neu gebaut mit dem signierten Agent.
 
 import (
+	"github.com/garrulus-it/openwacht/internal/msiid"
+
 	"bytes"
 	"crypto/sha256"
 	"encoding/binary"
@@ -183,15 +185,9 @@ func msiStreamName(name string, table bool) []uint16 {
 	return out
 }
 
-// msiGUID: feste GUID aus einem Namen (wie UUID Version 5, mit SHA-256),
-// damit derselbe Stand dieselben Kennungen bekommt.
-func msiGUID(name string) string {
-	h := sha256.Sum256([]byte("openwacht msi v1\n" + name))
-	b := h[:16]
-	b[6] = b[6]&0x0f | 0x50
-	b[8] = b[8]&0x3f | 0x80
-	return strings.ToUpper(fmt.Sprintf("{%x-%x-%x-%x-%x}", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16]))
-}
+// msiGUID: feste GUID aus einem Namen (internal/msiid, gemeinsam mit dem
+// Agent-Setup).
+func msiGUID(name string) string { return msiid.GUID(name) }
 
 // encodeDB baut die Ströme der Datenbank aus den Tabellen.
 func encodeDB(tables []msiTable) ([]cfbStream, error) {
@@ -449,8 +445,8 @@ const (
 
 // msiTables: Inhalt des Agent-MSI.
 func msiTables(goarch, ver string, exeSize int) []msiTable {
-	productCode := msiGUID("agent product " + goarch + " " + ver)
-	upgradeCode := msiGUID("agent upgrade " + goarch)
+	productCode := msiid.ProductCode(goarch, ver)
+	upgradeCode := msiid.UpgradeCode(goarch)
 	component := msiGUID("agent component exe " + goarch)
 	str := func(s string) any { return s }
 	// Ein Leerzeichen vor dem schließenden Anführungszeichen: Endet ein Ordner

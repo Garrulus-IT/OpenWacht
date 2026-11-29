@@ -43,9 +43,10 @@ func (p *Protokoll) Zeile(format string, args ...any) {
 	if p.datei != nil {
 		p.datei.WriteString(z + "\r\n")
 	}
+	melden := p.melden
 	p.mu.Unlock()
-	if p.melden != nil {
-		p.melden(z)
+	if melden != nil {
+		melden(z)
 	}
 }
 
@@ -89,4 +90,11 @@ func OhneGeheimnis(s string) string {
 		}
 	}
 	return s
+}
+
+// Melden setzt, wer über neue Zeilen benachrichtigt wird.
+func (p *Protokoll) Melden(fn func(string)) {
+	p.mu.Lock()
+	p.melden = fn
+	p.mu.Unlock()
 }
