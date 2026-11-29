@@ -40,6 +40,17 @@ in German with a translation in brackets. Links point to the [English handbook](
 - **Log:** When the browser cancels a request (quick change of page, reload), the central server no longer writes an
   entry „interner Fehler … context canceled“ (internal error) at level ERROR.
 - **Handbook:** The commands to copy in chapters 1, 5 and 14 name the packages of 1.0.15 (before: 1.0.14).
+- **Second factor:** The lock after ten wrong codes in 15 minutes now also holds when codes are sent at the same time.
+  Before, the lock was only checked before verifying and the failure counted afterwards; many simultaneous codes got
+  past it. Every attempt is now counted before the code is checked (migration 0065).
+- **Database briefly unavailable:** If PostgreSQL is briefly unreachable (restart, update), the central server no longer
+  signs anyone out. Before, it deleted the session cookie and every browser and desktop app with an account had to sign
+  in again. It now answers 503 and the session stays valid.
+- **Agent setup in English:** The messages of the input checks (e.g. for a token of the wrong length) appear in English in
+  the English setup. If the central server or token changes after “Check connection”, the old result disappears.
+- **Desktop setup:** The note on the page “Removed” no longer recommends a command of the app that has just been removed.
+- **Accessibility:** The pages Hosts, Topology, SNMP profiles and Wall displays have a main heading for screen readers.
+- **Software bill of materials:** The Go modules are listed with their licence in the SBOM (CycloneDX).
 
 ## 1.0.14
 
