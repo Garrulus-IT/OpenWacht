@@ -3,6 +3,20 @@
 package setup
 
 var texteAgent = map[string]text{
+	// Meldungen der Eingabeprüfung (agent.go); Deutsch genau wie bisher.
+	"e_zu_lang":              {"zu lang", "too long"},
+	"e_minus":                {"darf nicht mit „-“ beginnen", "must not start with “-”"},
+	"e_zeichen":              {"ohne Anführungszeichen und Steuerzeichen", "no quotation marks or control characters"},
+	"e_fehlt":                {"fehlt", "is missing"},
+	"e_zentrale":             {"Adresse ungültig", "invalid address, expected https://name:port"},
+	"e_token_laenge":         {"hat nicht die richtige Länge", "does not have the right length"},
+	"e_token":                {"Token ungültig", "invalid token"},
+	"e_hostname":             {"Name ungültig", "invalid computer name"},
+	"e_sensorart":            {"unbekannte Sensorart", "unknown sensor type"},
+	"e_ordner_fehlt":         {"mindestens einen Ordner angeben", "enter at least one folder"},
+	"e_ordner_pfad":          {"vollständiger Pfad, z. B. C:\\Daten\\Export", "full path, e.g. C:\\Data\\Export"},
+	"e_indikator_fehlt":      {"mindestens ein Objekt angeben", "enter at least one object"},
+	"e_netz":                 {"Netz in CIDR-Schreibweise, z. B. 10.20.0.0/24", "network in CIDR notation, e.g. 10.20.0.0/24"},
 	"a_name":                 {"OpenWacht-Agent", "OpenWacht Agent"},
 	"a_willkommen":           {"OpenWacht-Agent einrichten", "Set up the OpenWacht agent"},
 	"a_willkommen_text":      {"Der Agent meldet Zustand und Messwerte dieses Rechners an deine Zentrale. Er läuft als Dienst openwacht-agent unter einem eigenen Konto.", "The agent reports the state and measurements of this computer to your central server. It runs as the openwacht-agent service under its own account."},
