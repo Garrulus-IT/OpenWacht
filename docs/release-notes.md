@@ -51,6 +51,9 @@ in German with a translation in brackets. Links point to the [English handbook](
 - **Desktop setup:** The note on the page “Removed” no longer recommends a command of the app that has just been removed.
 - **Accessibility:** The pages Hosts, Topology, SNMP profiles and Wall displays have a main heading for screen readers.
 - **Software bill of materials:** The Go modules are listed with their licence in the SBOM (CycloneDX).
+- **Agent setup on Windows:** Installation stopped with “Windows Installer reports error 1619”. The setup kept the
+  unpacked MSI open with write access, so Windows Installer could not open it. The setup now keeps the package open
+  read-only after checking it (still locked against changes and deletion) and checks it once more.
 
 ## 1.0.14
 

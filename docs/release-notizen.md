@@ -51,6 +51,10 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 - **Barrierefreiheit:** Die Seiten Hosts, Topologie, SNMP-Profile und Wandanzeigen haben eine Hauptüberschrift für
   Screenreader.
 - **Stückliste:** Die Go-Module stehen mit ihrer Lizenz in der Stückliste (CycloneDX).
+- **Agent-Setup unter Windows:** Die Installation brach mit „Windows Installer meldet Fehler 1619“ ab. Das Setup hielt
+  das ausgepackte MSI mit Schreibrecht offen, und Windows Installer konnte es deshalb nicht öffnen. Jetzt hält das
+  Setup das Paket nach der Prüfung nur noch lesend offen (weiter gegen Ändern und Löschen gesperrt) und prüft es danach
+  noch einmal.
 
 ## 1.0.14
 
