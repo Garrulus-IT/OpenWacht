@@ -33,6 +33,9 @@ import { Rueckmeldungen } from "./Rueckmeldung";
 import { weiterTrotzUngespeichert } from "./fuehrung";
 import { zuletztMerken } from "./zuletzt";
 
+// Seiten, deren Komponente keine eigene h1 hat (die übrigen setzen sie selbst).
+const ohneEigeneUeberschrift = new Set<Ort["reiter"]>(["hosts", "topologie", "snmpprofile", "anzeigen"]);
+
 interface Props {
   ich: Ich;
   onAbmelden: () => void;
@@ -363,6 +366,8 @@ export function Oberflaeche({ ich, onAbmelden, onAbgelaufen, thema, onThema }: P
               </button>
             </p>
           )}
+          {/* Seiten ohne eigene Hauptüberschrift: eine für Screenreader */}
+          {bereich && ohneEigeneUeberschrift.has(ort.reiter) && <h1 className="sr-only">{seitenTitel[ort.reiter]}</h1>}
           {mandanten === null ? (
             <p className="klein" aria-busy="true">
               Lädt …
