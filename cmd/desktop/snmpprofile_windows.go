@@ -56,7 +56,7 @@ func snmpMalen(m *maler, daten any) {
 			}
 			ver := sZelle{text: p.VersionText()}
 			if p.Version != "3" {
-				ver = sZelle{text: p.VersionText(), marke: "Klartext", markeFg: th.f.AufWarn, markeBg: th.f.Warn}
+				ver = sZelle{text: p.VersionText(), marke: "Klartext", markeFg: th.F.AufWarn, markeBg: th.F.Warn}
 			}
 			var k []sKnopf
 			if rolle(p.MandantID) == "admin" {

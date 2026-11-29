@@ -170,17 +170,17 @@ func dashMalen(m *maler, daten any) {
 	x := m.x0
 	if len(namen) > 1 || dash.bearb {
 		for i, n := range namen {
-			w := breite(m.hdc, n, f.sch.t13b) + 2*m.s(12)
+			w := breite(m.hdc, n, f.sch.T13b) + 2*m.s(12)
 			r := rect{x, y0, x + w, y0 + m.s(32)}
 			hover := m.ziel(r, "seite", itoa(i))
 			if m.zeichnen {
-				fg := th.f.Leise
+				fg := th.F.Leise
 				if i == seite || hover {
-					fg = th.f.Tinte
+					fg = th.F.Tinte
 				}
-				schreiben(m.hdc, n, r, f.sch.t13b, fg, dtCenter)
+				schreiben(m.hdc, n, r, f.sch.T13b, fg, dtCenter)
 				if i == seite {
-					fuellen(m.hdc, rect{r.Left, r.Bottom - m.s(3), r.Right, r.Bottom}, th.f.Marke)
+					fuellen(m.hdc, rect{r.Left, r.Bottom - m.s(3), r.Right, r.Bottom}, th.F.Marke)
 				}
 			}
 			x += w + m.s(4)
@@ -211,15 +211,15 @@ func dashMalen(m *maler, daten any) {
 	}
 	bx := m.x1
 	for i := len(k) - 1; i >= 0; i-- {
-		bx -= breite(m.hdc, k[i].text, f.sch.t13) + 2*m.s(8)
+		bx -= breite(m.hdc, k[i].text, f.sch.T13) + 2*m.s(8)
 		m.knopfMalen(k[i], bx, y0+m.s(1))
 		bx -= m.s(8)
 	}
 	if m.zeichnen {
-		waagrecht(m.hdc, m.x0, m.x1, y0+m.s(32), th.f.LinieZart)
+		waagrecht(m.hdc, m.x0, m.x1, y0+m.s(32), th.F.LinieZart)
 		if l.NurLesen && x == m.x0 {
 			schreiben(m.hdc, "Standard-Layout: Dein eigenes Dashboard gibt es mit der Anmeldung „Konto (wie im Browser)“.",
-				rect{m.x0, y0, bx, y0 + m.s(32)}, f.sch.t13, th.f.Leise, 0)
+				rect{m.x0, y0, bx, y0 + m.s(32)}, f.sch.T13, th.F.Leise, 0)
 		}
 	}
 	m.y += m.s(32) + m.s(12)
@@ -283,36 +283,36 @@ type widgetCtx struct {
 func widgetMalen(m *maler, d *desktop.DashDaten, st desktop.Stand, ids map[string]bool, w desktop.Widget, wr rect, pos, anzahl int, jetzt time.Time) {
 	f := m.f
 	hdc := m.hdc
-	rand := th.f.Linie
+	rand := th.F.Linie
 	if dash.bearb {
-		rand = th.f.Marke
+		rand = th.F.Marke
 	}
-	rund(hdc, wr, m.s(3), th.f.Flaeche, rand, true, true, dash.bearb)
+	rund(hdc, wr, m.s(3), th.F.Flaeche, rand, true, true, dash.bearb)
 	kh := m.s(32)
 	kopf := rect{wr.Left + 1, wr.Top + 1, wr.Right - 1, wr.Top + kh}
 	titel := w.TitelVon(st.Geraete)
-	fuellen(hdc, kopf, th.f.Zart)
-	waagrecht(hdc, kopf.Left, kopf.Right, kopf.Bottom-1, th.f.LinieZart)
+	fuellen(hdc, kopf, th.F.Zart)
+	waagrecht(hdc, kopf.Left, kopf.Right, kopf.Bottom-1, th.F.LinieZart)
 	tr := kopf
 	if dash.bearb {
-		bw := breite(hdc, "Ändern", f.sch.t13) + 2*m.s(8) + m.s(14)
+		bw := breite(hdc, "Ändern", f.sch.T13) + 2*m.s(8) + m.s(14)
 		br := rect{kopf.Right - bw - m.s(4), kopf.Top + m.s(3), kopf.Right - m.s(4), kopf.Bottom - m.s(4)}
 		hover := m.ziel(br, "aendern", w.ID)
-		bg, rd := th.f.Flaeche, th.f.Linie
+		bg, rd := th.F.Flaeche, th.F.Linie
 		if hover {
-			bg, rd = th.f.MarkeHauch, th.f.Marke
+			bg, rd = th.F.MarkeHauch, th.F.Marke
 		}
 		rund(hdc, br, m.s(3), bg, rd, true, true, false)
-		schreiben(hdc, "Ändern", rect{br.Left + m.s(8), br.Top, br.Right - m.s(14), br.Bottom}, f.sch.t13, th.f.Tinte, 0)
-		chevron(hdc, br.Right-m.s(11), (br.Top+br.Bottom)/2, m.s(4), true, th.f.Leise)
+		schreiben(hdc, "Ändern", rect{br.Left + m.s(8), br.Top, br.Right - m.s(14), br.Bottom}, f.sch.T13, th.F.Tinte, 0)
+		chevron(hdc, br.Right-m.s(11), (br.Top+br.Bottom)/2, m.s(4), true, th.F.Leise)
 		tr.Right = br.Left - m.s(4)
 		tr.Left += m.s(8)
-		schreiben(hdc, titel, tr, f.sch.t13b, th.f.Tinte, 0)
+		schreiben(hdc, titel, tr, f.sch.T13b, th.F.Tinte, 0)
 	} else {
 		if w.MandantID != "" {
 			titel += " · " + a.mandantName(w.MandantID)
 		}
-		schreiben(hdc, titel, rect{tr.Left + m.s(8), tr.Top, tr.Right - m.s(8), tr.Bottom}, f.sch.t13b, th.f.Tinte, dtCenter)
+		schreiben(hdc, titel, rect{tr.Left + m.s(8), tr.Top, tr.Right - m.s(8), tr.Bottom}, f.sch.T13b, th.F.Tinte, dtCenter)
 	}
 	wids, mehr := widgetBereich(w, st, ids)
 	c := &widgetCtx{m: m, f: f, hdc: hdc, d: d, st: st, ids: wids, mehr: mehr, w: w, jetzt: jetzt,
@@ -330,7 +330,7 @@ func widgetMalen(m *maler, d *desktop.DashDaten, st desktop.Stand, ids map[strin
 func (c *widgetCtx) s(px int32) int32 { return c.f.s(px) }
 
 func (c *widgetCtx) hinweis(t string) {
-	schreiben(c.hdc, t, rect{c.r.Left, c.r.Top, c.r.Right, c.r.Bottom}, c.f.sch.t13, th.f.Leise, dtWordBreak)
+	schreiben(c.hdc, t, rect{c.r.Left, c.r.Top, c.r.Right, c.r.Bottom}, c.f.sch.T13, th.F.Leise, dtWordBreak)
 }
 
 // fehlerOder: Fehler der Art zeigen (true) oder „Lädt …“, wenn die Daten fehlen.
@@ -357,7 +357,7 @@ func (c *widgetCtx) ziel(r rect, art, wert string) bool {
 
 // formPunkt: Zustand als Form (12 px), bei gültiger Kennfarbe in ihrer Farbe.
 func (c *widgetCtx) formPunkt(status string, kenn *desktop.Kennfarbe, x, y, zh int32) {
-	an := th.f.AnzeigeFuer(status)
+	an := th.F.AnzeigeFuer(status)
 	farbe := an.Farbe
 	if k, ok := kenn.RGB(); ok && desktop.KennGilt(status) {
 		farbe = k
@@ -377,14 +377,14 @@ func (c *widgetCtx) zeilen(n int, zh int32, oben int32, zeile func(i int, r rect
 				}
 				y -= zh // die letzte Zeile weicht dem Hinweis
 				rest++
-				fuellen(c.hdc, rect{c.r.Left, y, c.r.Right, c.r.Bottom + c.s(8)}, th.f.Flaeche)
+				fuellen(c.hdc, rect{c.r.Left, y, c.r.Right, c.r.Bottom + c.s(8)}, th.F.Flaeche)
 			}
-			schreiben(c.hdc, "… und "+itoa(rest)+" weitere", rect{c.r.Left, y, c.r.Right, y + c.s(18)}, c.f.sch.t13, th.f.Leise, 0)
+			schreiben(c.hdc, "… und "+itoa(rest)+" weitere", rect{c.r.Left, y, c.r.Right, y + c.s(18)}, c.f.sch.T13, th.F.Leise, 0)
 			return
 		}
 		zeile(i, rect{c.r.Left, y, c.r.Right, y + zh})
 		if i < n-1 {
-			waagrecht(c.hdc, c.r.Left, c.r.Right, y+zh-1, th.f.LinieZart)
+			waagrecht(c.hdc, c.r.Left, c.r.Right, y+zh-1, th.F.LinieZart)
 		}
 		y += zh
 	}
@@ -395,13 +395,13 @@ func (c *widgetCtx) link(text, geraet string, r rect, font uintptr) int32 {
 	w := min(breite(c.hdc, text, font), r.Right-r.Left)
 	lr := rect{r.Left, r.Top, r.Left + w, r.Bottom}
 	hover := geraet != "" && c.ziel(lr, "geraet", geraet)
-	fg := th.f.Tinte
+	fg := th.F.Tinte
 	if hover {
-		fg = th.f.Marke
+		fg = th.F.Marke
 	}
 	schreiben(c.hdc, text, lr, font, fg, 0)
 	if hover {
-		waagrecht(c.hdc, lr.Left, lr.Right, (lr.Top+lr.Bottom)/2+c.s(9), th.f.Marke)
+		waagrecht(c.hdc, lr.Left, lr.Right, (lr.Top+lr.Bottom)/2+c.s(9), th.F.Marke)
 	}
 	return w
 }
@@ -417,18 +417,18 @@ func (c *widgetCtx) mandant(id string) string {
 func (c *widgetCtx) pegel(r rect, v float64) {
 	zw := c.s(44)
 	bar := rect{r.Left, (r.Top+r.Bottom)/2 - c.s(4), r.Right - zw - c.s(6), (r.Top+r.Bottom)/2 + c.s(4)}
-	rund(c.hdc, bar, c.s(3), th.f.Zart, th.f.LinieZart, true, true, false)
-	farbe := th.f.OK
+	rund(c.hdc, bar, c.s(3), th.F.Zart, th.F.LinieZart, true, true, false)
+	farbe := th.F.OK
 	switch {
 	case v >= 90:
-		farbe = th.f.Krit
+		farbe = th.F.Krit
 	case v >= 80:
-		farbe = th.f.Warn
+		farbe = th.F.Warn
 	}
 	if w := int32(float64(bar.Right-bar.Left) * math.Min(100, math.Max(0, v)) / 100); w > 1 {
 		rund(c.hdc, rect{bar.Left, bar.Top, bar.Left + w, bar.Bottom}, c.s(3), farbe, farbe, true, false, false)
 	}
-	schreiben(c.hdc, strconv.Itoa(int(v+0.5))+" %", rect{r.Right - zw, r.Top, r.Right, r.Bottom}, c.f.sch.m13, th.f.Tinte, dtRight)
+	schreiben(c.hdc, strconv.Itoa(int(v+0.5))+" %", rect{r.Right - zw, r.Top, r.Right, r.Bottom}, c.f.sch.M13, th.F.Tinte, dtRight)
 }
 
 func prozentText(v *float64) string {
@@ -476,7 +476,7 @@ func (c *widgetCtx) inhalt() {
 		if c.w.Text == "" {
 			c.hinweis("Leere Notiz: „Anpassen“ › „Ändern“ › Einstellungen.")
 		} else {
-			schreiben(c.hdc, c.w.Text, c.r, c.f.sch.t13, th.f.Tinte, dtWordBreak)
+			schreiben(c.hdc, c.w.Text, c.r, c.f.sch.T13, th.F.Tinte, dtWordBreak)
 		}
 	default:
 		c.hinweis("Dieses Widget kennt diese Version der App noch nicht.")
@@ -512,12 +512,12 @@ func (c *widgetCtx) zustand() {
 		if schmal {
 			t = map[string]string{"Kritisch": "Krit.", "Warnung": "Warn.", "Unbekannt": "Unbek.", "OK": "OK", "Wartung/Pause": "Wart."}[t]
 		}
-		schreiben(c.hdc, t, rect{r.Left + erste + int32(i)*sw, r.Top, r.Left + erste + int32(i+1)*sw - c.s(6), r.Top + c.s(18)}, c.f.sch.t13,
-			th.f.Leise, dtRight)
+		schreiben(c.hdc, t, rect{r.Left + erste + int32(i)*sw, r.Top, r.Left + erste + int32(i+1)*sw - c.s(6), r.Top + c.s(18)}, c.f.sch.T13,
+			th.F.Leise, dtRight)
 	}
-	farben := map[string]desktop.RGB{"crit": th.f.Krit, "warn": th.f.Warn, "unknown": th.f.Leise, "ok": th.f.OK, "wartung": th.f.Wartung,
-		"pause": th.f.Linie}
-	text := map[string]desktop.RGB{"crit": th.f.TextKrit, "warn": th.f.TextWarn}
+	farben := map[string]desktop.RGB{"crit": th.F.Krit, "warn": th.F.Warn, "unknown": th.F.Leise, "ok": th.F.OK, "wartung": th.F.Wartung,
+		"pause": th.F.Linie}
+	text := map[string]desktop.RGB{"crit": th.F.TextKrit, "warn": th.F.TextWarn}
 	y := r.Top + c.s(22)
 	for _, z := range []struct {
 		name string
@@ -531,25 +531,25 @@ func (c *widgetCtx) zustand() {
 		for _, n := range z.zahl {
 			gesamt += n
 		}
-		w := c.link(z.name, "", rect{r.Left, y, r.Left + erste - c.s(30), y + c.s(30)}, c.f.sch.t13b)
+		w := c.link(z.name, "", rect{r.Left, y, r.Left + erste - c.s(30), y + c.s(30)}, c.f.sch.T13b)
 		if c.ziel(rect{r.Left, y, r.Left + w, y + c.s(30)}, z.art, "") {
-			waagrecht(c.hdc, r.Left, r.Left+w, y+c.s(24), th.f.Marke)
+			waagrecht(c.hdc, r.Left, r.Left+w, y+c.s(24), th.F.Marke)
 		}
-		schreiben(c.hdc, itoa(gesamt), rect{r.Left + w + c.s(6), y, r.Left + erste, y + c.s(30)}, c.f.sch.t13, th.f.Leise, 0)
+		schreiben(c.hdc, itoa(gesamt), rect{r.Left + w + c.s(6), y, r.Left + erste, y + c.s(30)}, c.f.sch.T13, th.F.Leise, 0)
 		for i, sp := range zustandSpalten {
 			n := 0
 			for _, g := range sp.gruppen {
 				n += z.zahl[g]
 			}
-			fg, font := th.f.Leise, c.f.sch.t20
+			fg, font := th.F.Leise, c.f.sch.T20
 			if n > 0 && i < 3 {
-				font = c.f.sch.t25b
-				fg = th.f.Tinte
+				font = c.f.sch.T25b
+				fg = th.F.Tinte
 				if t, ok := text[sp.gruppen[0]]; ok {
 					fg = t
 				}
 			} else if n > 0 {
-				fg = th.f.Tinte
+				fg = th.F.Tinte
 			}
 			schreiben(c.hdc, itoa(n), rect{r.Left + erste + int32(i)*sw, y, r.Left + erste + int32(i+1)*sw - c.s(6), y + c.s(30)}, font, fg, dtRight)
 		}
@@ -608,17 +608,17 @@ func (c *widgetCtx) alarme() {
 		if host == "" {
 			host = "–"
 		}
-		w := c.link(host, s.GeraetID, rect{x, r.Top, x + hw - c.s(8), r.Bottom}, c.f.sch.t13b)
+		w := c.link(host, s.GeraetID, rect{x, r.Top, x + hw - c.s(8), r.Bottom}, c.f.sch.T13b)
 		if mt := c.mandant(s.MandantID); mt != "" && w+c.s(8) < hw {
-			schreiben(c.hdc, mt, rect{x + w + c.s(6), r.Top, x + hw - c.s(8), r.Bottom}, c.f.sch.t13, th.f.Leise, 0)
+			schreiben(c.hdc, mt, rect{x + w + c.s(6), r.Top, x + hw - c.s(8), r.Bottom}, c.f.sch.T13, th.F.Leise, 0)
 		}
 		x += hw
 		if breit {
 			nw := rest * 26 / 100
-			schreiben(c.hdc, s.Name, rect{x, r.Top, x + nw - c.s(8), r.Bottom}, c.f.sch.t13, th.f.Tinte, 0)
-			schreiben(c.hdc, s.Meldung, rect{x + nw, r.Top, r.Right, r.Bottom}, c.f.sch.t13, th.f.Leise, 0)
+			schreiben(c.hdc, s.Name, rect{x, r.Top, x + nw - c.s(8), r.Bottom}, c.f.sch.T13, th.F.Tinte, 0)
+			schreiben(c.hdc, s.Meldung, rect{x + nw, r.Top, r.Right, r.Bottom}, c.f.sch.T13, th.F.Leise, 0)
 		} else {
-			schreiben(c.hdc, s.Name, rect{x, r.Top, r.Right, r.Bottom}, c.f.sch.t13, th.f.Tinte, 0)
+			schreiben(c.hdc, s.Name, rect{x, r.Top, r.Right, r.Bottom}, c.f.sch.T13, th.F.Tinte, 0)
 		}
 	})
 }
@@ -650,8 +650,8 @@ func (c *widgetCtx) sensoren() {
 		if name == "" {
 			name, rest = s.Name, s.Meldung
 		}
-		w := c.link(name, s.GeraetID, rect{x, r.Top, x + (r.Right-x)*55/100, r.Bottom}, c.f.sch.t13b)
-		schreiben(c.hdc, rest, rect{x + w + c.s(8), r.Top, r.Right, r.Bottom}, c.f.sch.t13, th.f.Leise, 0)
+		w := c.link(name, s.GeraetID, rect{x, r.Top, x + (r.Right-x)*55/100, r.Bottom}, c.f.sch.T13b)
+		schreiben(c.hdc, rest, rect{x + w + c.s(8), r.Top, r.Right, r.Bottom}, c.f.sch.T13, th.F.Leise, 0)
 	})
 }
 
@@ -666,14 +666,14 @@ func (c *widgetCtx) auslastung() {
 		return
 	}
 	teil := func(titel string, liste []desktop.Auslastung, ramWert bool, r rect) {
-		schreiben(c.hdc, titel, rect{r.Left, r.Top, r.Right, r.Top + c.s(18)}, c.f.sch.t13b, th.f.Leise, 0)
+		schreiben(c.hdc, titel, rect{r.Left, r.Top, r.Right, r.Top + c.s(18)}, c.f.sch.T13b, th.F.Leise, 0)
 		y := r.Top + c.s(22)
 		for _, z := range liste {
 			if y+c.s(22) > r.Bottom {
 				break
 			}
 			nw := (r.Right - r.Left) * 45 / 100
-			c.link(z.Name, z.GeraetID, rect{r.Left, y, r.Left + nw - c.s(8), y + c.s(22)}, c.f.sch.t13)
+			c.link(z.Name, z.GeraetID, rect{r.Left, y, r.Left + nw - c.s(8), y + c.s(22)}, c.f.sch.T13)
 			v := z.CPU
 			if ramWert {
 				v = z.RAM
@@ -725,12 +725,12 @@ func (c *widgetCtx) platten() {
 		if breit {
 			nw = ganz * 38 / 100
 		}
-		w := c.link(p.Geraet, p.GeraetID, rect{r.Left, r.Top, r.Left + nw*60/100, r.Bottom}, c.f.sch.t13b)
-		schreiben(c.hdc, p.Platte, rect{r.Left + w + c.s(6), r.Top, r.Left + nw - c.s(8), r.Bottom}, c.f.sch.m13, th.f.Leise, 0)
+		w := c.link(p.Geraet, p.GeraetID, rect{r.Left, r.Top, r.Left + nw*60/100, r.Bottom}, c.f.sch.T13b)
+		schreiben(c.hdc, p.Platte, rect{r.Left + w + c.s(6), r.Top, r.Left + nw - c.s(8), r.Bottom}, c.f.sch.M13, th.F.Leise, 0)
 		if breit {
 			pw := ganz * 30 / 100
 			c.pegel(rect{r.Left + nw, r.Top, r.Left + nw + pw, r.Bottom}, p.Belegt)
-			schreiben(c.hdc, p.PrognoseText(), rect{r.Left + nw + pw + c.s(12), r.Top, r.Right, r.Bottom}, c.f.sch.t13, th.f.Leise, 0)
+			schreiben(c.hdc, p.PrognoseText(), rect{r.Left + nw + pw + c.s(12), r.Top, r.Right, r.Bottom}, c.f.sch.T13, th.F.Leise, 0)
 		} else {
 			c.pegel(rect{r.Left + nw, r.Top, r.Right, r.Bottom}, p.Belegt)
 		}
@@ -763,10 +763,10 @@ func (c *widgetCtx) prognose() {
 		}
 		c.formPunkt(st, nil, r.Left, r.Top, r.Bottom-r.Top)
 		x := r.Left + c.s(20)
-		tw := breite(c.hdc, p.PrognoseText(), c.f.sch.t13) + c.s(8)
-		w := c.link(p.Geraet, p.GeraetID, rect{x, r.Top, r.Right - tw - c.s(40), r.Bottom}, c.f.sch.t13b)
-		schreiben(c.hdc, p.Platte, rect{x + w + c.s(6), r.Top, r.Right - tw, r.Bottom}, c.f.sch.m13, th.f.Leise, 0)
-		schreiben(c.hdc, p.PrognoseText(), rect{r.Right - tw, r.Top, r.Right, r.Bottom}, c.f.sch.t13, th.f.Tinte, dtRight)
+		tw := breite(c.hdc, p.PrognoseText(), c.f.sch.T13) + c.s(8)
+		w := c.link(p.Geraet, p.GeraetID, rect{x, r.Top, r.Right - tw - c.s(40), r.Bottom}, c.f.sch.T13b)
+		schreiben(c.hdc, p.Platte, rect{x + w + c.s(6), r.Top, r.Right - tw, r.Bottom}, c.f.sch.M13, th.F.Leise, 0)
+		schreiben(c.hdc, p.PrognoseText(), rect{r.Right - tw, r.Top, r.Right, r.Bottom}, c.f.sch.T13, th.F.Tinte, dtRight)
 	})
 }
 
@@ -782,8 +782,8 @@ func (c *widgetCtx) alarmeJeTag() {
 		maxN = max(maxN, n)
 	}
 	r := c.r
-	schreiben(c.hdc, "Begonnene Alarme, letzte 30 Tage", rect{r.Left, r.Top, r.Right - c.s(90), r.Top + c.s(18)}, c.f.sch.t13, th.f.Leise, 0)
-	schreiben(c.hdc, itoa(gesamt)+" insgesamt", rect{r.Right - c.s(120), r.Top, r.Right, r.Top + c.s(18)}, c.f.sch.t13b, th.f.Tinte, dtRight)
+	schreiben(c.hdc, "Begonnene Alarme, letzte 30 Tage", rect{r.Left, r.Top, r.Right - c.s(90), r.Top + c.s(18)}, c.f.sch.T13, th.F.Leise, 0)
+	schreiben(c.hdc, itoa(gesamt)+" insgesamt", rect{r.Right - c.s(120), r.Top, r.Right, r.Top + c.s(18)}, c.f.sch.T13b, th.F.Tinte, dtRight)
 	// Obergrenze 1, 2, 5, 10 …
 	p := math.Pow(10, math.Floor(math.Log10(float64(maxN))))
 	yMax := 10 * p
@@ -800,8 +800,8 @@ func (c *widgetCtx) alarmeJeTag() {
 	}
 	for _, f := range []float64{0, 1} {
 		y := unten - int32(float64(unten-oben)*f)
-		waagrecht(c.hdc, l, r.Right, y, th.f.LinieZart)
-		schreiben(c.hdc, itoa(int(yMax*f)), rect{r.Left, y - c.s(9), l - c.s(6), y + c.s(9)}, c.f.sch.t13, th.f.Leise, dtRight)
+		waagrecht(c.hdc, l, r.Right, y, th.F.LinieZart)
+		schreiben(c.hdc, itoa(int(yMax*f)), rect{r.Left, y - c.s(9), l - c.s(6), y + c.s(9)}, c.f.sch.T13, th.F.Leise, dtRight)
 	}
 	bw := float64(r.Right-l) / float64(len(tage))
 	for i, t := range tage {
@@ -811,7 +811,7 @@ func (c *widgetCtx) alarmeJeTag() {
 		for _, teil := range []struct {
 			n     int
 			farbe desktop.RGB
-		}{{t.Crit, th.f.Krit}, {t.Warn, th.f.Warn}, {t.Unknown, th.f.Leise}} {
+		}{{t.Crit, th.F.Krit}, {t.Warn, th.F.Warn}, {t.Unknown, th.F.Leise}} {
 			if teil.n == 0 {
 				continue
 			}
@@ -821,8 +821,8 @@ func (c *widgetCtx) alarmeJeTag() {
 		}
 	}
 	datum := func(t time.Time) string { return t.Format("02.01.") }
-	schreiben(c.hdc, datum(tage[0].Tag), rect{l, unten + c.s(2), l + c.s(60), r.Bottom}, c.f.sch.t13, th.f.Leise, 0)
-	schreiben(c.hdc, datum(tage[29].Tag), rect{r.Right - c.s(60), unten + c.s(2), r.Right, r.Bottom}, c.f.sch.t13, th.f.Leise, dtRight)
+	schreiben(c.hdc, datum(tage[0].Tag), rect{l, unten + c.s(2), l + c.s(60), r.Bottom}, c.f.sch.T13, th.F.Leise, 0)
+	schreiben(c.hdc, datum(tage[29].Tag), rect{r.Right - c.s(60), unten + c.s(2), r.Right, r.Bottom}, c.f.sch.T13, th.F.Leise, dtRight)
 }
 
 func (c *widgetCtx) verfuegbarkeit() {
@@ -836,32 +836,32 @@ func (c *widgetCtx) verfuegbarkeit() {
 	}
 	r := c.r
 	zw := c.s(64)
-	schreiben(c.hdc, "schlechteste zuerst", rect{r.Left, r.Top, r.Right - 2*zw, r.Top + c.s(18)}, c.f.sch.t13, th.f.Leise, 0)
-	schreiben(c.hdc, "7 Tage", rect{r.Right - 2*zw, r.Top, r.Right - zw, r.Top + c.s(18)}, c.f.sch.t13, th.f.Leise, dtRight)
-	schreiben(c.hdc, "30 Tage", rect{r.Right - zw, r.Top, r.Right, r.Top + c.s(18)}, c.f.sch.t13, th.f.Leise, dtRight)
+	schreiben(c.hdc, "schlechteste zuerst", rect{r.Left, r.Top, r.Right - 2*zw, r.Top + c.s(18)}, c.f.sch.T13, th.F.Leise, 0)
+	schreiben(c.hdc, "7 Tage", rect{r.Right - 2*zw, r.Top, r.Right - zw, r.Top + c.s(18)}, c.f.sch.T13, th.F.Leise, dtRight)
+	schreiben(c.hdc, "30 Tage", rect{r.Right - zw, r.Top, r.Right, r.Top + c.s(18)}, c.f.sch.T13, th.F.Leise, dtRight)
 	farbe := func(v *float64) desktop.RGB {
 		switch {
 		case v != nil && *v < 95:
-			return th.f.TextKrit
+			return th.F.TextKrit
 		case v != nil && *v < 99:
-			return th.f.TextWarn
+			return th.F.TextWarn
 		}
-		return th.f.Tinte
+		return th.F.Tinte
 	}
 	c.zeilen(len(liste), c.s(26), r.Top+c.s(22), func(i int, zr rect) {
 		z := liste[i]
 		nw := (zr.Right - zr.Left - 2*zw) * 50 / 100
-		c.link(z.Geraet, z.GeraetID, rect{zr.Left, zr.Top, zr.Left + nw - c.s(8), zr.Bottom}, c.f.sch.t13b)
-		schreiben(c.hdc, z.Was, rect{zr.Left + nw, zr.Top, zr.Right - 2*zw, zr.Bottom}, c.f.sch.t13, th.f.Leise, 0)
-		schreiben(c.hdc, prozentText(z.Tage7), rect{zr.Right - 2*zw, zr.Top, zr.Right - zw, zr.Bottom}, c.f.sch.m13, farbe(z.Tage7), dtRight)
-		schreiben(c.hdc, prozentText(z.Tage30), rect{zr.Right - zw, zr.Top, zr.Right, zr.Bottom}, c.f.sch.m13, farbe(z.Tage30), dtRight)
+		c.link(z.Geraet, z.GeraetID, rect{zr.Left, zr.Top, zr.Left + nw - c.s(8), zr.Bottom}, c.f.sch.T13b)
+		schreiben(c.hdc, z.Was, rect{zr.Left + nw, zr.Top, zr.Right - 2*zw, zr.Bottom}, c.f.sch.T13, th.F.Leise, 0)
+		schreiben(c.hdc, prozentText(z.Tage7), rect{zr.Right - 2*zw, zr.Top, zr.Right - zw, zr.Bottom}, c.f.sch.M13, farbe(z.Tage7), dtRight)
+		schreiben(c.hdc, prozentText(z.Tage30), rect{zr.Right - zw, zr.Top, zr.Right, zr.Bottom}, c.f.sch.M13, farbe(z.Tage30), dtRight)
 	})
 }
 
 // Linienfarben der Graphen (Markenfarbe zuerst, dann die Kennfarben-Vorschläge)
 func graphFarbe(i int) desktop.RGB {
 	if i == 0 {
-		return th.f.Marke
+		return th.F.Marke
 	}
 	c, _ := (&desktop.Kennfarbe{Farbe: desktop.KennVorschlaege[(i-1)%len(desktop.KennVorschlaege)]}).RGB()
 	return c
@@ -899,8 +899,8 @@ func (c *widgetCtx) graph() {
 	}
 	for _, f := range []float64{0, 0.5, 1} {
 		y := unten - int32(float64(unten-oben)*f)
-		waagrecht(c.hdc, l, r.Right, y, th.f.LinieZart)
-		schreiben(c.hdc, itoa(int(100*f))+" %", rect{r.Left, y - c.s(9), l - c.s(4), y + c.s(9)}, c.f.sch.t13, th.f.Leise, dtRight)
+		waagrecht(c.hdc, l, r.Right, y, th.F.LinieZart)
+		schreiben(c.hdc, itoa(int(100*f))+" %", rect{r.Left, y - c.s(9), l - c.s(4), y + c.s(9)}, c.f.sch.T13, th.F.Leise, dtRight)
 	}
 	ende := float64(c.d.Zeit.Unix())
 	for _, ln := range linien {
@@ -936,17 +936,17 @@ func (c *widgetCtx) graph() {
 		}
 		return z.Format("15:04")
 	}
-	schreiben(c.hdc, zeit(start), rect{l, unten + c.s(2), l + c.s(60), unten + c.s(18)}, c.f.sch.t13, th.f.Leise, 0)
-	schreiben(c.hdc, zeit(ende), rect{r.Right - c.s(60), unten + c.s(2), r.Right, unten + c.s(18)}, c.f.sch.t13, th.f.Leise, dtRight)
+	schreiben(c.hdc, zeit(start), rect{l, unten + c.s(2), l + c.s(60), unten + c.s(18)}, c.f.sch.T13, th.F.Leise, 0)
+	schreiben(c.hdc, zeit(ende), rect{r.Right - c.s(60), unten + c.s(2), r.Right, unten + c.s(18)}, c.f.sch.T13, th.F.Leise, dtRight)
 	if legende > 0 {
 		x := l
 		for i, ln := range linien {
-			w := breite(c.hdc, ln.Name, c.f.sch.t13)
+			w := breite(c.hdc, ln.Name, c.f.sch.T13)
 			if x+c.s(14)+w > r.Right {
 				break
 			}
 			fuellen(c.hdc, rect{x, r.Bottom - c.s(11), x + c.s(10), r.Bottom - c.s(8)}, graphFarbe(i))
-			schreiben(c.hdc, ln.Name, rect{x + c.s(14), r.Bottom - legende, x + c.s(14) + w + 1, r.Bottom}, c.f.sch.t13, th.f.Leise, 0)
+			schreiben(c.hdc, ln.Name, rect{x + c.s(14), r.Bottom - legende, x + c.s(14) + w + 1, r.Bottom}, c.f.sch.T13, th.F.Leise, 0)
 			x += c.s(14) + w + c.s(14)
 		}
 	}
@@ -980,10 +980,10 @@ func (c *widgetCtx) sonne() {
 		dash.sonnen[c.w.ID] = s
 	}
 	sig := c.w.MandantID + "|" + c.f.mandant + "|" + strconv.FormatBool(c.f.mitUnter) + "|" + c.st.Zeit.String() + "|" + itoa(int(n)) + "|" +
-		strconv.FormatBool(th.dunkel)
-	if s.sig != sig || s.bild.h == 0 {
-		if s.bild.h != 0 {
-			pDeleteObject.Call(s.bild.h)
+		strconv.FormatBool(th.Dunkel)
+	if s.sig != sig || s.bild.H == 0 {
+		if s.bild.H != 0 {
+			pDeleteObject.Call(s.bild.H)
 		}
 		s.seg, s.ring = desktop.Sonne(wurzel)
 		s.bild = c.f.sonneRendern(c.hdc, wurzel, s.seg, s.ring, n)
@@ -991,7 +991,7 @@ func (c *widgetCtx) sonne() {
 	}
 	s.cx, s.cy, s.n = (r.Left+r.Right)/2, (r.Top+r.Bottom)/2, n
 	mem, _, _ := pCreateCompatibleDC.Call(c.hdc)
-	alt, _, _ := pSelectObject.Call(mem, s.bild.h)
+	alt, _, _ := pSelectObject.Call(mem, s.bild.H)
 	pBitBlt.Call(c.hdc, uintptr(s.cx-n/2), uintptr(s.cy-n/2), uintptr(n), uintptr(n), mem, 0, 0, srcCopy)
 	pSelectObject.Call(mem, alt)
 	pDeleteDC.Call(mem)
@@ -1019,11 +1019,11 @@ func (c *widgetCtx) ereignisse() {
 		}
 		c.formPunkt(st, kenn, r.Left, r.Top, r.Bottom-r.Top)
 		x := r.Left + c.s(20)
-		schreiben(c.hdc, desktop.VorZeit(e.Zeit, c.jetzt), rect{x, r.Top, x + zw, r.Bottom}, c.f.sch.t13, th.f.Leise, 0)
+		schreiben(c.hdc, desktop.VorZeit(e.Zeit, c.jetzt), rect{x, r.Top, x + zw, r.Bottom}, c.f.sch.T13, th.F.Leise, 0)
 		x += zw
-		w := min(breite(c.hdc, e.Alarm.Name, c.f.sch.t13), (r.Right-x)*70/100)
-		schreiben(c.hdc, e.Alarm.Name, rect{x, r.Top, x + w + 1, r.Bottom}, c.f.sch.t13, th.f.Tinte, 0)
-		schreiben(c.hdc, e.Text, rect{x + w + c.s(6), r.Top, r.Right, r.Bottom}, c.f.sch.t13, th.f.Leise, 0)
+		w := min(breite(c.hdc, e.Alarm.Name, c.f.sch.T13), (r.Right-x)*70/100)
+		schreiben(c.hdc, e.Alarm.Name, rect{x, r.Top, x + w + 1, r.Bottom}, c.f.sch.T13, th.F.Tinte, 0)
+		schreiben(c.hdc, e.Text, rect{x + w + c.s(6), r.Top, r.Right, r.Bottom}, c.f.sch.T13, th.F.Leise, 0)
 	})
 }
 
@@ -1042,17 +1042,17 @@ func (c *widgetCtx) zertifikate() {
 		c.formPunkt(z.Stand, nil, r.Left, r.Top, r.Bottom-r.Top)
 		x := r.Left + c.s(20)
 		rest := z.RestText()
-		fg := th.f.Tinte
+		fg := th.F.Tinte
 		switch {
 		case z.Rest != nil && *z.Rest < 0:
-			fg = th.f.TextKrit
+			fg = th.F.TextKrit
 		case z.Rest != nil && *z.Rest <= 14:
-			fg = th.f.TextWarn
+			fg = th.F.TextWarn
 		}
-		tw := breite(c.hdc, rest, c.f.sch.t13) + c.s(8)
-		w := c.link(z.Check.Name, z.Check.GeraetID, rect{x, r.Top, r.Right - tw - c.s(8), r.Bottom}, c.f.sch.t13b)
-		schreiben(c.hdc, namen[z.Check.GeraetID], rect{x + w + c.s(6), r.Top, r.Right - tw, r.Bottom}, c.f.sch.t13, th.f.Leise, 0)
-		schreiben(c.hdc, rest, rect{r.Right - tw, r.Top, r.Right, r.Bottom}, c.f.sch.t13, fg, dtRight)
+		tw := breite(c.hdc, rest, c.f.sch.T13) + c.s(8)
+		w := c.link(z.Check.Name, z.Check.GeraetID, rect{x, r.Top, r.Right - tw - c.s(8), r.Bottom}, c.f.sch.T13b)
+		schreiben(c.hdc, namen[z.Check.GeraetID], rect{x + w + c.s(6), r.Top, r.Right - tw, r.Bottom}, c.f.sch.T13, th.F.Leise, 0)
+		schreiben(c.hdc, rest, rect{r.Right - tw, r.Top, r.Right, r.Bottom}, c.f.sch.T13, fg, dtRight)
 	})
 }
 
@@ -1092,11 +1092,11 @@ func (c *widgetCtx) wartung() {
 		}
 		c.formPunkt(st, nil, r.Left, r.Top, r.Bottom-r.Top)
 		x := r.Left + c.s(20)
-		tw := breite(c.hdc, z.bis, c.f.sch.t13) + c.s(8)
-		w := min(breite(c.hdc, z.name, c.f.sch.t13b), r.Right-tw-x-c.s(8))
-		schreiben(c.hdc, z.name, rect{x, r.Top, x + w + 1, r.Bottom}, c.f.sch.t13b, th.f.Tinte, 0)
-		schreiben(c.hdc, z.rest, rect{x + w + c.s(6), r.Top, r.Right - tw, r.Bottom}, c.f.sch.t13, th.f.Leise, 0)
-		schreiben(c.hdc, z.bis, rect{r.Right - tw, r.Top, r.Right, r.Bottom}, c.f.sch.t13, th.f.Leise, dtRight)
+		tw := breite(c.hdc, z.bis, c.f.sch.T13) + c.s(8)
+		w := min(breite(c.hdc, z.name, c.f.sch.T13b), r.Right-tw-x-c.s(8))
+		schreiben(c.hdc, z.name, rect{x, r.Top, x + w + 1, r.Bottom}, c.f.sch.T13b, th.F.Tinte, 0)
+		schreiben(c.hdc, z.rest, rect{x + w + c.s(6), r.Top, r.Right - tw, r.Bottom}, c.f.sch.T13, th.F.Leise, 0)
+		schreiben(c.hdc, z.bis, rect{r.Right - tw, r.Top, r.Right, r.Bottom}, c.f.sch.T13, th.F.Leise, dtRight)
 	})
 }
 
@@ -1132,18 +1132,18 @@ func (c *widgetCtx) sensor() {
 	if s.Host != "" {
 		titel = s.Host + " · " + s.Name
 	}
-	tw := min(breite(c.hdc, titel, c.f.sch.t16b), r.Right-r.Left)
+	tw := min(breite(c.hdc, titel, c.f.sch.T16b), r.Right-r.Left)
 	tr := rect{(r.Left + r.Right - tw) / 2, y, (r.Left+r.Right-tw)/2 + tw + 1, y + c.s(22)}
-	fg := th.f.Tinte
+	fg := th.F.Tinte
 	if c.ziel(tr, "geraet", s.GeraetID) {
-		fg = th.f.Marke
+		fg = th.F.Marke
 	}
-	schreiben(c.hdc, titel, tr, c.f.sch.t16b, fg, 0)
+	schreiben(c.hdc, titel, tr, c.f.sch.T16b, fg, 0)
 	y += c.s(22)
-	schreiben(c.hdc, s.Meldung, rect{r.Left, y, r.Right, y + c.s(20)}, c.f.sch.t13, th.f.Tinte, dtCenter)
+	schreiben(c.hdc, s.Meldung, rect{r.Left, y, r.Right, y + c.s(20)}, c.f.sch.T13, th.F.Tinte, dtCenter)
 	y += c.s(20)
 	if s.Seit != nil {
-		schreiben(c.hdc, "seit "+desktop.VorZeit(*s.Seit, c.jetzt), rect{r.Left, y, r.Right, y + c.s(18)}, c.f.sch.t13, th.f.Leise, dtCenter)
+		schreiben(c.hdc, "seit "+desktop.VorZeit(*s.Seit, c.jetzt), rect{r.Left, y, r.Right, y + c.s(18)}, c.f.sch.T13, th.F.Leise, dtCenter)
 	}
 }
 
@@ -1154,17 +1154,17 @@ func (c *widgetCtx) uhr() {
 	r := c.r
 	t := c.jetzt
 	zeit := t.Format("15:04")
-	font := c.f.sch.t25b
+	font := c.f.sch.T25b
 	if r.Right-r.Left < breite(c.hdc, zeit, font) {
-		font = c.f.sch.t16b
+		font = c.f.sch.T16b
 	}
 	mitte := (r.Top + r.Bottom) / 2
-	schreiben(c.hdc, zeit, rect{r.Left, mitte - c.s(30), r.Right, mitte + c.s(4)}, font, th.f.Tinte, dtCenter)
+	schreiben(c.hdc, zeit, rect{r.Left, mitte - c.s(30), r.Right, mitte + c.s(4)}, font, th.F.Tinte, dtCenter)
 	datum := wochentage[t.Weekday()] + ", " + itoa(t.Day()) + ". " + monate[t.Month()-1] + " " + itoa(t.Year())
-	if breite(c.hdc, datum, c.f.sch.t13) > r.Right-r.Left {
+	if breite(c.hdc, datum, c.f.sch.T13) > r.Right-r.Left {
 		datum = t.Format("02.01.2006")
 	}
-	schreiben(c.hdc, datum, rect{r.Left, mitte + c.s(6), r.Right, mitte + c.s(24)}, c.f.sch.t13, th.f.Leise, dtCenter)
+	schreiben(c.hdc, datum, rect{r.Left, mitte + c.s(6), r.Right, mitte + c.s(24)}, c.f.sch.T13, th.F.Leise, dtCenter)
 }
 
 // --- Klicks ----------------------------------------------------------------------

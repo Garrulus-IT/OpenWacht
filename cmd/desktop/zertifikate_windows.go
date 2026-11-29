@@ -86,7 +86,7 @@ func zertMalen(m *maler, _ any) {
 		}
 		rest := sZelle{text: z.RestText()}
 		if z.Bald(zert.tage) {
-			rest.fett, rest.farbe = true, th.f.TextWarn
+			rest.fett, rest.farbe = true, th.F.TextWarn
 		}
 		zelle := sZelle{text: z.Adresse(), fett: true, klein: z.Check.Name}
 		if mehrere {
@@ -102,7 +102,7 @@ func zertMalen(m *maler, _ any) {
 			{text: name, link: &ziel{art: "geraet", wert: z.Check.GeraetID}},
 			{text: bis},
 			rest,
-			{text: hinweis, farbe: th.f.Leise},
+			{text: hinweis, farbe: th.F.Leise},
 		})
 	}
 	m.tabelle([]sSpalte{{"Zustand", 14, false}, {"Zertifikat", 26, false}, {"Gerät", 14, false}, {"Gültig bis", 11, false},

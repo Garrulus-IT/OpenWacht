@@ -83,7 +83,7 @@ func vorlagenMalen(m *maler, daten any) {
 
 	tabelle := func(l []desktop.Vorlage, eigen bool) {
 		for _, g := range desktop.VorlagenGruppen(l, such) {
-			m.text(fmt.Sprintf("%s (%d)", desktop.WoTitel(g[0].Wo()), len(g)), f.sch.t13b, th.f.Tinte)
+			m.text(fmt.Sprintf("%s (%d)", desktop.WoTitel(g[0].Wo()), len(g)), f.sch.T13b, th.F.Tinte)
 			var tab [][]sZelle
 			for _, v := range g {
 				name := sZelle{text: v.Name, fett: true, klein: v.Notiz}
@@ -102,7 +102,7 @@ func vorlagenMalen(m *maler, daten any) {
 						sKnopf{text: "Löschen", art: "loeschen", wert: v.ID, stil: kGefahr})
 				}
 				tab = append(tab, []sZelle{name, {text: desktop.TypName(v.Typ)}, {text: v.Wo()},
-					{text: desktop.ZielText(v.Typ, v.Ziel), farbe: th.f.Leise}, {text: vorlageTakt(v)}, {knoepfe: k}})
+					{text: desktop.ZielText(v.Typ, v.Ziel), farbe: th.F.Leise}, {text: vorlageTakt(v)}, {knoepfe: k}})
 			}
 			m.tabelle([]sSpalte{{"Vorlage", 22, false}, {"Art", 13, false}, {"misst", 8, false}, {"Vorbelegung", 21, false},
 				{"Takt", 7, false}, {"", 29, false}}, tab)
@@ -140,7 +140,7 @@ func vorlagenMalen(m *maler, daten any) {
 	for _, s := range append(sortSaetze(eigeneSaetze), sortSaetze(d.liste.Saetze)...) {
 		name := sZelle{text: s.Name, fett: true, klein: s.Notiz}
 		if s.MandantID != nil {
-			name.marke, name.markeFg, name.markeBg, name.markeRand = "eigen", th.f.Tinte, th.f.Flaeche, th.f.Linie
+			name.marke, name.markeFg, name.markeBg, name.markeRand = "eigen", th.F.Tinte, th.F.Flaeche, th.F.Linie
 			if mehrere {
 				name.mandant = a.mandantName(*s.MandantID)
 			}
@@ -156,7 +156,7 @@ func vorlagenMalen(m *maler, daten any) {
 			k = append(k, sKnopf{text: "Bearbeiten", art: "satzbearbeiten", wert: s.ID},
 				sKnopf{text: "Löschen", art: "satzloeschen", wert: s.ID, stil: kGefahr})
 		}
-		tab = append(tab, []sZelle{name, {text: desktop.SatzSensorenText(s), farbe: th.f.Leise}, {knoepfe: k}})
+		tab = append(tab, []sZelle{name, {text: desktop.SatzSensorenText(s), farbe: th.F.Leise}, {knoepfe: k}})
 	}
 	if len(tab) > 0 {
 		m.tabelle([]sSpalte{{"Satz", 28, false}, {"Sensoren", 42, false}, {"", 30, false}}, tab)

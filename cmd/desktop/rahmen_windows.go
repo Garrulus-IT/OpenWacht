@@ -197,13 +197,13 @@ func (f *fenster) kopfKnoepfeSetzen(schreiben bool) {
 
 // dpiAnwenden: Schriften, Logo und Maße für die aktuelle Skalierung.
 func (f *fenster) dpiAnwenden() {
-	f.sch.setzen(f.dpi)
+	f.sch.Setzen(f.dpi)
 	formenLeeren()
-	if f.logo.h != 0 {
-		pDeleteObject.Call(f.logo.h)
+	if f.logo.H != 0 {
+		pDeleteObject.Call(f.logo.H)
 	}
 	f.logo = bitmapAusPNG(desktop.Zeichen(int(f.s(38))))
-	send(f.suche, wmSetFont, f.sch.t13, 1)
+	send(f.suche, wmSetFont, f.sch.T13, 1)
 	alt := f.zeilenBil
 	f.zeilenBil, _, _ = pImageListCreate.Call(1, uintptr(f.s(zeileH)), ilcColor32, 1, 1)
 	send(f.liste, lvmSetImageList, lvsilSmall, f.zeilenBil)
@@ -223,8 +223,8 @@ func (f *fenster) themaAnwenden() {
 	formenLeeren()
 	piktogrammeLeeren()
 	f.sonnenSig = ""
-	send(f.liste, lvmSetBkColor, 0, cref(th.f.Flaeche))
-	send(f.baum, tvmSetBkColor, 0, cref(th.f.Flaeche))
+	send(f.liste, lvmSetBkColor, 0, cref(th.F.Flaeche))
+	send(f.baum, tvmSetBkColor, 0, cref(th.F.Flaeche))
 	steuerThema(f.liste)
 	steuerThema(f.baum)
 	titelleiste(f.hwnd)
@@ -364,7 +364,7 @@ func (f *fenster) kopfOrdnen() {
 	x := f.sucheRahmen.Left - f.s(12)
 	for i := len(f.kopfKnoepfe) - 1; i >= 0; i-- {
 		k := &f.kopfKnoepfe[i]
-		bw := breite(hdc, k.text, f.sch.t13) + 2*f.s(16)
+		bw := breite(hdc, k.text, f.sch.T13) + 2*f.s(16)
 		k.r = rect{x - bw, f.sucheRahmen.Top, x, f.sucheRahmen.Bottom}
 		x -= bw + f.s(8)
 	}
@@ -496,8 +496,8 @@ func (f *fenster) krume() string {
 
 func (a *app) kopfleisteMalen(hdc uintptr, r rect) {
 	f := a.f
-	fuellen(hdc, r, th.f.Flaeche)
-	waagrecht(hdc, 0, r.Right, r.Bottom-1, th.f.Linie)
+	fuellen(hdc, r, th.F.Flaeche)
+	waagrecht(hdc, 0, r.Right, r.Bottom-1, th.F.Linie)
 	seitlich := f.s(32)
 	if r.Right < f.s(1000) {
 		seitlich = f.s(16)
@@ -509,75 +509,75 @@ func (a *app) kopfleisteMalen(hdc uintptr, r rect) {
 		links = f.kopfKnoepfe[0].r.Left - f.s(12)
 	}
 	if k := f.krume(); k != "" {
-		w := breite(hdc, titel, f.sch.t16)
-		schreiben(hdc, titel, rect{x, 0, x + w + 1, r.Bottom}, f.sch.t16, th.f.Leise, 0)
+		w := breite(hdc, titel, f.sch.T16)
+		schreiben(hdc, titel, rect{x, 0, x + w + 1, r.Bottom}, f.sch.T16, th.F.Leise, 0)
 		x += w
-		w = breite(hdc, " › ", f.sch.t16)
-		schreiben(hdc, " › ", rect{x, 0, x + w + 1, r.Bottom}, f.sch.t16, th.f.Leise, 0)
+		w = breite(hdc, " › ", f.sch.T16)
+		schreiben(hdc, " › ", rect{x, 0, x + w + 1, r.Bottom}, f.sch.T16, th.F.Leise, 0)
 		x += w
-		schreiben(hdc, k, rect{x, 0, links, r.Bottom}, f.sch.t16b, th.f.Tinte, 0)
+		schreiben(hdc, k, rect{x, 0, links, r.Bottom}, f.sch.T16b, th.F.Tinte, 0)
 	} else {
-		schreiben(hdc, titel, rect{x, 0, links, r.Bottom}, f.sch.t16b, th.f.Tinte, 0)
+		schreiben(hdc, titel, rect{x, 0, links, r.Bottom}, f.sch.T16b, th.F.Tinte, 0)
 	}
 	for i, k := range f.kopfKnoepfe {
 		knopfMalen(f, hdc, k, i == f.kopfUeber, false)
 	}
 	// Suche wie .kopf-suche: Rand, Lupe, Text, Taste „Strg K“
-	rand := th.f.Linie
+	rand := th.F.Linie
 	fokus, _, _ := pGetFocus.Call()
 	if syscall.Handle(fokus) == f.suche {
-		rand = th.f.Marke
+		rand = th.F.Marke
 	}
-	rund(hdc, f.sucheRahmen, f.s(3), th.f.Flaeche, rand, true, true, false)
+	rund(hdc, f.sucheRahmen, f.s(3), th.F.Flaeche, rand, true, true, false)
 	n := f.s(16)
-	piktogramm(hdc, "suche", th.f.Leise, f.sucheRahmen.Left+f.s(8), (f.sucheRahmen.Top+f.sucheRahmen.Bottom-n)/2, n)
+	piktogramm(hdc, "suche", th.F.Leise, f.sucheRahmen.Left+f.s(8), (f.sucheRahmen.Top+f.sucheRahmen.Bottom-n)/2, n)
 	t := "Strg K"
-	tw := breite(hdc, t, f.sch.m13) + 2*f.s(4)
+	tw := breite(hdc, t, f.sch.M13) + 2*f.s(4)
 	kr := rect{f.sucheRahmen.Right - f.s(8) - tw, f.sucheRahmen.Top + f.s(6), f.sucheRahmen.Right - f.s(8), f.sucheRahmen.Bottom - f.s(6)}
-	rund(hdc, kr, f.s(3), th.f.Zart, th.f.Linie, true, true, false)
-	schreiben(hdc, t, kr, f.sch.m13, th.f.Leise, dtCenter)
+	rund(hdc, kr, f.s(3), th.F.Zart, th.F.Linie, true, true, false)
+	schreiben(hdc, t, kr, f.sch.M13, th.F.Leise, dtCenter)
 }
 
 // knopfMalen: Knopf wie .knopf im Web (Primär --marke, sonst Rand --linie).
 func knopfMalen(f *fenster, hdc uintptr, k knopf, hover, schalter bool) {
-	fg, bg, rand := th.f.Tinte, th.f.Flaeche, th.f.Linie
+	fg, bg, rand := th.F.Tinte, th.F.Flaeche, th.F.Linie
 	switch {
 	case k.haupt:
-		fg, bg, rand = th.f.AufMarke, th.f.Marke, th.f.Marke
+		fg, bg, rand = th.F.AufMarke, th.F.Marke, th.F.Marke
 		if hover {
-			bg, rand = th.f.MarkeTief, th.f.MarkeTief
+			bg, rand = th.F.MarkeTief, th.F.MarkeTief
 		}
 	case schalter:
-		fg, bg, rand = th.f.MarkeTief, th.f.MarkeHauch, th.f.Marke
+		fg, bg, rand = th.F.MarkeTief, th.F.MarkeHauch, th.F.Marke
 	case hover:
-		rand, bg = th.f.Leise, th.f.Zart
+		rand, bg = th.F.Leise, th.F.Zart
 	}
 	if !k.an {
 		// wie im Web: 55 % Deckkraft
-		fg, bg, rand = mischen(fg, th.f.Flaeche, 55), mischen(bg, th.f.Flaeche, 55), mischen(rand, th.f.Flaeche, 55)
+		fg, bg, rand = mischen(fg, th.F.Flaeche, 55), mischen(bg, th.F.Flaeche, 55), mischen(rand, th.F.Flaeche, 55)
 	}
 	rund(hdc, k.r, f.s(3), bg, rand, true, true, false)
 	tr := k.r
 	if k.id == cmdMehr {
 		tr.Right -= f.s(16)
 		chevron(hdc, tr.Right+f.s(4), (k.r.Top+k.r.Bottom)/2, f.s(4), true, fg)
-		schreiben(hdc, k.text, rect{tr.Left + f.s(12), tr.Top, tr.Right, tr.Bottom}, f.sch.t13, fg, 0)
+		schreiben(hdc, k.text, rect{tr.Left + f.s(12), tr.Top, tr.Right, tr.Bottom}, f.sch.T13, fg, 0)
 		return
 	}
-	schreiben(hdc, k.text, tr, f.sch.t13, fg, dtCenter)
+	schreiben(hdc, k.text, tr, f.sch.T13, fg, dtCenter)
 }
 
 func (a *app) hinweisMalen(hdc uintptr, r rect) {
 	f := a.f
 	t, fehler := a.hinweisText()
-	fuellen(hdc, r, th.f.Grund)
-	farbe, hauch := th.f.Marke, th.f.MarkeHauch
+	fuellen(hdc, r, th.F.Grund)
+	farbe, hauch := th.F.Marke, th.F.MarkeHauch
 	if fehler {
-		farbe, hauch = th.f.Krit, th.f.KritHauch
+		farbe, hauch = th.F.Krit, th.F.KritHauch
 	}
 	rund(hdc, r, f.s(3), hauch, hauch, true, false, false)
 	fuellen(hdc, rect{0, 0, f.s(4), r.Bottom}, farbe)
-	schreiben(hdc, t, rect{f.s(16), 0, r.Right - f.s(12), r.Bottom}, f.sch.t13, th.f.Tinte, 0)
+	schreiben(hdc, t, rect{f.s(16), 0, r.Right - f.s(12), r.Bottom}, f.sch.T13, th.F.Tinte, 0)
 }
 
 // --- Nachrichten ------------------------------------------------------------
@@ -620,7 +620,7 @@ func flaecheProc(hwnd, m, wp, lp uintptr) uintptr {
 			case f.seitenF:
 				a.seiteMalen(hdc, r)
 			default:
-				fuellen(hdc, r, th.f.Grund)
+				fuellen(hdc, r, th.F.Grund)
 			}
 		})
 		return 0
@@ -629,9 +629,9 @@ func flaecheProc(hwnd, m, wp, lp uintptr) uintptr {
 		pSendMessageW.Call(uintptr(f.hwnd), m, wp, lp)
 		return 0
 	case wmCtlColorEdit, wmCtlColorStatic:
-		pSetTextColor.Call(wp, cref(th.f.Tinte))
-		pSetBkColor.Call(wp, cref(th.f.Flaeche))
-		return pinsel(th.f.Flaeche)
+		pSetTextColor.Call(wp, cref(th.F.Tinte))
+		pSetBkColor.Call(wp, cref(th.F.Flaeche))
+		return pinsel(th.F.Flaeche)
 	case wmMouseWheel:
 		if h == f.leiste {
 			d := int32(int16(wp >> 16))
@@ -817,10 +817,10 @@ func fensterProc(hwnd, m, wp, lp uintptr) uintptr {
 		return 1
 	case wmPaint:
 		malen(hwnd, func(hdc uintptr, r rect) {
-			fuellen(hdc, r, th.f.Grund)
-			senkrecht(hdc, f.s(leisteB), 0, r.Bottom, th.f.Linie)
+			fuellen(hdc, r, th.F.Grund)
+			senkrecht(hdc, f.s(leisteB), 0, r.Bottom, th.F.Linie)
 			for _, k := range f.karten {
-				rund(hdc, k, f.s(6), th.f.Flaeche, th.f.Linie, true, true, false)
+				rund(hdc, k, f.s(6), th.F.Flaeche, th.F.Linie, true, true, false)
 			}
 		})
 		return 0
@@ -837,7 +837,7 @@ func fensterProc(hwnd, m, wp, lp uintptr) uintptr {
 		return 0
 	case wmSettingChange:
 		if utf16Text(lp) == "ImmersiveColorSet" {
-			if d := a.dunkel(); d != th.dunkel {
+			if d := a.dunkel(); d != th.Dunkel {
 				themaSetzen(d)
 				f.themaAnwenden()
 			}
@@ -965,7 +965,7 @@ func fensterProc(hwnd, m, wp, lp uintptr) uintptr {
 						case getText(f.suche) != "" || f.nurProbleme:
 							t = "Keine Sensoren für diese Auswahl."
 						}
-						schreiben(cd.Hdc, t, rect{f.s(16), f.s(8), r.Right - f.s(16), f.s(8) + f.s(32)}, f.sch.t13, th.f.Leise, 0)
+						schreiben(cd.Hdc, t, rect{f.s(16), f.s(8), r.Right - f.s(16), f.s(8) + f.s(32)}, f.sch.T13, th.F.Leise, 0)
 					}
 				}
 				return cdrfDoDefault
