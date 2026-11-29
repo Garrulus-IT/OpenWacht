@@ -21,6 +21,7 @@ const (
 	rtRCData      = 10
 	resNutzlast   = 1
 	resPruefsumme = 2
+	resExeSumme   = 3 // nur Agent-Setup: SHA-256 der openwacht-agent.exe im MSI
 )
 
 // setupDateiname: openwacht-desktop-setup_1.0.15_amd64.exe
@@ -92,7 +93,7 @@ func setupIcons() ([][]byte, error) {
 }
 
 // setupRessourcen: alle Ressourcen eines Setups.
-func setupRessourcen(prog, ver, arch, commit string, nutzlast []byte) ([]winResource, error) {
+func setupRessourcen(prog, ver, arch, commit string, nutzlast []byte, zusatz ...winResource) ([]winResource, error) {
 	icons, err := setupIcons()
 	if err != nil {
 		return nil, err
@@ -109,16 +110,29 @@ func setupRessourcen(prog, ver, arch, commit string, nutzlast []byte) ([]winReso
 		{rtRCData, resNutzlast, 0, nutzlast},
 		{rtRCData, resPruefsumme, 0, sum[:]},
 	}
+	res = append(res, zusatz...)
 	return append(res, ic...), nil
 }
 
-// buildSetup baut ein Setup-Programm mit der Nutzlast aus der Datei nutzlast.
-func buildSetup(out, pkg, prog string, t target, ver, commit, nutzlast string) (string, error) {
+// buildSetup baut ein Setup-Programm mit der Nutzlast aus der Datei
+// nutzlast. Beim Agent-Setup kommt die Prüfsumme der exe im MSI dazu
+// (agentExe), damit das Setup die installierte Datei prüfen kann, bevor es
+// sie ausführt.
+func buildSetup(out, pkg, prog string, t target, ver, commit, nutzlast, agentExe string) (string, error) {
 	daten, err := os.ReadFile(nutzlast)
 	if err != nil {
 		return "", err
 	}
-	res, err := setupRessourcen(prog, ver, t.arch, commit, daten)
+	var zusatz []winResource
+	if agentExe != "" {
+		b, err := os.ReadFile(agentExe)
+		if err != nil {
+			return "", err
+		}
+		s := sha256.Sum256(b)
+		zusatz = append(zusatz, winResource{rtRCData, resExeSumme, 0, s[:]})
+	}
+	res, err := setupRessourcen(prog, ver, t.arch, commit, daten, zusatz...)
 	if err != nil {
 		return "", err
 	}

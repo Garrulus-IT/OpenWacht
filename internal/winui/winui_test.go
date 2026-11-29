@@ -43,7 +43,7 @@ func TestCref(t *testing.T) {
 // ist comctl32, das Windows über das Manifest auflöst.
 func TestDLLNurAusSystemordner(t *testing.T) {
 	verboten := regexp.MustCompile(`syscall\.NewLazyDLL\(\s*"([^"]*)"|windows\.NewLazyDLL\(|LoadLibrary(Ex)?W?\b|syscall\.LoadDLL\(|windows\.LoadDLL\(`)
-	ordner := []string{".", "../setup", "../../cmd/desktop", "../../cmd/desktop-setup"}
+	ordner := []string{".", "../setup", "../../cmd/desktop", "../../cmd/desktop-setup", "../../cmd/agent-setup"}
 	for _, d := range ordner {
 		dateien, err := filepath.Glob(filepath.Join(d, "*.go"))
 		if err != nil {

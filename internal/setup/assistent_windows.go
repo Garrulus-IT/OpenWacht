@@ -179,6 +179,7 @@ type Element struct {
 	Leise        bool // Text in --leise
 	Klein        bool // Text 12 statt 13
 	Einzug       bool // um 24 eingerückt
+	Versteckt    bool // nimmt keinen Platz ein (z. B. Fehler, solange keiner da ist)
 	Breite       int  // Feld: Breite (0 = ganze Zeile)
 	Hoehe        int  // Protokoll: Höhe
 	MaxLaenge    int  // Feld: höchstens so viele Zeichen
@@ -437,6 +438,16 @@ func (a *Assistent) anordnen() {
 			x, w = x+a.s(24), w-a.s(24)
 		}
 		e.y = y
+		if e.Versteckt {
+			e.h = 0
+			if e.hwnd != 0 {
+				pShowWindow.Call(uintptr(e.hwnd), 0)
+			}
+			continue
+		}
+		if e.hwnd != 0 {
+			pShowWindow.Call(uintptr(e.hwnd), swShow)
+		}
 		switch e.Art {
 		case ArtTitel:
 			e.h = winui.Hoehe(hdc, e.Text, a.sch.T25b, w) + a.s(10)
@@ -453,6 +464,9 @@ func (a *Assistent) anordnen() {
 			}
 			e.rahmen = winui.Rect{Left: x, Top: y + lh, Right: x + fw, Bottom: y + lh + a.s(28)}
 			e.h = lh + a.s(28) + a.s(10)
+			if e.Text == "" {
+				e.h = a.s(28) + a.s(6) // Feld zu einem Kästchen darüber
+			}
 			font := a.sch.T13
 			if e.Mono {
 				font = a.sch.M13
@@ -461,7 +475,7 @@ func (a *Assistent) anordnen() {
 			pSendMessageW.Call(uintptr(e.hwnd), wmSetFont, font, 0)
 			pMoveWindow.Call(uintptr(e.hwnd), uintptr(x+a.s(8)), uintptr(e.rahmen.Top+(a.s(28)-fh)/2), uintptr(fw-a.s(16)), uintptr(fh), 1)
 		case ArtKasten:
-			e.h = a.s(22) + a.s(6)
+			e.h = a.s(22) + a.s(4)
 			bw := min(winui.Breite(hdc, OhneKuerzel(e.Text), a.sch.T13)+a.s(32), w)
 			pMoveWindow.Call(uintptr(e.hwnd), uintptr(x-a.s(2)), uintptr(y), uintptr(bw), uintptr(a.s(22)), 1)
 		case ArtOption:
@@ -887,6 +901,9 @@ func (a *Assistent) malen(hdc uintptr, r winui.Rect) {
 		x, w := x0, w0
 		if e.Einzug {
 			x, w = x+a.s(24), w-a.s(24)
+		}
+		if e.Versteckt {
+			continue
 		}
 		y := e.y
 		fg := f.Tinte
