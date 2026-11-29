@@ -5,7 +5,7 @@ selbst betrieben. Freie Software unter der GNU AGPL v3 (siehe [Lizenz](#lizenz))
 
 ![Hosts mit Gruppen, Zuständen und Messwerten](docs/bilder/hosts.png)
 
-**Stand:** 1.0.4. Handbuch: [`docs/handbuch/`](docs/handbuch/README.md) (English: [`docs/handbook/`](docs/handbook/README.md)), Änderungen: [`docs/release-notizen.md`](docs/release-notizen.md).
+Handbuch: [`docs/handbuch/`](docs/handbuch/README.md) (English: [`docs/handbook/`](docs/handbook/README.md)), Änderungen: [`docs/release-notizen.md`](docs/release-notizen.md) (English: [`docs/release-notes.md`](docs/release-notes.md)). Die Version steht in `VERSION`.
 Jeder Build legt neben `SHA256SUMS` eine Software-Stückliste (CycloneDX) ab; für Kunden ohne Internet gibt es ein
 Offline-Installationspaket (`deploy/offline/`, Handbuch Kapitel 14).
 

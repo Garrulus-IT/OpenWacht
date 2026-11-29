@@ -29,7 +29,7 @@ screenshots show the German interface, which is the only interface language in 1
 18. [Legal and evidence](18-recht-und-nachweise.md): data protection templates, BSI baseline protection, accessibility, recertification
 19. [Integrations](19-anbindungen.md): Proxmox, vCenter, NetApp, XenServer, Citrix, FRITZ!Box, Hyper-V, Docker, Windows without agent
 
-Changes per version: [release notes](../release-notizen.md) (German).
+Changes per version: [release notes](../release-notes.md) (German original: [release-notizen.md](../release-notizen.md)).
 
 ## Terms
 

@@ -1,0 +1,457 @@
+# OpenWacht release notes
+
+English translation of [`release-notizen.md`](release-notizen.md). The interface is German; interface terms are given
+in German with a translation in brackets. Links point to the [English handbook](handbook/README.md).
+
+## Unreleased
+
+- **Downloads can be opened directly.** A link to `/downloads`, reloading the page and “Back” ended up on the dashboard;
+  every page of the sidebar can now be opened directly, including future ones (a test checks all of them). The tables
+  on the page line up with each other, agents are listed per kind in the order x64, ARM64, ARMv7, a click on the
+  checksum shows it in full, and the note on the Authenticode signature explicitly applies to releases (a build of your
+  own is not signed).
+- **Windows Server: data folder protected.** `dienst-einrichten` and the service set the permissions of
+  `C:\ProgramData\OpenWacht` themselves (only SYSTEM and administrators, nothing inherited). Until now the folder
+  inherited read access for all users of the server from ProgramData, so the master key and `zentrale.env` with the
+  database passwords were readable by every account allowed to sign in on the server. If you already run 1.0.14 on
+  Windows: restart the service once and change the passwords of both database roles.
+- **Dashboard on phones:** the button “An Fenster anpassen” (fit to window) is hidden below 600 px (it has no effect
+  there); the header fits into 390 px again.
+- **Escalation no longer hangs when the connection pool is full.** Recording a sent escalation waits at most 30 seconds
+  for a free database connection. If that fails, the sending counts as failed and the escalation goes out again in the
+  next run instead of holding up the alarm run.
+
+## 1.0.14
+
+- **Page “Downloads”.** All agents (Windows, Linux, macOS, FreeBSD), the MSI, the desktop app and the agent packages
+  are stored on the central server itself and come with every update of the central server; downloading works without
+  internet. Only what matches the included checksum is offered. For all signed-in users
+  ([chapter 5](handbook/05-agent.md)). The package of the central server grows to about 70 MB.
+- **Agents come with the update of the central server.** On start, the central server places signed agents from its
+  package under “Agent-Updates” itself, without manual upload. With “Automatisch übernehmen” (apply automatically) the
+  agents update on their next report ([chapter 12](handbook/12-agent-updates.md)).
+- **Docker.** The central server as an image (without root) with `docker compose` and PostgreSQL 17; template in
+  `deploy/docker` ([chapter 1](handbook/01-installation.md)).
+- **Windows Server.** The central server as a Windows service (`dienst-einrichten`), as a ZIP with the downloads; ping
+  on Windows over IPv4 ([chapter 1](handbook/01-installation.md)). Not yet tested on a real Windows Server.
+- **Command `dienst`** for operation without systemd: creates the master key, migrates, starts and shows the link to the
+  setup wizard.
+- **Uploading larger packages:** the update of the central server from the interface and the downloads have
+  15 minutes.
+- **Signing:** `authenticode.ps1` rebuilds the package of the central server after signing (`-pakete-neu`) so that the
+  downloads are signed; a release needs seven signatures.
+
+## 1.0.13
+
+- **Template sets for Aruba:** “Aruba 2530”, “Aruba 2930” and “Aruba 5400R” for switches with ArubaOS-Switch over SNMP:
+  CPU, free memory, state of fans, power supplies and temperature, PoE across all modules or stack members, LLDP
+  neighbours and firmware; 2930 and 5400R with temperature, 5400R with power supplies
+  ([chapter 7](handbook/07-sensoren-und-vorlagen.md)). The OIDs come from HPE's documentation; please check them on your
+  own devices.
+- **Port view for chassis and stacks:** a chassis with modules (5400R, slots A to F) and a stack (2930) show each module
+  or member as its own row; ports are named as on the device (“C7”, “2/14”), an empty slot appears as a blank panel.
+  PoE now also appears in the view with several PoE groups ([chapter 6](handbook/06-snmp.md)).
+- **Build output in one folder per operating system.** `tools/build` writes the files to `dist/linux`, `dist/windows`,
+  `dist/darwin` and `dist/freebsd`, each folder with its own `SHA256SUMS` (file names without path, as before) and its
+  own bill of materials. Signing happens per folder; `authenticode.ps1` takes `dist\windows`, `paket-bauen.sh` finds
+  `dist/linux` itself.
+- **Windows agent with program icon** (like the desktop app).
+- **Building on Windows:** `web/src/widgets.ts` is now `widgetModell.ts`; next to `Widgets.tsx` the build of the
+  interface failed on Windows.
+- **Alarm run without a second connection.** The run read the disk forecast and the collecting channels over a second
+  connection from the pool while it held the first one in its transaction. With a small or busy pool it waited for
+  itself (the forecast gave up after 30 seconds). The forecast is now refreshed before the transaction, and the run
+  reads the channels within it.
+- **Sub-path.** The central server and the interface also run under a path such as `https://example.com/openwacht/`;
+  the base URL determines it. Cookies then only apply to that path.
+- **Click demo as the real program** (`demo/`, see `demo/LIESMICH.md`): the central server as WebAssembly with
+  PostgreSQL (PGlite) in the browser, agents and remote systems simulated.
+- **Windows download:** the fingerprint of the code signing certificate (Certum, valid until 28 Nov 2027) is in
+  `internal/update/authenticode.txt`; agent, desktop app and MSI are signed from this version
+  ([chapter 15](handbook/15-signieren-und-verteilen.md)).
+
+## 1.0.12
+
+- **Add LLDP neighbours to monitoring.** In the port view (details of a port) and in the network map on the page
+  “Topologie” (topology), a neighbour that is not yet a device in OpenWacht can be added with one click: name and
+  address come from LLDP, the new device lands in the tenant and group of the switch, optionally with the switch as
+  parent device and a ping sensor; it then opens. If the neighbour is already a device, a click on its name opens that
+  device ([chapter 6](handbook/06-snmp.md)).
+- **Management address of neighbours.** The SNMP query also reads the address a neighbour reports via LLDP (IPv4
+  preferred, otherwise IPv6). Through a collector this needs agent 1.0.12.
+- **The interface guides you after an action.** If a button opens an area outside the visible part (for example
+  “Anwenden” (apply) on a template or template set, “Host hinzufügen” (add host), “Bearbeiten” (edit)), the page scrolls
+  there and the first field has focus. Esc closes the area, after which the view returns to the button that opened it;
+  likewise after “Anlegen” (create) or “Abbrechen” (cancel). Error messages stay visible at the top below the header
+  while scrolling. Only right after a click or key press; whatever appears through a refresh moves nothing.
+- **Template set directly on the device:** in the tab “Sensoren” (sensors), “+ Vorlagensatz” creates a set for this
+  device.
+- **Edit several devices:** under Hosts, “Mehrere bearbeiten” (edit several): mark devices and apply a template or
+  template set to all of them together, set or end maintenance, or assign them to a group
+  ([chapter 4](handbook/04-hosts.md)).
+- **Confirmation after actions:** a short note at the bottom says what happened (“Sensor angelegt”, “Wartung für
+  3 Geräte gesetzt”).
+- **Warning about unsaved input** when changing pages and when closing the window.
+- **Quick search:** without a search term, the most recently opened devices are at the top (remembered only in this
+  browser).
+- **Small things:** “Host hinzufügen” is highlighted as the main action; uptimes without a leading “0 Std.”; the state
+  in the sensor table of a device wraps less often; the hash in the audit log is set smaller.
+- **API:** `POST /api/v1/mandanten/{id}/geraete` accepts `abhaengig_von` (parent device in the same tenant).
+- **Template set “LANCOM 3000”** without the sensor “STP letzter Wechsel” (last STP change) from 1.0.11. A sensor of that
+  name already created stays on the device; if you don't want it, delete it in the tab “Sensoren”.
+
+## 1.0.11
+
+- **Network map on the page “Topologie”.** Above the dependency trees the page shows which devices are connected to
+  each other as they report it via LLDP: devices as cards with state, lines with the ports at both ends, thick lines for
+  several connections. A click opens the device. Neighbours without a device in OpenWacht are shown grey below. Nothing
+  to set up ([chapter 4](handbook/04-hosts.md)).
+- **Port view:** ports below 1 Gbit/s carry a triangle as a hint; the details say since when a port has been connected
+  or disconnected.
+- **Template set “LANCOM 3000”** with the sensor “STP letzter Wechsel”. If you have already applied the set, apply it
+  again.
+- **Readable durations.** An SNMP OID sensor that measures a duration shows it as hours, minutes and seconds, e.g.
+  “26 Std. 14 Min. 5 Sek.” instead of “9444500”; the message states the threshold the same way. This applies to the
+  system uptime (`hrSystemUptime`, `sysUpTime`), so also to “Citrix VDA: Neustart verpasst (SNMP)” (missed restart), and
+  to every sensor with the unit “s”. Existing sensors show it by themselves after the next query; thresholds stay as
+  entered.
+- **Neighbour per port.** The SNMP query reads the LLDP neighbours of a device. In the details of a port in the port
+  view, “Nachbar (LLDP)” (neighbour) shows which device is connected to this port and on which of its ports, e.g.
+  “sw-keller, Port GigabitEthernet 1/24”. Only name and port of the neighbour are read, at most 64 characters each,
+  without history ([chapter 6](handbook/06-snmp.md)). Through a collector this needs agent 1.0.11.
+
+## 1.0.10
+
+Fixes and an addition to exclusions. The update brings migration 0063.
+
+- **Page “Hosts” loads faster.** On every load and every 15 seconds afterwards, the page waited for the disk forecast.
+  That query computes over 30 days of hourly values and gets slower with the inventory. The list now appears without
+  waiting for it; the forecast arrives alongside and is refreshed every 5 minutes.
+- **Forecast reads fewer raw values.** For the current hour the query read the raw values of the whole day and
+  discarded almost all of them. It now only reads the values since the last condensed state.
+- **Remove excluded values completely.** An old SnapMirror relationship or another value of a source (SNMP, Proxmox,
+  NetApp, XenServer …) still appeared greyed out in every list after “Ausnehmen” (exclude). On the device, in the tab
+  “Sensoren”, there is now “Entfernen” (remove): when excluding as the checkbox “Auch aus allen Listen entfernen” (also
+  remove from all lists), for values already excluded as a separate button. The value then no longer appears among the
+  sensors, on the dashboard and on wall displays. It cannot be deleted because the device keeps reporting it; below the
+  table there is therefore “Entfernte Werte” (removed values) with reason and “Wieder überwachen” (monitor again). Rights
+  as for excluding, in the audit log as `sensor.entfernt` ([chapter 19](handbook/19-anbindungen.md)).
+- **Sensors show the value read.** A sensor with thresholds only reported “Wert im Rahmen” (value within range) in the
+  lists; the value itself was only in the details. It now comes before the message, e.g. “1500 RPM · Wert im Rahmen”
+  or “12 ms · erreichbar”: on the device under “Sensoren, letzte 24 Stunden”, in the tab “Sensoren”, on the page
+  “Alarme” and in the dashboard widgets. The API returns it under `/api/v1/sensoren` as `messwert`. The desktop app does
+  not show it yet.
+- **Port view on the switch.** A device with SNMP and at least eight physical ports shows its ports above the table of
+  interfaces in two rows as on the front panel, odd at the top, even at the bottom, uplinks set apart on the right. Each
+  port shows its state as shape and colour: connected, not connected, not connected and monitored, disabled. A click
+  shows name, status, speed, traffic with history and new errors below, and the switch “Überwachen” (monitor)
+  ([chapter 6](handbook/06-snmp.md)).
+- **PoE per port.** If the device reports the PoE table (POWER-ETHERNET-MIB), the view shows which ports deliver power or
+  have a PoE fault. In the details of a port, “PoE-Sensor für diesen Port anlegen” creates a sensor that becomes
+  critical as soon as the port stops delivering power. The mapping applies to devices with one PoE group where the
+  number of the PoE port equals the interface index; through a collector this needs agent 1.0.10.
+- **Show the device's text.** An SNMP OID sensor can show the text of an OID itself as the measured value, e.g. the
+  firmware version. This is an exception to the rule that only a check value of texts is stored: it applies only to
+  sensors where someone ticks the box, to the text read last and to at most 50 characters
+  ([chapter 7](handbook/07-sensoren-und-vorlagen.md)). Through a collector this needs agent 1.0.10.
+- **Template set “LANCOM 3000”** also counts the LLDP neighbours and shows the firmware version. If you have already
+  applied the set, apply it again; existing sensors stay.
+- **Handbook** states the current version again, also in the example package names.
+
+## 1.0.9
+
+Fixes only, no new features.
+
+- **Desktop app loads Windows DLLs only from the system folder.** Until now Windows looked for `msimg32.dll`,
+  `dwmapi.dll` and `uxtheme.dll` in the app's folder first: a file of the same name next to `openwacht-desktop.exe`, for
+  example in the Downloads folder, would have been loaded at start. The file still belongs in a folder of its own
+  ([chapter 8](handbook/08-alarme-und-wartung.md)).
+- **Desktop app: addresses handed to Windows only within the call.** In 20 places the address of a variable went to
+  Windows as a number via a helper function. Go then does not pin the variable: if the stack moved during the call,
+  Windows wrote to the old location. Rare crashes or a lost window message were possible.
+- **Desktop app: paths and texts secured.** Requests and “Im Browser öffnen” (open in browser) only accept paths starting
+  with `/`; so address and path never turn into another host. A null character in a text ends it instead of Windows
+  receiving an empty pointer.
+
+## 1.0.8
+
+- **Number from text:** an SNMP OID sensor reads a number from a text of the device: the first, the n-th or the number
+  after a text (“1500RPM” → 1500; “100ms:52%, 1s:57%, 10s:50%” after “10s:” → 50). Only the number is stored, never the
+  text. Through a collector this needs agent 1.0.8 ([chapter 7](handbook/07-sensoren-und-vorlagen.md)).
+- **Factor and unit** for SNMP OID sensors, also for columns: “810” in tenths of a watt becomes “81 W” with factor 0.1
+  and unit W; thresholds apply to the converted value.
+- **Template set “LANCOM 3000”** for switches of the GS-3000 series with LCOS SX 4.x: temperatures, fans, CPU and PoE
+  over SNMPv3, measured on a GS-3628XUP.
+
+## 1.0.7
+
+- **Freely customisable dashboard:** every widget has a free width (2 to 12 columns) and height (1 to 6 rows), dragged
+  at the corner or set via ⚙; plus custom titles, every kind as often as you like (up to 60 widgets), “verdoppeln”
+  (duplicate) and up to eight named pages as tabs. New widgets: certificates, maintenance, single sensor, clock and
+  note. Old layouts stay as they are ([chapter 4](handbook/04-hosts.md)).
+- **Dashboard adapts to the window:** the grid follows its own space (12, 6 or 1 column) instead of fixed screen widths.
+  “⤢ An Fenster anpassen” (fit to window) distributes the window height across the rows, so the dashboard fits on the
+  screen without scrolling; the choice applies per browser.
+- **Desktop app with the same dashboard:** the app shows your account's layout with all widgets, pages and “An Fenster
+  anpassen” and lets you edit it (menu “Ändern” (change) on the widget). It replaces the fixed view of sunburst and
+  overview; a click on a device still opens the sunburst with the sensors next to it. With an API token it shows the
+  default layout ([chapter 8](handbook/08-alarme-und-wartung.md)).
+- **Sunburst and wall display shorten names less often:** if a name is only a few characters too long, its font gets up
+  to a fifth smaller and the name stays whole. Until now it could show e.g. “Garage Feuerwe…”, although the three dots
+  need as much space as the two shortened letters. Applies on the web, on the wall display and in the desktop app.
+- Migration 0062 (runs by itself during the update).
+
+## 1.0.6
+
+- **Cold standby instance as a guided procedure:** `openwacht-zentrale zweitinstanz -einrichten -quelle <folder>` on a
+  second computer; a timer restores every new backup of the main instance and checks it (master key, schema version,
+  audit chain), `-umschalten` turns the standby instance into the central server with one command. The operator copies
+  the backups into the folder; OpenWacht fetches nothing over the network
+  ([chapter 16](handbook/16-betrieb-und-skalierung.md)).
+- **SSO: signature of the ID token checked:** in addition to the verified TLS connection to the token endpoint, against
+  the identity provider's keys (JWKS), only RS256 and ES256, with cache and key rollover at the IdP. **Check before the
+  update:** an IdP that signs ID tokens with HS256 or PS256 is rejected afterwards
+  ([chapter 10](handbook/10-ad-und-sso.md)).
+- **Offline package with additional packages:** `paket-bauen.sh -zusatz realmd,sssd,adcli,…` includes further Debian
+  packages with their dependencies, e.g. for joining the domain without internet; `installieren.sh` installs them too
+  ([chapter 14](handbook/14-betrieb-ohne-internet.md)).
+- **Described API:** `docs/api/openapi.json` (OpenAPI 3.1) for the 21 read endpoints an API token with the role reader
+  may use; also in the package under `/usr/share/doc/openwacht-zentrale/`. A test checks the file against the code
+  ([chapter 11](handbook/11-api-tokens.md)).
+- **Quick search:** Ctrl+K (⌘K) or “Suchen” (search) at the top right searches devices, sensors, tenants and pages, with
+  arrow keys and Enter ([chapter 4](handbook/04-hosts.md)).
+- **Wall display in full screen:** button or key F; the view “Alle Namen” (all names) (key N, also `?ansicht=namen` in
+  the address) shows only the sunburst with every device labelled; pointer and buttons disappear after three seconds
+  ([chapter 4](handbook/04-hosts.md)).
+- **Move devices to another tenant:** in the device menu, for admins of both tenants. Agent, queries, sensors, alarms and
+  history move along, the agent needs no new registration; group, dependencies, maintenance windows and colour tags that
+  do not apply are dropped ([chapter 4](handbook/04-hosts.md)).
+- **Citrix:** query of the Monitor Service of a Citrix site (OData, Windows sign-in, HTTPS only, read only):
+  unregistered VDAs by name and failed connections of the last hour per failure type, never users
+  ([chapter 19](handbook/19-anbindungen.md)). So far only tested against a simulated counterpart, not yet against a real
+  Delivery Controller.
+- **Notices on suspicious sign-ins:** mail to the account on a sign-in from a new computer; on lockouts after failed
+  attempts and on emergency commands on the central server also to the operator. Needs mail delivery set up
+  ([chapter 3](handbook/03-mandanten-und-rollen.md)).
+- **Second factor throttled per account:** ten wrong codes within 15 minutes block sign-in with a code for 15 minutes, no
+  matter from how many computers; passkeys keep working.
+- **Emergency command `passwort-setzen`:** new password for a local account on the central server, e.g. when the only
+  admin password is lost ([chapter 3](handbook/03-mandanten-und-rollen.md)).
+- **Automatic Windows services:** services whose settings the agent may not read are no longer skipped silently; the
+  message gives their number, and if one of them is stopped there is a warning. Needs agent 1.0.6.
+- **Deleting accounts:** OpenWacht deletes locked accounts 90 days after locking, earlier by hand; the audit log stays
+  ([chapter 3](handbook/03-mandanten-und-rollen.md)).
+- **Tidier interface:** new dashboard widget “Zustand” (state) (numbers per state instead of hexagons; problems stay
+  visible even among many OK sensors); groups under Hosts collapsed by default, with “Alle aufklappen” (expand all);
+  sensor templates with search, collapsible sections, ordered by location and kind, long hints shortened.
+- **Desktop app with its own window like the web interface:** starting the file or left-clicking the icon opens a
+  window without a browser, laid out like the web interface: sidebar with tenant selection, “mit Untermandanten” (with
+  sub-tenants) and the pictograms of the web, header with breadcrumbs and search, appearance as system, light or dark.
+  The **dashboard** permanently shows the sunburst as on the web (gaps, names along the arc) and next to it devices per
+  state and “Aktuell” (current); a click on a device opens its sensors next to it. **Colour tags** colour the sunburst,
+  “Aktuell” and the sensor list as on the wall display (“red always wins”). **Every item of the sidebar is a page of the
+  app:** Hosts (tree and device), topology, certificates, alarms, reports (with PDF into the Downloads folder), sensor
+  templates with colour tags, SNMP profiles, wall displays, maintenance, and users and tenants with all tabs (users,
+  agent and API tokens, agent updates, sign-in via AD and SSO), each with create, change and delete as on the web. Only
+  the forms for maintenance windows and “hängt ab von” (depends on), alarm routes, settings and your own account remain
+  in the browser. With an API token of the role **operator**, devices and sensors can be created, changed, deleted,
+  paused, queried now, put into maintenance, and alarms acknowledged; with **reader** only viewed. Sign-in happens in a
+  window of its own instead of the console, “Abmelden” (sign out) is at the bottom of the sidebar. **Sign-in as in the
+  browser:** with e-mail, password and a code from the authenticator app, the app holds the same session as the browser
+  and may do exactly what the account may do, also as admin, with a fresh code for sensitive changes; the session lives
+  only in memory. The API token remains as a second way for computers that only watch in the notification area. The
+  central server does not change for this. Also: one click no longer opens two tabs, “Mit Windows starten” (start with
+  Windows) reports whether it worked, autostart starts only into the notification area, and the file carries a program
+  description, version and the icon ([chapter 8](handbook/08-alarme-und-wartung.md)). Tested under Wine, not yet on real
+  Windows. The bill of materials lists the embedded fonts (TTF).
+- **Signing on Windows prepared:** `tools/signieren/authenticode.ps1` signs agent and desktop app with the certificate
+  from Certum SimplySign, rebuilds the MSI from the signed agents, signs it, recomputes `SHA256SUMS` and checks
+  everything ([chapter 15](handbook/15-signieren-und-verteilen.md)). The files of 1.0.6 remain unsigned until the
+  certificate is issued.
+- **Agent MSI with wizard:** on double-click the MSI guides through central server, token, sensor approvals (services,
+  automatic services, processes, files with folders, performance counters, Hyper-V) and collector networks, with input
+  validation and a header of its own in night blue. Silently via GPO/Intune, the same approvals work through the new
+  properties `SENSOREN`, `ORDNER`, `INDIKATOREN` and `NETZE`; `paket-einrichten` accepts `-arten`, `-ordner`,
+  `-indikatoren` and `-netze` for this. If an agent is already installed, the MSI first asks: update, set up again (a new
+  token replaces the registration, `paket-einrichten -wahl neu`) or remove (optionally including the registration,
+  `paket-entfernen -registrierung 1`). Setup writes output and errors to the event log (source `openwacht-agent`), sets
+  up the service before registering (an error costs no token), cleans up after a failed registration and names the
+  cause (name, connection, TLS, certificate, response). Fixed: the ServiceControl table started the service instead of
+  stopping it before an update. MSI texts may now contain umlauts (code page 1252)
+  ([chapter 5](handbook/05-agent.md)). Tested under Wine, not yet on real Windows.
+- **Alarm only after 3 failures, adjustable per sensor:** sensors now report “kritisch” (critical) after 3 instead of
+  2 consecutive failures, so short dropouts (restart, lost packet) trigger no alarm. On the sensor, in your own templates
+  and template sets, “Alarm nach” (alarm after) can be set from 1 (immediately) to 10, on the web and in the desktop app;
+  the API uses `fehlversuche` for this and shows the effective number as `fehlversuche_gilt`. Warnings still go out
+  immediately ([chapter 7](handbook/07-sensoren-und-vorlagen.md)).
+- **Quieter restart notice:** a restart is only reported if the device had been running for at least 27 hours before;
+  scheduled nightly restarts (Citrix workers, terminal servers) no longer report anything. SNMP reads the computer's
+  uptime (`hrSystemUptime`) for this instead of only that of the SNMP service, so restarting only the SNMP service no
+  longer triggers a notice. Also applies to Proxmox, NetApp, XenServer and FRITZ!Box ([chapter 6](handbook/06-snmp.md)).
+  For the computer uptime through a collector, the collector needs agent 1.0.6.
+- When creating a user, the message for an address already in use is always the same; at most 20 such rejections per
+  admin and hour.
+- The warning at start without alarm targets correctly states what is blocked (mail keeps working).
+- Colour tags: the suggested brown (#8a5a2b) had only 2.9:1 contrast on dark background and failed the product's own
+  check; now #9a6530 (3.5:1 dark, 4.9:1 light).
+- Migrations 0056 to 0061 (run by themselves during the update).
+
+## 1.0.5
+
+- **Sensor “Automatische Windows-Dienste” (automatic Windows services):** one sensor checks all services with start type
+  “Automatic” and reports the names of the stopped ones. Services with a trigger do not count, delayed-start services
+  only 15 minutes after system start; exceptions by name or with `*`. Needs agent 1.0.5 and the approval
+  `-arten autodienste` ([chapter 7](handbook/07-sensoren-und-vorlagen.md)).
+- **Certificates:** new page with all TLS certificates, sorted by expiry, with the filters “bald fällig” (due soon) and
+  “mit Problem” (with problem) ([chapter 4](handbook/04-hosts.md)).
+- **Hardening (notes from the penetration test):** limits per user (8 concurrent requests, 1200 per minute) and a
+  `statement_timeout` of 60 seconds for queries of users and wall displays; reports of an agent also limited in the
+  database; a wall display only reads open alarms in the database ([chapter 17](handbook/17-haertung.md)).
+- Migrations 0054 and 0055 (run by themselves during the update). Update agents only for the new sensor.
+
+## 1.0.4
+
+- **Update of the central server in the interface:** Einstellungen → Update der Zentrale (settings → update of the
+  central server) (operator, with second factor). Upload package, `SHA256SUMS` and `SHA256SUMS.sig`; the central server
+  checks signature, checksum, platform and version, a separate service with root rights checks again and installs with
+  apt. Only for installations as a Debian package; the update **to** 1.0.4 itself still by hand
+  ([chapter 1](handbook/01-installation.md)).
+- **Automatic agent updates:** per tenant a pilot group, waiting time and time window; the remaining agents only follow
+  if no pilot reports an error. Manual approvals take precedence ([chapter 12](handbook/12-agent-updates.md)).
+- **Desktop app for Windows:** `openwacht-desktop` in the notification area with state icon and notifications, read only
+  with an API token of the role reader ([chapter 8](handbook/08-alarme-und-wartung.md)).
+- Migration 0053 (runs by itself during the update). Agents do not need to be updated.
+
+## 1.0.3
+
+- **Shorter alarm mails:** the subject only names state, device and sensor (at most 90 characters), the message is
+  large at the top of the text. Digest mails have the worst state first in the subject and separate sections
+  “Probleme” (problems) and “Wieder in Ordnung” (back to normal) ([chapter 8](handbook/08-alarme-und-wartung.md)).
+- **Topology:** new page with the dependencies of the devices as trees, state per device, a click opens the device
+  ([chapter 4](handbook/04-hosts.md)).
+- **Windows notifications:** new alarms, deteriorations and all-clears optionally also as system notifications when
+  OpenWacht is in the background; OpenWacht can be installed as an app in Edge and Chrome
+  ([chapter 8](handbook/08-alarme-und-wartung.md)).
+- **CSV import:** files in which Excel put every line in quotation marks are recognised and read.
+- **Handbook:** new chapter 19 “Anbindungen” (integrations: Proxmox, vCenter, NetApp, XenServer, FRITZ!Box, Hyper-V,
+  Docker, Windows without agent) and the update procedure step by step in chapter 1.
+- No migration. Agents do not need to be updated.
+
+## 1.0.2
+
+- **Wall display:** sunburst redrawn, calmer and easier to read: devices with a problem stand out to the outside, clear
+  gaps, bold font, mark and word mark in the centre.
+- **Notes at the edge:** a short note at the bottom right on new alarms, deterioration and all-clear, can be switched off
+  per user (at the bottom of the sidebar, “Hinweise und Ton” (notes and sound)).
+- **Sound:** adjustable per user and per wall display: off, critical only, or warning and critical; sound Bling, Gong or
+  double tone, volume, soft tone on all-clear. The browser generates the sounds, no files are loaded. The wall display
+  plays sound after a click on “Ton einschalten” (turn sound on) ([chapter 4](handbook/04-hosts.md) and
+  [chapter 8](handbook/08-alarme-und-wartung.md)).
+- Migration 0052 (runs by itself during the update).
+
+## 1.0.1
+
+- **Collecting:** mail and SMS channels collect messages for one minute and send them together, all-clears included; if
+  a sensor is OK again within the minute, no message is sent. After a failure (e.g. a limit of the relay, `421`) only
+  after another minute. Can be switched off per channel under “Zustellung” (delivery), on by default
+  ([chapter 8](handbook/08-alarme-und-wartung.md)).
+- **Colour tags for template sets:** a colour tag per entry in your own template set and in one step for all sensors of
+  one origin, on one device or on all ([chapter 7](handbook/07-sensoren-und-vorlagen.md)).
+- **MSI fix:** the MSI of the Windows agent failed on Windows with error 1603 (error 2228, table `Signature` missing);
+  installation and update via MSI work again.
+- **Template sets for Citrix workers:** “Citrix Worker (VDA, Agent)” (formerly “Citrix Worker (VDA)”) checks services by
+  fixed service names instead of translated display names; the service “Citrix ICA Service” does not exist on current
+  VDAs, the sensor is dropped. New “Citrix Worker (VDA, SNMP)” for workers without agent, for example from PVS or MCS:
+  CPU, memory and restarts over SNMP, plus missed restart, ping, ICA and session reliability.
+- **Docs:** command for the manual backup before an update added.
+- Migrations 0050 and 0051 (run by themselves during the update).
+
+## 1.0.0
+
+First published version. OpenWacht monitors servers, network devices and services for several tenants from one central
+server and runs entirely in your own network, even without internet. Details are in the
+[handbook](handbook/README.md).
+
+**Central server and installation**
+- Central server as a Debian package for Debian 13 (amd64, arm64) with PostgreSQL; the package sets up database, roles,
+  services and HTTPS itself and prints a link to the setup wizard in the browser.
+- Offline package with PostgreSQL and all dependencies for networks without internet.
+- Every build delivers `SHA256SUMS`, signed with the update key (`SHA256SUMS.sig`), and a bill of materials (CycloneDX).
+
+**Tenants and sign-in**
+- Tenant tree with the roles admin, operator and reader; whoever has a role sees their tenant and everything below it,
+  never siblings or parents. The separation applies in the application and additionally in the database (row-level
+  security).
+- Local accounts with two-factor sign-in (TOTP or passkey), recovery codes, lockout after failed attempts,
+  recertification of roles, requests for sub-tenants.
+- Sign-in via Active Directory (LDAPS, also nested groups) and via OIDC (SSO), API tokens for scripts.
+
+**Monitoring**
+- Agent for Linux and Windows (as `.deb`, `.rpm` and MSI), further systems without warranty. The agent only sends, opens
+  no port and accepts no commands. Optionally it queries SNMP devices in its network as a collector.
+- Sensors of the central server: ping, TCP port, HTTP(S), TLS certificate, DNS, HTTP JSON value, TCP banner, time
+  server. Sensors of the agent: service, process, file or folder age, Docker container, Windows performance counters,
+  Hyper-V.
+- SNMP v1, v2c and v3 with access profiles, custom OIDs and table columns, traps, CSV import of devices.
+- Query sources, read only: Proxmox VE, VMware vCenter, NetApp ONTAP, XenServer and XCP-ng, routers by AVM (TR-064).
+- Sensor templates and template sets, among them Exchange with DAG, domain controller, SQL Server, print server, Hyper-V
+  host, Citrix, NetScaler, Swyx, Ferrari OfficeMaster and IQ4docs; custom template sets per tenant.
+- Group tree, dependencies, colour tags per sensor, excluding single values of a source with a reason.
+- Dashboard, wall display as a sunburst via a secret link without an account, monthly reports as a view, PDF and mail.
+
+**Alarms**
+- Channels mail, signed webhook, ntfy, Microsoft Teams and SMS via a brevis.one gateway in your own network.
+- On-call times, escalation, maintenance windows, acknowledging alarms, dead man's switch and self-monitoring of the
+  central server.
+
+**Operation and security**
+- Agent updates only with the signature of the offline key (Ed25519), with a reserve key and revocation; a separate
+  installation service replaces the program.
+- Daily backup and a backup before every update with schema changes, restore, rotation of master key and agent CA,
+  audit log with verification and export.
+- Hardening guide, `security.txt` with a reporting channel, templates for data protection, BSI IT-Grundschutz and
+  accessibility.
+
+**Known limits**
+- Program and MSI for Windows are not Authenticode-signed; authenticity can be checked via the signed checksums
+  ([chapter 15](handbook/15-signieren-und-verteilen.md)).
+- NetApp ONTAP is tested against a simulation following the ONTAP REST reference.
+- XenServer and XCP-ng are tested against a simulation following the XAPI data model.
+- VMware vCenter is tested against a simulation.
+- Hyper-V is only built and statically checked, not run on a real Hyper-V host.
+- Routers by AVM (TR-064) are tested against a simulation.
+- Docker is tested against a simulation of the socket proxy.
+- The brevis.one SMS gateway is tested against a simulation following its HTTP API documentation.
+- Microsoft Teams and Exchange as mail relay are tested against simulations.
+- Nested AD groups are tested against OpenLDAP, not against a real Active Directory.
+- The template sets for Windows applications (Exchange, domain controller, SQL Server, print server, Hyper-V, Citrix,
+  NetScaler, Swyx, Ferrari OfficeMaster, IQ4docs) follow the vendors' documentation.
+- No “new version available” notice, no redirect from port 80 to 443.
+
+## Updating in general
+
+An update is always the same procedure:
+
+1. **Backup:** the package backs up the database itself, but only if migrations are pending. Before every update also
+   back up by hand ([chapter 13](handbook/13-sicherung.md)):
+
+   ```bash
+   sudo -u svc_openwacht_db env OPENWACHT_DB_EIGENTUEMER="host=/run/postgresql user=openwacht_owner dbname=openwacht" \
+     openwacht-zentrale sichern -verzeichnis /var/backups/openwacht -jetzt
+   ```
+2. **Check the package:** check the signature of `SHA256SUMS`, then compare the checksum of the package
+   (`sha256sum -c --ignore-missing SHA256SUMS`, [chapter 1](handbook/01-installation.md)).
+3. **Install:** `sudo apt install ./openwacht-zentrale_<version>_amd64.deb`. The package runs all missing migrations in
+   order and restarts the services. Without internet: the offline package with `sudo sh installieren.sh` (see
+   [handbook, installation](handbook/01-installation.md)).
+4. **Check:** the footer of the interface shows the new version. `journalctl -u openwacht-migrieren -u openwacht-zentrale -b`
+   shows the migrations.
+
+Skipping several versions at once is allowed. Migrations run one after another in one transaction per migration.
+**Going back** is only possible via the backup, because migrations change the schema and cannot be reversed: restore the
+backup from before the update into a database and install the old package. If the central server runs in a VM or a
+container, a snapshot taken beforehand is the simplest way back.
+
+Agents do not need to be updated at the same time. Old agents keep reporting; new agent features need the new agent
+version, though. Agents can be updated through signed updates from the central server
+([chapter 12](handbook/12-agent-updates.md)).

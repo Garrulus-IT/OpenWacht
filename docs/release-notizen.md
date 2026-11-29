@@ -1,5 +1,7 @@
 # Release-Notizen OpenWacht
 
+Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier gehört auch dorthin.
+
 ## Unveröffentlicht
 
 - **Downloads direkt aufrufbar.** Ein Link auf `/downloads`, Neuladen und „Zurück“ landeten auf dem Dashboard; jetzt
