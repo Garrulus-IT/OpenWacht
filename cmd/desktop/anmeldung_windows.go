@@ -114,6 +114,13 @@ func anmelden(owner syscall.Handle, alt desktop.Config, hinweis string) (desktop
 	}
 	d := neuerDialog(owner, "Bei OpenWacht anmelden")
 	d.okText = "Anmelden"
+	// Erster Start für diesen Benutzer (nach dem Setup): Autostart hier
+	// anbieten, vorbelegt an. Das Setup läuft als Administrator und schreibt
+	// deshalb nichts in das Profil des Benutzers.
+	ersterStart := alt.Zentrale == "" && !autostartAn()
+	if ersterStart {
+		d.werte["autostart"] = "ja"
+	}
 	d.werte["zentrale"] = alt.Zentrale
 	d.werte["art"] = art
 	d.werte["email"] = alt.Email
@@ -148,6 +155,9 @@ func anmelden(owner syscall.Handle, alt desktop.Config, hinweis string) (desktop
 			d.feld("passwort", "Passwort", desktop.FeldText, "").geheim = true
 		} else {
 			d.feld("token", "API-Token", desktop.FeldText, "owt1.…").geheim = true
+		}
+		if ersterStart {
+			d.feld("autostart", "Mit Windows starten (im Infobereich)", desktop.FeldJaNein, "")
 		}
 	}
 	var zentrale string
@@ -268,6 +278,9 @@ func anmelden(owner syscall.Handle, alt desktop.Config, hinweis string) (desktop
 	}
 	if neu.MitKonto() && (sitzung == nil || !sitzung.Aktiv()) {
 		return alt, nil, false
+	}
+	if ersterStart && d.werte["autostart"] == "ja" {
+		autostartSetzen(true)
 	}
 	return neu, sitzung, true
 }

@@ -158,6 +158,11 @@ func run(args []string) error {
 				return err
 			}
 			built[t.os] = append(built[t.os], name)
+			ds, err := buildSetup(dir, "desktop-setup", "openwacht-desktop-setup", t, *ver, commit, filepath.Join(dir, name))
+			if err != nil {
+				return err
+			}
+			built[t.os] = append(built[t.os], ds)
 		}
 		if slices.Contains(agentPackageTargets, t) {
 			pkgs, err := buildAgentPackages(dir, name, t.arch, *ver, mtime)

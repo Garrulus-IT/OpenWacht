@@ -173,6 +173,21 @@ func Schreiben(hdc uintptr, s string, r Rect, font uintptr, c desktop.RGB, flags
 	pDrawTextW.Call(hdc, uintptr(unsafe.Pointer(UTF16(s))), ^uintptr(0), uintptr(unsafe.Pointer(&r)), flags|DtNoPrefix)
 }
 
+// SchreibenKuerzel: wie Schreiben, aber „&“ unterstreicht den folgenden
+// Buchstaben (Alt-Kürzel, wie in Dialogen von Windows).
+func SchreibenKuerzel(hdc uintptr, s string, r Rect, font uintptr, c desktop.RGB, flags uintptr) {
+	if s == "" {
+		return
+	}
+	pSelectObject.Call(hdc, font)
+	pSetTextColor.Call(hdc, Cref(c))
+	pSetBkMode.Call(hdc, transparent)
+	if flags&DtWordBreak == 0 {
+		flags |= DtSingleLine | DtVCenter | DtEndEllipsis
+	}
+	pDrawTextW.Call(hdc, uintptr(unsafe.Pointer(UTF16(s))), ^uintptr(0), uintptr(unsafe.Pointer(&r)), flags)
+}
+
 // Breite: Breite des Textes in Pixeln.
 func Breite(hdc uintptr, s string, font uintptr) int32 {
 	pSelectObject.Call(hdc, font)
