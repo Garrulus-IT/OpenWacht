@@ -111,3 +111,33 @@ func DpiVon(h syscall.Handle) int32 {
 	}
 	return 96
 }
+
+// HochkontrastAn: Windows läuft mit einem Kontrastdesign.
+func HochkontrastAn() bool {
+	hc := struct {
+		Size, Flags uint32
+		Schema      uintptr
+	}{}
+	hc.Size = uint32(unsafe.Sizeof(hc))
+	r, _, _ := pSystemParametersInfoW.Call(0x0042 /* SPI_GETHIGHCONTRAST */, uintptr(hc.Size), uintptr(unsafe.Pointer(&hc)), 0)
+	return r != 0 && hc.Flags&1 != 0 // HCF_HIGHCONTRASTON
+}
+
+// KontrastSetzen: Farben aus dem Kontrastdesign von Windows (Systemfarben)
+// statt der Tokens. Zustände behalten ihre Form, die Farbe ist dort Text.
+func KontrastSetzen() {
+	sys := func(i uintptr) desktop.RGB {
+		c, _, _ := pGetSysColor.Call(i)
+		return desktop.RGB((c&0xff)<<16 | (c & 0xff00) | (c>>16)&0xff)
+	}
+	fenster, text, hl, hlText, grau, knopf := sys(5), sys(8), sys(13), sys(14), sys(17), sys(15)
+	ThemaSetzen(false)
+	Th.F = desktop.Farben{
+		Marke: hl, MarkeTief: hl, MarkeHauch: fenster, AufMarke: hlText,
+		Nacht: fenster, NachtTinte: text, NachtLeise: text,
+		Grund: fenster, Flaeche: fenster, Zart: knopf, Tinte: text, Leise: grau, Linie: text, LinieZart: grau,
+		OK: text, OKHauch: fenster, TextOK: text, Warn: text, WarnHauch: fenster, TextWarn: text, AufWarn: fenster,
+		Krit: text, KritHauch: fenster, TextKrit: text, AufKrit: fenster,
+		Unbek: grau, UnbekHauch: fenster, Wartung: text, WartHauch: fenster, TextWartung: text, AufWartung: fenster,
+	}
+}
