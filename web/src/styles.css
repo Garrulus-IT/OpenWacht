@@ -5001,6 +5001,12 @@ td > .kenn-marke:first-child {
   margin: 0 0 var(--a1, 0.5rem);
 }
 
+/* Setups mit Fenster (1.0.15): der empfohlene Weg unter Windows. */
+.downloads-empfohlen {
+  color: var(--text-ok);
+  font-weight: 700;
+}
+
 .downloads .zahl {
   text-align: right;
   white-space: nowrap;

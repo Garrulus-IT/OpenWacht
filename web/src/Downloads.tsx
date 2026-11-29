@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Downloads (1.0.14): Agents, MSI, Desktop-App und Agent-Pakete direkt von
+// Downloads (1.0.14): Setups (1.0.15), Agents, MSI, Desktop-App und Agent-Pakete direkt von
 // der Zentrale. Die Dateien kommen mit dem Paket der Zentrale und werden mit
 // jedem Update der Zentrale mit erneuert; der Download braucht kein Internet.
 // Die Zentrale bietet nur an, was zur mitgelieferten SHA256SUMS passt.
@@ -10,7 +10,7 @@ import { useQuelle } from "./quelle";
 
 interface Datei {
   name: string;
-  art: "agent" | "msi" | "desktop" | "deb" | "rpm";
+  art: "agent-setup" | "desktop-setup" | "agent" | "msi" | "desktop" | "deb" | "rpm";
   arch?: string;
   groesse: number;
   sha256: string;
@@ -26,12 +26,17 @@ const systemName: Record<string, string> = { windows: "Windows", linux: "Linux",
 const archName: Record<string, string> = { amd64: "x64 (Intel, AMD)", arm64: "ARM64", armv7: "ARMv7 (z. B. Raspberry Pi)" };
 
 // Reihenfolge und Beschreibung je Art
-const artRang: Record<Datei["art"], number> = { msi: 0, desktop: 1, deb: 2, rpm: 3, agent: 4 };
+const artRang: Record<Datei["art"], number> = { "agent-setup": 0, "desktop-setup": 1, msi: 2, desktop: 3, deb: 4, rpm: 5, agent: 6 };
+const empfohlen = (d: Datei) => d.art === "agent-setup" || d.art === "desktop-setup";
 const archRang: Record<string, number> = { amd64: 0, arm64: 1, armv7: 2 };
 const reihenfolge = (a: Datei, b: Datei) =>
   artRang[a.art] - artRang[b.art] || (archRang[a.arch ?? ""] ?? 9) - (archRang[b.arch ?? ""] ?? 9) || a.name.localeCompare(b.name);
 function beschreibung(os: string, d: Datei): string {
   switch (d.art) {
+    case "agent-setup":
+      return "Agent einrichten mit Assistent (Zentrale, Token, Sensoren)";
+    case "desktop-setup":
+      return "Desktop-App für alle Benutzer installieren";
     case "msi":
       return "Agent als Installer (MSI), auch zum Verteilen per GPO oder Intune";
     case "desktop":
@@ -111,7 +116,10 @@ export function Downloads() {
                     .map((d) => (
                       <tr key={d.name}>
                         <td>
-                          <div className="name">{beschreibung(s.os, d)}</div>
+                          <div className="name">
+                            {beschreibung(s.os, d)}
+                            {empfohlen(d) && <span className="downloads-empfohlen"> · empfohlen</span>}
+                          </div>
                           <div className="klein mono">{d.name}</div>
                         </td>
                         <td className="arch">{d.arch ? (archName[d.arch] ?? d.arch) : "–"}</td>

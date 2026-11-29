@@ -5,6 +5,21 @@ in German with a translation in brackets. Links point to the [English handbook](
 
 ## Unreleased
 
+- **Setup with its own window for agent and desktop app.** `openwacht-agent-setup_<version>_<arch>.exe` sets up the
+  agent: central server and token with a connection test (does not use up the token), sensors, collector, installation
+  with progress, and finally the state of the service. The token is passed to the agent through standard input and
+  appears in no command line ([chapter 5](handbook/05-agent.md#setup-on-windows-recommended-from-1015)).
+  `openwacht-desktop-setup_<version>_<arch>.exe` installs the desktop app for all users into
+  `C:\Program Files\OpenWacht\Desktop`, with a Start menu entry and an entry in “Apps and Features”; “Start now” starts it
+  without administrator rights ([chapter 8](handbook/08-alarme-und-wartung.md)). Both ask for administrator rights via
+  UAC at start, recognise an existing installation (update, repair, for the agent set up again, remove), never
+  downgrade, follow the Windows language (German or English), light and dark, at every scaling and fully by keyboard.
+  The MSI stays unchanged for GPO and Intune. With a new certificate SmartScreen warns at first.
+- **Desktop app: “Mit Windows starten” (start with Windows) at first start.** The sign-in offers to start the app with
+  Windows at each user's first start (preset to on); the setup writes nothing into the users' profiles.
+- **Downloads:** both setups are listed at the top as the recommended way on Windows.
+- **Signing:** new step `go run ./tools/build -setup-neu` (setups from the signed programs and the signed MSI);
+  `authenticode.ps1` now signs eleven files per release ([chapter 15](handbook/15-signieren-und-verteilen.md)).
 - **Downloads can be opened directly.** A link to `/downloads`, reloading the page and “Back” ended up on the dashboard;
   every page of the sidebar can now be opened directly, including future ones (a test checks all of them). The tables
   on the page line up with each other, agents are listed per kind in the order x64, ARM64, ARMv7, a click on the

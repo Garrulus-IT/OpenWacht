@@ -11,10 +11,11 @@ warranty: macOS, FreeBSD, Linux armv7.
 In the interface: **Hosts → Host hinzufügen → Mit Agent → Anlegen und Token erzeugen** (Hosts → Add host → With agent →
 Create and generate token). The interface shows a ready-made command per system and way; the token is only valid
 briefly and only for this computer (for many computers: “Agents für mehrere Rechner …”, agents for several computers).
-There are three ways:
+There are four ways:
 
 | Way | Where the agent comes from | For |
 | --- | --- | --- |
+| **Setup** (Windows, from 1.0.15) | checked build, signed | individual Windows computers with a window, recommended |
 | **Package** (.deb, .rpm, MSI) | checked build (`dist/`, signed `SHA256SUMS`) | normal case, distribution via Ansible, GPO, Intune |
 | **Program file** | checked build | systems without package management |
 | **Download from the central server** | central server, only signed packages; the command checks the signature before installation | quickly for individual computers, when update key and package are entered |
@@ -60,6 +61,44 @@ packages carry no RPM signature; checking is done via the signed `SHA256SUMS` (`
 
 For Ansible and similar tools: copy the package, install it with the two variables, done. The token for many computers
 (for example 50 registrations, 24 hours) belongs in the tool’s vault, not in the playbook.
+
+### Setup on Windows (recommended, from 1.0.15)
+
+`openwacht-agent-setup_<version>_<arch>.exe` sets up the agent with its own window. At start Windows asks for
+administrator rights and shows the publisher from the signature (“OpenWacht Agent Setup”). With a new certificate
+SmartScreen warns at first (“Windows protected your PC”) until the certificate has gained reputation; “More info” shows
+the publisher. The setup follows the language of the Windows user interface (German or English).
+
+1. **Welcome:** what the agent does and what you need.
+2. **Central server and token:** address of the agent port (for example `https://openwacht.example.com:8444`), token
+   (hidden input) and computer name. **Check connection** only establishes the encrypted connection and checks the
+   certificate of the central server against the fingerprint in the token; **the token is not used up.** The service
+   later runs under its own account; the test is an indication, not proof.
+3. **Allow sensors:** as in the MSI wizard (services, automatic services, processes, files with folders, performance
+   counters with objects, Hyper-V).
+4. **Collector:** networks in which the agent may query SNMP devices (empty = no collector).
+5. **Summary**, then **Install** with progress and a log in the window.
+6. **Finish:** state of the `openwacht-agent` service and where the computer appears on the central server (Hosts, in
+   the tenant of the token).
+
+The setup installs the embedded MSI through Windows Installer in its own process, **without central server and
+token**, and then registers with `openwacht-agent paket-einrichten -token -`: the token goes through standard input and
+appears in no command line and no log. The MSI itself (for GPO and Intune), in contrast, still passes the token to the
+agent as an argument (section “MSI on Windows”); to avoid that, use the setup.
+
+**When the setup is started again**, it recognises the existing installation (through the MSI, the program file and the
+service) and offers: **Update** (registration and permissions are kept), **Repair** (same version: all files and the
+service again), **Set up again** (a new token replaces the registration, choose permissions again) and **Remove**
+(optionally including the registration). A setup never installs an older version over a newer one, also not after a
+self-update of the agent, and no second copy for a different architecture. The entry in “Apps and Features” stays the
+one of the MSI; removing works there too.
+
+What the setup protects: it unpacks the MSI into a new folder with a random name under `C:\ProgramData` that only
+SYSTEM and administrators may read, checks the file through the same handle against the embedded SHA-256 and keeps it
+locked until the end. **The embedded checksum protects against swapping after unpacking; authenticity comes from the
+signature of the setup.** Before registering it checks the installed `openwacht-agent.exe` the same way. A log lies in
+the protected folder during installation and is deleted after success; after an error it stays, and the message is also
+written to the Event Viewer (Windows Logs → Application, source `openwacht-agent`).
 
 ### MSI on Windows (double-click, GPO, Intune)
 

@@ -85,9 +85,11 @@ Je Release auf dem Windows-PC des Herausgebers, im Wurzelverzeichnis des Reposit
    der Bau ist reproduzierbar, die Prüfsummen müssen gleich sein).
 2. SimplySign Desktop anmelden.
 3. `.\tools\signieren\authenticode.ps1 -Fingerabdruck <SHA-1 des Zertifikats>`. Das Skript signiert Agent und
-   Desktop-App (amd64, arm64) mit Zeitstempel von Certum, baut die MSI aus den signierten Agents neu
-   (`-msi-neu`), signiert die MSI, baut das Paket der Zentrale mit den signierten Downloads und das ZIP für Windows
-   Server neu, berechnet `SHA256SUMS` neu (`-pakete-neu`, ab 1.0.14) und prüft jede Datei mit
+   Desktop-App (amd64, arm64) und die Zentrale für Windows Server mit Zeitstempel von Certum, baut die MSI aus den
+   signierten Agents neu (`-msi-neu`), signiert die MSI, baut die Setups aus den signierten Programmen und dem
+   signierten MSI neu (`-setup-neu`, ab 1.0.15) und signiert sie (Beschreibung „OpenWacht Agent Setup“ bzw.
+   „OpenWacht Desktop Setup“, so erscheint sie in der UAC-Abfrage), baut das Paket der Zentrale mit den signierten
+   Downloads und das ZIP für Windows Server neu, berechnet `SHA256SUMS` neu (`-pakete-neu`, ab 1.0.14) und prüft jede Datei mit
    `Get-AuthenticodeSignature` (gültig, dieses Zertifikat, mit Zeitstempel). Es warnt, wenn der Fingerabdruck nicht in
    `internal/update/authenticode.txt` steht oder das Zertifikat in weniger als 30 Tagen abläuft. Am 28.11.2026 zum ersten
    Mal mit dem echten Zertifikat gelaufen (1.0.12): alle sechs Dateien gültig, mit Zeitstempel.
@@ -96,13 +98,15 @@ Je Release auf dem Windows-PC des Herausgebers, im Wurzelverzeichnis des Reposit
    nach ihrem Update selbst unter „Agent-Updates“ ab ([Kapitel 12](12-agent-updates.md)).
 5. Offline `SHA256SUMS` in `dist\linux` und `dist\windows` mit dem Update-Schlüssel signieren (Schritt 6 unten).
 
-Ein Certum-Open-Source-Zertifikat erlaubt laut Certum bis zu 5000 Signaturen im Monat; ein Release braucht sieben
-(4 Programme, 2 MSI, ab 1.0.14 die Zentrale für Windows Server).
+Ein Certum-Open-Source-Zertifikat erlaubt laut Certum bis zu 5000 Signaturen im Monat; ein Release braucht ab 1.0.15
+elf (5 Programme: Agent und Desktop-App je amd64 und arm64, die Zentrale für Windows Server; 2 MSI; 4 Setups). Das Skript
+warnt, wenn es eine andere Zahl signiert hat.
 
 ## Ablauf je Release (allgemein, z. B. unter Linux mit osslsigncode)
 
-Reihenfolge ist wichtig: Das MSI enthält das Programm, also erst das Programm signieren, dann das MSI daraus bauen
-und signieren, zuletzt die Prüfsummen bilden und offline signieren.
+Reihenfolge ist wichtig: Das MSI enthält das Programm, die Setups enthalten MSI bzw. Desktop-App. Also erst die
+Programme signieren, dann das MSI daraus bauen und signieren, dann die Setups daraus bauen und signieren, zuletzt die
+Prüfsummen bilden und offline signieren.
 
 ```bash
 # 1. bauen (oder CI-Artefakt nehmen und nachbauen: muss gleich sein)
@@ -122,8 +126,13 @@ go run ./tools/build -msi-neu
 
 # 4. MSI signieren (wie Schritt 2, Dateien dist/windows/openwacht-agent_<version>_<arch>.msi)
 
-# 5. Prüfsummen neu (die MSI haben sich durch die Signatur geändert)
-go run ./tools/build -summen-neu
+# 5. Setups aus den signierten Programmen und dem signierten MSI neu bauen (ab 1.0.15), dann signieren
+#    (wie Schritt 2, Dateien dist/windows/openwacht-*-setup_<version>_<arch>.exe, -n "OpenWacht Agent Setup" bzw.
+#    "OpenWacht Desktop Setup")
+go run ./tools/build -setup-neu
+
+# 5b. Paket der Zentrale mit den signierten Downloads und Prüfsummen neu
+go run ./tools/build -pakete-neu
 
 # 6. offline: Update-Signaturen für die Agents und Signatur der Prüfsummen (Kapitel 12 und 14)
 go run ./tools/signieren -schluessel ~/openwacht-update.key -version <version> dist/linux/openwacht-agent_linux_* dist/windows/openwacht-agent_windows_*.exe

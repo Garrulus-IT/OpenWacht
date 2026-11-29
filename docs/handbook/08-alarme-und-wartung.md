@@ -67,11 +67,27 @@ notification area next to the clock, **even without an open browser window**:
 - **Menu** (right-click on the icon): open OpenWacht (window), open in browser, alerts in browser, check now, start with
   Windows (with feedback), set up, exit.
 
-**Placing it:** put `openwacht-desktop.exe` into its own folder that only your account may write to (for example
-`%LOCALAPPDATA%\Programs\OpenWacht`), not into Downloads, and start it from there; “Mit Windows starten” (start with
-Windows) remembers this location. As long as the file is not signed, compare the checksum with `SHA256SUMS` first. From
-1.0.9 the app only loads Windows DLLs from the system folder; older versions load a file of the same name from their own
-folder first.
+**Installing (from 1.0.15):** `openwacht-desktop-setup_<version>_<arch>.exe` installs the app for all users into
+`C:\Program Files\OpenWacht\Desktop`, with a Start menu entry and optionally a desktop icon, and registers it in “Apps
+and Features” (change and remove through a copy of the setup in the program folder). At start Windows asks for
+administrator rights; with a new certificate SmartScreen warns at first. The app itself runs without administrator
+rights: **Start now** on the last page starts it as the signed-in user (also when another administrator account was
+entered at the UAC prompt). If that does not work, nothing is started and the window says so. The setup writes nothing
+into the users' profiles: the app itself offers **Mit Windows starten** (start with Windows) at each person's first
+start (preset to on). Started again, the setup offers update, repair (same version) and remove; if the app is still
+running (also in other sessions), it names the sessions and replaces the file anyway on request (the new version applies
+at the next start). Removing only removes the parts for all users; each person keeps the saved sign-in and the autostart
+entry. To get rid of them, run `openwacht-desktop entfernen` **before** removing; afterwards use Credential Manager
+(“OpenWacht Desktop”) and Task Manager → Startup.
+
+**Moving from the copied exe:** if you placed the app into `%LOCALAPPDATA%\Programs\OpenWacht` yourself up to 1.0.14:
+install the setup, start the new app once (if “Mit Windows starten” is on, the entry then points to the new file), exit
+the old app and delete the old folder. If autostart was on, check under Task Manager → Startup that only one “OpenWacht”
+entry is left.
+
+**Without setup:** `openwacht-desktop.exe` still works without installation. Then put it into its own folder that only
+your account may write to (for example `%LOCALAPPDATA%\Programs\OpenWacht`), not into Downloads, and start it from
+there; “Mit Windows starten” remembers this location. From 1.0.9 the app only loads Windows DLLs from the system folder.
 
 #### Window like the web interface (from 1.0.6)
 
@@ -175,8 +191,8 @@ The app checks the sign-in immediately and names the cause if it does not work (
 certificate, no connection). Address, kind of sign-in, email and appearance are stored in
 `%APPDATA%\OpenWacht\desktop.json`. **Abmelden** (sign out, bottom of the sidebar) also ends the session on the central
 server or forgets the token and opens the sign-in again; right-click on the icon → “Anmeldung ändern …” (change sign-in)
-switches without signing out. `openwacht-desktop entfernen` deletes token, settings and autostart. The app is a single
-file without installation, for example copy it to `%LOCALAPPDATA%\Programs\OpenWacht\` and start it.
+switches without signing out. `openwacht-desktop entfernen` deletes token, settings and autostart. The app is installed
+with the setup (see above) or used as a single file.
 
 **What the app may change is determined by the role** of the account or token per tenant: readers only view (the buttons
 are then grey), operators devices, sensors, maintenance and alerts, admins additionally the administration. The central

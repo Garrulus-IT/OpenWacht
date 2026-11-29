@@ -24,7 +24,7 @@ import (
 	"github.com/garrulus-it/openwacht/internal/version"
 )
 
-// Seite „Downloads“ (1.0.14): Agents, MSI, Desktop-App und Agent-Pakete
+// Seite „Downloads“ (1.0.14): Setups (1.0.15), Agents, MSI, Desktop-App und Agent-Pakete
 // liegen auf der Zentrale selbst, nicht im Netz. Sie kommen mit dem Paket der
 // Zentrale (tools/build, usr/share/openwacht/downloads) und werden mit jedem
 // Update der Zentrale mit erneuert; so geht der Download auch ohne Internet.
@@ -99,6 +99,10 @@ func downloadArt(name string) (art, arch string) {
 	switch {
 	case strings.HasSuffix(name, ".sig"):
 		art = "signatur"
+	case strings.HasPrefix(name, "openwacht-agent-setup"):
+		art = "agent-setup" // Setup mit Fenster (1.0.15), empfohlen
+	case strings.HasPrefix(name, "openwacht-desktop-setup"):
+		art = "desktop-setup"
 	case strings.HasSuffix(name, ".msi"):
 		art = "msi"
 	case strings.HasSuffix(name, ".deb"):
