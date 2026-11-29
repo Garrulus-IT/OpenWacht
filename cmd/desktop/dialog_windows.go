@@ -15,6 +15,7 @@ import (
 	"unsafe"
 
 	"github.com/garrulus-it/openwacht/internal/desktop"
+	"github.com/garrulus-it/openwacht/internal/winui"
 )
 
 const (
@@ -138,7 +139,7 @@ func (d *dialog) anlegen() {
 		pRegisterClassExW.Call(uintptr(unsafe.Pointer(&wc)))
 		dialogKlasse = true
 	}
-	d.sch.setzen(d.dpi)
+	d.sch.Setzen(d.dpi)
 	aktiverDialog = d
 	h, _, _ := pCreateWindowExW.Call(wsExDlgModalFrame|wsExControlParent, uintptr(unsafe.Pointer(utf16("OpenWachtDialog"))),
 		uintptr(unsafe.Pointer(utf16(d.titel))), wsPopup|wsCaption|wsSysMenu|wsClipChildren, 0, 0, uintptr(d.s(dlgBreite)), uintptr(d.s(300)),
@@ -204,7 +205,7 @@ func (d *dialog) aufbauen() {
 	innen := d.s(dlgBreite) - 2*p
 	neu := func(klasse, text string, style, ex uint32, id int) syscall.Handle {
 		h := kind(d.hwnd, klasse, text, style, ex, id)
-		send(h, wmSetFont, d.sch.t16, 1)
+		send(h, wmSetFont, d.sch.T16, 1)
 		d.kinder = append(d.kinder, h)
 		return h
 	}
@@ -213,7 +214,7 @@ func (d *dialog) aufbauen() {
 	d.einleitungH = 0
 	if d.einleitung != "" {
 		y += d.s(4)
-		d.einleitungH = hoehe(hdc, d.einleitung, d.sch.t13, innen)
+		d.einleitungH = hoehe(hdc, d.einleitung, d.sch.T13, innen)
 		y += d.einleitungH
 	}
 	y += d.s(24)
@@ -257,7 +258,7 @@ func (d *dialog) aufbauen() {
 				fh = d.s(8 * 24)
 				g.ctrl = neu("LISTBOX", "", wsTabStop|wsVScroll|lbsMultipleSel|lbsNoIntegralHeight|lbsNotify|lbsOwnerDrawFixed|lbsHasStrings, 0, id)
 				move(g.ctrl, x+d.s(2), fy+d.s(2), w-d.s(4), fh-d.s(4))
-				send(g.ctrl, wmSetFont, d.sch.t13, 1)
+				send(g.ctrl, wmSetFont, d.sch.T13, 1)
 				send(g.ctrl, lbSetItemHeight, 0, uintptr(d.s(24)))
 				an := map[string]bool{}
 				for _, v := range strings.Split(wert, ",") {
@@ -273,7 +274,7 @@ func (d *dialog) aufbauen() {
 				fh = d.s(80)
 				g.ctrl = neu("EDIT", wert, wsTabStop|esMultiline|esAutoVScroll|esWantReturn|wsVScroll, 0, id)
 				move(g.ctrl, x+d.s(8), fy+d.s(6), w-d.s(16), fh-d.s(12))
-				send(g.ctrl, wmSetFont, d.sch.m13, 1)
+				send(g.ctrl, wmSetFont, d.sch.M13, 1)
 			default:
 				stil := uint32(wsTabStop | esAutoHScroll)
 				if g.geheim {
@@ -303,7 +304,7 @@ func (d *dialog) aufbauen() {
 	y += d.s(8)
 	d.fehlerY = y
 	if d.fehler != "" {
-		y += hoehe(hdc, d.fehler, d.sch.t13, innen-d.s(4)-2*d.s(12)) + 2*d.s(8) + d.s(16)
+		y += hoehe(hdc, d.fehler, d.sch.T13, innen-d.s(4)-2*d.s(12)) + 2*d.s(8) + d.s(16)
 	}
 	pReleaseDC.Call(uintptr(d.hwnd), hdc)
 	d.knopfY = y
@@ -368,7 +369,7 @@ func indexVon(l []*dlgFeld, f *dlgFeld) int {
 func knopfBreite(d *dialog, t string) int32 {
 	hdc, _, _ := pGetDC.Call(uintptr(d.hwnd))
 	defer pReleaseDC.Call(uintptr(d.hwnd), hdc)
-	return max(breite(hdc, t, d.sch.t13)+2*d.s(16), d.s(96))
+	return max(breite(hdc, t, d.sch.T13)+2*d.s(16), d.s(96))
 }
 
 // weiter: nächster Schritt im selben Fenster (z. B. Code nach dem Passwort):
@@ -432,7 +433,7 @@ func (d *dialog) zeigen() bool {
 		pSetForegroundWindow.Call(uintptr(d.owner))
 	}
 	pDestroyWindow.Call(uintptr(d.hwnd))
-	d.sch.frei()
+	d.sch.Frei()
 	aktiverDialog = nil
 	return d.ergebnis
 }
@@ -505,52 +506,38 @@ func (d *dialog) okGedrueckt() {
 }
 
 func (d *dialog) malen(hdc uintptr, r rect) {
-	fuellen(hdc, r, th.f.Flaeche)
+	fuellen(hdc, r, th.F.Flaeche)
 	p := d.s(dlgRand)
 	innen := r.Right - 2*p
-	schreiben(hdc, d.titel, rect{p, p, p + innen, p + d.s(28)}, d.sch.t20b, th.f.Tinte, 0)
+	schreiben(hdc, d.titel, rect{p, p, p + innen, p + d.s(28)}, d.sch.T20b, th.F.Tinte, 0)
 	if d.einleitung != "" {
 		y := p + d.s(28) + d.s(4)
-		schreiben(hdc, d.einleitung, rect{p, y, p + innen, y + d.einleitungH}, d.sch.t13, th.f.Leise, dtWordBreak)
+		schreiben(hdc, d.einleitung, rect{p, y, p + innen, y + d.einleitungH}, d.sch.T13, th.F.Leise, dtWordBreak)
 	}
 	fokus, _, _ := pGetFocus.Call()
 	for _, f := range d.felder {
 		if f.label.Right > 0 {
-			schreiben(hdc, f.beschriftung, f.label, d.sch.t13, th.f.Leise, 0)
+			schreiben(hdc, f.beschriftung, f.label, d.sch.T13, th.F.Leise, 0)
 		}
 		if f.art != desktop.FeldAuswahl && f.art != desktop.FeldJaNein {
-			bg := th.f.Flaeche
-			if f.aus {
-				bg = th.f.Zart
-			}
-			rand := th.f.Linie
-			if f.schluessel == d.fehlerFeld {
-				rand = th.f.Krit
-			}
-			rund(hdc, f.rahmen, d.s(3), bg, rand, true, true, false)
-			if syscall.Handle(fokus) == f.ctrl {
-				// Fokus: 2 px --marke
-				rund(hdc, f.rahmen, d.s(3), 0, th.f.Marke, false, true, false)
-				in := rect{f.rahmen.Left + 1, f.rahmen.Top + 1, f.rahmen.Right - 1, f.rahmen.Bottom - 1}
-				rund(hdc, in, d.s(3), 0, th.f.Marke, false, true, false)
-			}
+			winui.FeldRahmen(hdc, winui.Rect(f.rahmen), f.aus, f.schluessel == d.fehlerFeld, syscall.Handle(fokus) == f.ctrl, d.dpi)
 		}
 		if f.hintY > 0 {
-			schreiben(hdc, f.hinweis, rect{f.rahmen.Left, f.hintY, f.rahmen.Right, f.hintY + d.s(18)}, d.sch.t13, th.f.Leise, 0)
+			schreiben(hdc, f.hinweis, rect{f.rahmen.Left, f.hintY, f.rahmen.Right, f.hintY + d.s(18)}, d.sch.T13, th.F.Leise, 0)
 		}
 	}
 	if d.fehler != "" {
 		h := d.knopfY - d.s(16) - d.fehlerY
-		fuellen(hdc, rect{p, d.fehlerY, p + innen, d.fehlerY + h}, th.f.KritHauch)
-		fuellen(hdc, rect{p, d.fehlerY, p + d.s(4), d.fehlerY + h}, th.f.Krit)
-		schreiben(hdc, d.fehler, rect{p + d.s(4) + d.s(12), d.fehlerY + d.s(8), p + innen - d.s(12), d.fehlerY + h}, d.sch.t13, th.f.Tinte, dtWordBreak)
+		fuellen(hdc, rect{p, d.fehlerY, p + innen, d.fehlerY + h}, th.F.KritHauch)
+		fuellen(hdc, rect{p, d.fehlerY, p + d.s(4), d.fehlerY + h}, th.F.Krit)
+		schreiben(hdc, d.fehler, rect{p + d.s(4) + d.s(12), d.fehlerY + d.s(8), p + innen - d.s(12), d.fehlerY + h}, d.sch.T13, th.F.Tinte, dtWordBreak)
 	}
 }
 
 // knopfMalen: Knöpfe und Ja/Nein-Kästchen (Owner Draw).
 func (d *dialog) knopfMalen(di *drawItemStruct) {
 	hdc, r := di.Hdc, di.Rc
-	fuellen(hdc, r, th.f.Flaeche)
+	fuellen(hdc, r, th.F.Flaeche)
 	h := syscall.Handle(di.HwndItem)
 	fokus := di.ItemState&odsFocus != 0
 	aus := di.ItemState&odsDisabled != 0 || (h == d.ok && d.beschaeftigt)
@@ -561,79 +548,36 @@ func (d *dialog) knopfMalen(di *drawItemStruct) {
 		}
 		if f.art == desktop.FeldAuswahl {
 			// Auswahlfeld: wie ein Textfeld, Winkel rechts
-			bg := th.f.Flaeche
-			if f.aus {
-				bg = th.f.Zart
-			}
-			rund(hdc, r, d.s(3), bg, th.f.Linie, true, true, false)
-			if fokus {
-				rund(hdc, r, d.s(3), 0, th.f.Marke, false, true, false)
-				rund(hdc, rect{r.Left + 1, r.Top + 1, r.Right - 1, r.Bottom - 1}, d.s(3), 0, th.f.Marke, false, true, false)
-			}
+			winui.FeldRahmen(hdc, winui.Rect(r), f.aus, false, fokus, d.dpi)
 			t := ""
 			if f.sel >= 0 && f.sel < len(f.texte) {
 				t = f.texte[f.sel]
 			}
-			fg := th.f.Tinte
+			fg := th.F.Tinte
 			if f.aus {
-				fg = th.f.Leise
+				fg = th.F.Leise
 			}
-			schreiben(hdc, t, rect{r.Left + d.s(8), r.Top, r.Right - d.s(32), r.Bottom}, d.sch.t16, fg, 0)
-			chevron(hdc, r.Right-d.s(16), (r.Top+r.Bottom)/2, d.s(4), true, th.f.Leise)
+			schreiben(hdc, t, rect{r.Left + d.s(8), r.Top, r.Right - d.s(32), r.Bottom}, d.sch.T16, fg, 0)
+			chevron(hdc, r.Right-d.s(16), (r.Top+r.Bottom)/2, d.s(4), true, th.F.Leise)
 			return
 		}
 		// Ja/Nein: Kästchen 16 mit Haken, Text daneben
-		k := rect{r.Left, (r.Top + r.Bottom - d.s(16)) / 2, r.Left + d.s(16), (r.Top+r.Bottom-d.s(16))/2 + d.s(16)}
-		if f.an {
-			rund(hdc, k, d.s(3), th.f.Marke, th.f.Marke, true, true, false)
-			haken(hdc, k, th.f.AufMarke, d.s(2))
-		} else {
-			rund(hdc, k, d.s(3), th.f.Flaeche, th.f.Leise, true, true, false)
-		}
-		if fokus {
-			rund(hdc, rect{k.Left - 2, k.Top - 2, k.Right + 2, k.Bottom + 2}, d.s(3), 0, th.f.Marke, false, true, false)
-		}
-		schreiben(hdc, f.beschriftung, rect{k.Right + d.s(8), r.Top, r.Right, r.Bottom}, d.sch.t16, th.f.Tinte, 0)
+		winui.Kasten(hdc, winui.Rect(r), f.beschriftung, f.an, fokus, d.sch.T16, d.dpi)
 		return
 	}
-	fg, bg, rand := th.f.Tinte, th.f.Flaeche, th.f.Linie
+	art := winui.KnopfNormal
 	switch {
 	case h == d.ok && d.gefahr:
-		fg, rand = th.f.TextKrit, th.f.Krit
-		if di.ItemState&odsSelected != 0 {
-			bg = th.f.KritHauch
-		}
+		art = winui.KnopfGefahr
 	case h == d.ok:
-		fg, bg, rand = th.f.AufMarke, th.f.Marke, th.f.Marke
-		if di.ItemState&odsSelected != 0 {
-			bg, rand = th.f.MarkeTief, th.f.MarkeTief
-		}
-	}
-	if aus {
-		fg, bg, rand = mischen(fg, th.f.Flaeche, 55), mischen(bg, th.f.Flaeche, 55), mischen(rand, th.f.Flaeche, 55)
-	}
-	rund(hdc, r, d.s(3), bg, rand, true, true, false)
-	if fokus {
-		in := rect{r.Left + 1, r.Top + 1, r.Right - 1, r.Bottom - 1}
-		rund(hdc, in, d.s(3), 0, th.f.Marke, false, true, false)
+		art = winui.KnopfPrimaer
 	}
 	t := getText(h)
 	if d.beschaeftigt && h == d.ok {
 		t = "Speichert …"
 	}
-	schreiben(hdc, t, r, d.sch.t13, fg, dtCenter)
-}
-
-// haken: Häkchen im Kästchen k.
-func haken(hdc uintptr, k rect, c desktop.RGB, w int32) {
-	stift, _, _ := pCreatePen.Call(psSolid, uintptr(w), cref(c))
-	alt, _, _ := pSelectObject.Call(hdc, stift)
-	b := k.Right - k.Left
-	pMoveToEx.Call(hdc, uintptr(k.Left+b*3/14), uintptr(k.Top+b*8/14), 0)
-	pLineTo.Call(hdc, uintptr(k.Left+b*6/14), uintptr(k.Top+b*11/14))
-	pLineTo.Call(hdc, uintptr(k.Left+b*11/14), uintptr(k.Top+b*4/14))
-	pSelectObject.Call(hdc, alt)
-	pDeleteObject.Call(stift)
+	winui.Knopf(hdc, winui.Rect(r), t, art, winui.KnopfZustand{Gedrueckt: di.ItemState&odsSelected != 0, Fokus: fokus, Aus: aus},
+		d.sch.T13, d.dpi)
 }
 
 func dialogProc(hwnd, m, wp, lp uintptr) uintptr {
@@ -696,9 +640,9 @@ func dialogProc(hwnd, m, wp, lp uintptr) uintptr {
 		}
 		return 0
 	case wmCtlColorEdit, wmCtlColorStatic, wmCtlColorListbox:
-		pSetTextColor.Call(wp, cref(th.f.Tinte))
-		pSetBkColor.Call(wp, cref(th.f.Flaeche))
-		return pinsel(th.f.Flaeche)
+		pSetTextColor.Call(wp, cref(th.F.Tinte))
+		pSetBkColor.Call(wp, cref(th.F.Flaeche))
+		return pinsel(th.F.Flaeche)
 	}
 	r, _, _ := pDefWindowProcW.Call(hwnd, m, wp, lp)
 	return r
@@ -733,16 +677,16 @@ func (d *dialog) listeMalen(di *drawItemStruct) {
 		return
 	}
 	hdc, r := di.Hdc, di.Rc
-	fuellen(hdc, r, th.f.Flaeche)
+	fuellen(hdc, r, th.F.Flaeche)
 	k := rect{r.Left + d.s(6), (r.Top + r.Bottom - d.s(16)) / 2, r.Left + d.s(22), (r.Top+r.Bottom-d.s(16))/2 + d.s(16)}
 	if di.ItemState&odsSelected != 0 {
-		rund(hdc, k, d.s(3), th.f.Marke, th.f.Marke, true, true, false)
-		haken(hdc, k, th.f.AufMarke, d.s(2))
+		rund(hdc, k, d.s(3), th.F.Marke, th.F.Marke, true, true, false)
+		haken(hdc, k, th.F.AufMarke, d.s(2))
 	} else {
-		rund(hdc, k, d.s(3), th.f.Flaeche, th.f.Leise, true, true, false)
+		rund(hdc, k, d.s(3), th.F.Flaeche, th.F.Leise, true, true, false)
 	}
 	if di.ItemState&odsFocus != 0 {
-		rund(hdc, rect{r.Left + 1, r.Top + 1, r.Right - 1, r.Bottom - 1}, d.s(3), 0, th.f.LinieZart, false, true, false)
+		rund(hdc, rect{r.Left + 1, r.Top + 1, r.Right - 1, r.Bottom - 1}, d.s(3), 0, th.F.LinieZart, false, true, false)
 	}
-	schreiben(hdc, f.texte[di.ItemID], rect{k.Right + d.s(8), r.Top, r.Right - d.s(4), r.Bottom}, d.sch.t13, th.f.Tinte, 0)
+	schreiben(hdc, f.texte[di.ItemID], rect{k.Right + d.s(8), r.Top, r.Right - d.s(4), r.Bottom}, d.sch.T13, th.F.Tinte, 0)
 }

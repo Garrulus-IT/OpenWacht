@@ -29,17 +29,17 @@ var topoText = map[string]string{"ok": "OK", "warn": "Warnung", "crit": "Kritisc
 func topoLinie(stand string) desktop.RGB {
 	switch stand {
 	case "crit":
-		return th.f.Krit
+		return th.F.Krit
 	case "warn":
-		return th.f.Warn
+		return th.F.Warn
 	case "unknown":
-		return th.f.Unbek
+		return th.F.Unbek
 	case "ok":
-		return th.f.OK
+		return th.F.OK
 	case "wartung":
-		return th.f.Wartung
+		return th.F.Wartung
 	}
-	return th.f.Leise
+	return th.F.Leise
 }
 
 func topoMalen(m *maler, _ any) {
@@ -156,7 +156,7 @@ func topoZweig(m *maler, k *desktop.TopoKnoten, x, y, w int32, kind bool) int32 
 		cy -= gap
 	}
 	if m.zeichnen {
-		fuellen(m.hdc, rect{lx, y + kh, lx + m.s(2), cy}, th.f.Linie)
+		fuellen(m.hdc, rect{lx, y + kh, lx + m.s(2), cy}, th.F.Linie)
 	}
 	return cy - y
 }
@@ -167,11 +167,11 @@ func topoKarte(m *maler, k *desktop.TopoKnoten, r rect, kind bool) {
 	}
 	hdc := m.hdc
 	hover := m.ziel(r, "geraet", k.Geraet.ID)
-	rand := th.f.Linie
+	rand := th.F.Linie
 	if hover {
-		rand = th.f.Marke
+		rand = th.F.Marke
 	}
-	rund(hdc, r, m.s(3), th.f.Flaeche, rand, true, true, false)
+	rund(hdc, r, m.s(3), th.F.Flaeche, rand, true, true, false)
 	x := r.Left + m.s(12)
 	if kind {
 		// Linie zum Gerät: 4 px in seinem Zustand, gestrichelt wenn es ruht
@@ -185,7 +185,7 @@ func topoKarte(m *maler, k *desktop.TopoKnoten, r rect, kind bool) {
 		}
 		x += m.s(4)
 	}
-	an := th.f.AnzeigeFuer(k.Stand)
+	an := th.F.AnzeigeFuer(k.Stand)
 	form(hdc, an.Form, an.Farbe, x, (r.Top+r.Bottom)/2-m.s(6), m.s(12))
 	x += m.s(12) + m.s(8)
 	unter := topoText[k.Stand]
@@ -196,6 +196,6 @@ func topoKarte(m *maler, k *desktop.TopoKnoten, r rect, kind bool) {
 		unter = *k.Geraet.Adresse
 	}
 	mitte := (r.Top + r.Bottom) / 2
-	schreiben(hdc, k.Geraet.Name, rect{x, mitte - m.s(20), r.Right - m.s(8), mitte}, m.f.sch.t16b, th.f.Tinte, dtEndEllipsis)
-	schreiben(hdc, unter, rect{x, mitte, r.Right - m.s(8), mitte + m.s(18)}, m.f.sch.t13, th.f.Leise, dtEndEllipsis)
+	schreiben(hdc, k.Geraet.Name, rect{x, mitte - m.s(20), r.Right - m.s(8), mitte}, m.f.sch.T16b, th.F.Tinte, dtEndEllipsis)
+	schreiben(hdc, unter, rect{x, mitte, r.Right - m.s(8), mitte + m.s(18)}, m.f.sch.T13, th.F.Leise, dtEndEllipsis)
 }

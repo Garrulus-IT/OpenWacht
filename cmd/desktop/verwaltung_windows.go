@@ -327,7 +327,7 @@ func verwMalen(m *maler, daten any) {
 				}
 				zn := sZelle{text: b.Anzeigename, fett: true, klein: b.Email}
 				if b.Deaktiviert {
-					zn.farbe = th.f.Leise
+					zn.farbe = th.F.Leise
 				}
 				var k []sKnopf
 				selbst := d.ich != nil && b.ID == d.ich.ID
@@ -417,7 +417,7 @@ func verwMalen(m *maler, daten any) {
 				}
 				z := sZelle{text: t.Name, fett: true, klein: k}
 				if !t.Gueltig {
-					z.farbe = th.f.Leise
+					z.farbe = th.F.Leise
 				}
 				tab = append(tab, []sZelle{z, {text: t.MandantName}, {text: rollenName[t.Rolle]}, {text: bis}, {text: zul}, {knoepfe: kn}})
 			}
@@ -459,7 +459,7 @@ func verwMandant(m *maler, d verwDaten, admin bool, name string, rolle func(stri
 	if r == "" {
 		r = "keine"
 	}
-	m.text("Deine Rolle hier: "+r+". Den Mandanten wählst du links oben.", f.sch.t13, th.f.Tinte)
+	m.text("Deine Rolle hier: "+r+". Den Mandanten wählst du links oben.", f.sch.T13, th.F.Tinte)
 	var k []sKnopf
 	if hauptAdmin && admin {
 		k = append(k, sKnopf{text: "Untermandant anlegen", art: "mneu"})
@@ -546,7 +546,7 @@ func verwUpdates(m *maler, d verwDaten, admin, mehrere bool, rolle func(string) 
 		}
 		auto = fmt.Sprintf("an, Wartezeit %d Std., %s, %s", r.Wartezeit, strings.Join(tg, " "), fenster)
 	}
-	m.text("Automatisch übernehmen ("+a.mandantName(f.mandant)+"): "+auto, f.sch.t13, th.f.Tinte)
+	m.text("Automatisch übernehmen ("+a.mandantName(f.mandant)+"): "+auto, f.sch.T13, th.F.Tinte)
 	var k []sKnopf
 	if admin {
 		k = append(k, sKnopf{text: "Automatik …", art: "uauto"})
@@ -591,7 +591,7 @@ func verwUpdates(m *maler, d verwDaten, admin, mehrere bool, rolle func(string) 
 		zu := sZelle{}
 		switch {
 		case ag.Fehler != "":
-			zu.text, zu.farbe = ag.Fehler, th.f.TextWarn
+			zu.text, zu.farbe = ag.Fehler, th.F.TextWarn
 		case ag.Freigegeben != nil && versionNeuer(*ag.Freigegeben, ag.Version):
 			zu.text = "wird beim nächsten Melden aktualisiert"
 		case ag.Freigegeben != nil:
@@ -625,7 +625,7 @@ func verwUpdates(m *maler, d verwDaten, admin, mehrere bool, rolle func(string) 
 			var tp [][]sZelle
 			for _, p := range u.Pakete {
 				tp = append(tp, []sZelle{{text: p.Version}, {text: p.Plattform}, {text: komma(float64(p.Groesse)/1048576) + " MB"},
-					{text: p.SHA256[:min(16, len(p.SHA256))] + "…", farbe: th.f.Leise},
+					{text: p.SHA256[:min(16, len(p.SHA256))] + "…", farbe: th.F.Leise},
 					{knoepfe: []sKnopf{{text: "Löschen", art: "upaketweg", wert: p.ID, stil: kGefahr}}}})
 			}
 			m.tabelle([]sSpalte{{"Version", 15, false}, {"Plattform", 20, false}, {"Größe", 12, false}, {"SHA-256", 28, false}, {"", 25, false}}, tp)
@@ -740,7 +740,7 @@ func verwAnmeldung(m *maler, d verwDaten, admin bool, name string) {
 			m.tabelle([]sSpalte{{map[bool]string{true: "Gruppe", false: "AD-Gruppe"}[oidc], 60, false}, {"Mandant", 25, false}, {"Rolle", 15, false}}, tab)
 		}
 		if t := d.test[x.ID]; t != "" {
-			m.text(t, f.sch.t13, th.f.Tinte)
+			m.text(t, f.sch.T13, th.F.Tinte)
 		}
 		m.knoepfe(sKnopf{text: "Verbindung testen", art: "vztest", wert: x.ID}, sKnopf{text: "Bearbeiten", art: "vzbearbeiten", wert: x.ID},
 			sKnopf{text: "Löschen …", art: "vzloeschen", wert: x.ID, stil: kGefahr})
@@ -762,10 +762,10 @@ func freigabeText(s string) string {
 func (m *maler) eigenschaft(begriff, wert string) {
 	l, r := m.innen()
 	bw := m.s(160)
-	h := max(hoeheText(m.hdc, wert, m.f.sch.t13, r-l-bw), m.s(18))
+	h := max(hoeheText(m.hdc, wert, m.f.sch.T13, r-l-bw), m.s(18))
 	if m.zeichnen {
-		schreiben(m.hdc, begriff, rect{l, m.y, l + bw, m.y + m.s(18)}, m.f.sch.t13, th.f.Leise, 0)
-		schreiben(m.hdc, wert, rect{l + bw, m.y, r, m.y + h}, m.f.sch.t13, th.f.Tinte, dtWordBreak)
+		schreiben(m.hdc, begriff, rect{l, m.y, l + bw, m.y + m.s(18)}, m.f.sch.T13, th.F.Leise, 0)
+		schreiben(m.hdc, wert, rect{l + bw, m.y, r, m.y + h}, m.f.sch.T13, th.F.Tinte, dtWordBreak)
 	}
 	m.y += h + m.s(6)
 }
