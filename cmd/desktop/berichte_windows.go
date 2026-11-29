@@ -75,9 +75,9 @@ func berichtMalen(m *maler, daten any) {
 	m.panel("Verfügbarkeit je Mandant")
 	var tm [][]sZelle
 	for _, t := range b.Mandanten {
-		farbe := th.f.TextKrit
+		farbe := th.F.TextKrit
 		if t.Erfuellt {
-			farbe = th.f.TextOK
+			farbe = th.F.TextOK
 		}
 		tm = append(tm, []sZelle{{text: t.Name}, {text: itoa(t.Geraete)}, {text: desktop.Prozent(t.Verfuegbarkeit), farbe: farbe},
 			{text: desktop.Prozent(t.Ziel) + " " + map[bool]string{true: "erreicht", false: "verfehlt"}[t.Erfuellt]}})
@@ -91,9 +91,9 @@ func berichtMalen(m *maler, daten any) {
 	} else {
 		var tg [][]sZelle
 		for _, g := range b.Geraete {
-			farbe := th.f.TextKrit
+			farbe := th.F.TextKrit
 			if g.Erfuellt {
-				farbe = th.f.TextOK
+				farbe = th.F.TextOK
 			}
 			ausfall := "–"
 			if g.AusfallMinuten > 0 {
@@ -108,7 +108,7 @@ func berichtMalen(m *maler, daten any) {
 
 	m.panel("Alarme")
 	m.text(fmt.Sprintf("%d Alarme begonnen, davon %d kritisch und %d Warnungen; %d bestätigt.", b.Alarme, b.Kritisch, b.Warnungen, b.Bestaetigt),
-		f.sch.t13, th.f.Tinte)
+		f.sch.T13, th.F.Tinte)
 	if len(b.Laengste) > 0 {
 		var ta [][]sZelle
 		for _, x := range b.Laengste {
@@ -132,7 +132,7 @@ func berichtMalen(m *maler, daten any) {
 	} else {
 		for _, p := range b.Prognose {
 			m.text(fmt.Sprintf("• %s · %s: %s %% belegt, voll in %d Tagen", p.Geraet, p.Platte,
-				strings.Replace(fmt.Sprintf("%g", p.Belegt), ".", ",", 1), p.Tage), f.sch.t13, th.f.Tinte)
+				strings.Replace(fmt.Sprintf("%g", p.Belegt), ".", ",", 1), p.Tage), f.sch.T13, th.F.Tinte)
 		}
 	}
 	m.ende()

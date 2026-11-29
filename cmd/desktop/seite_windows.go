@@ -182,14 +182,14 @@ func (m *maler) panel(titel string, knoepfe ...sKnopf) {
 		if m.panelNr < len(m.hoehen) {
 			h = m.hoehen[m.panelNr]
 		}
-		rund(m.hdc, rect{m.x0, m.y, m.x1, m.y + h}, m.s(3), th.f.Flaeche, th.f.Linie, true, true, false)
+		rund(m.hdc, rect{m.x0, m.y, m.x1, m.y + h}, m.s(3), th.F.Flaeche, th.F.Linie, true, true, false)
 		if titel != "" {
 			m.f.panelKopf(m.hdc, rect{m.x0 + 1, m.y + 1, m.x1 - 1, m.y + kh}, titel)
 		}
 		bx := m.x1 - m.s(8)
 		for i := len(knoepfe) - 1; i >= 0; i-- {
 			k := knoepfe[i]
-			bw := breite(m.hdc, k.text, m.f.sch.t13) + 2*m.s(8)
+			bw := breite(m.hdc, k.text, m.f.sch.T13) + 2*m.s(8)
 			bx -= bw
 			m.knopfMalen(k, bx, m.y+(kh-m.s(30))/2)
 			bx -= m.s(8)
@@ -213,7 +213,7 @@ func (m *maler) ende() {
 }
 
 func (m *maler) knopfMalen(k sKnopf, x, y int32) int32 {
-	w := breite(m.hdc, k.text, m.f.sch.t13) + 2*m.s(8)
+	w := breite(m.hdc, k.text, m.f.sch.T13) + 2*m.s(8)
 	if !m.zeichnen {
 		return w
 	}
@@ -222,23 +222,23 @@ func (m *maler) knopfMalen(k sKnopf, x, y int32) int32 {
 	if !k.aus {
 		hover = m.ziel(r, k.art, k.wert)
 	}
-	fg, bg, rand := th.f.Tinte, th.f.Flaeche, th.f.Linie
+	fg, bg, rand := th.F.Tinte, th.F.Flaeche, th.F.Linie
 	switch {
 	case k.aus:
-		fg = th.f.Leise
+		fg = th.F.Leise
 	case k.stil == kHaupt && hover:
-		fg, bg, rand = th.f.AufMarke, th.f.MarkeTief, th.f.MarkeTief
+		fg, bg, rand = th.F.AufMarke, th.F.MarkeTief, th.F.MarkeTief
 	case k.stil == kHaupt:
-		fg, bg, rand = th.f.AufMarke, th.f.Marke, th.f.Marke
+		fg, bg, rand = th.F.AufMarke, th.F.Marke, th.F.Marke
 	case k.stil == kGefahr && hover:
-		fg, bg, rand = th.f.TextKrit, th.f.KritHauch, th.f.Krit
+		fg, bg, rand = th.F.TextKrit, th.F.KritHauch, th.F.Krit
 	case k.stil == kGefahr:
-		fg, rand = th.f.TextKrit, mischen(th.f.Krit, th.f.Linie, 45)
+		fg, rand = th.F.TextKrit, mischen(th.F.Krit, th.F.Linie, 45)
 	case hover:
-		rand, bg = th.f.Leise, th.f.Zart
+		rand, bg = th.F.Leise, th.F.Zart
 	}
 	rund(m.hdc, r, m.s(3), bg, rand, true, true, false)
-	schreiben(m.hdc, k.text, r, m.f.sch.t13, fg, dtCenter)
+	schreiben(m.hdc, k.text, r, m.f.sch.T13, fg, dtCenter)
 	return w
 }
 
@@ -262,23 +262,23 @@ func (m *maler) text(t string, font uintptr, fg desktop.RGB) {
 }
 
 // klein: Hinweis wie .klein (13 px, leise, höchstens 62 Zeichen breit wie im Web nicht nötig).
-func (m *maler) klein(t string) { m.text(t, m.f.sch.t13, th.f.Leise) }
+func (m *maler) klein(t string) { m.text(t, m.f.sch.T13, th.F.Leise) }
 
 // leer: wie .leer.
 func (m *maler) leer(t string) {
 	m.y += m.s(8)
-	m.text(t, m.f.sch.t16, th.f.Leise)
+	m.text(t, m.f.sch.T16, th.F.Leise)
 	m.y += m.s(8)
 }
 
 // fehler: wie .meldung-fehler.
 func (m *maler) fehler(t string) {
 	l, r := m.innen()
-	h := hoeheText(m.hdc, t, m.f.sch.t13, r-l-m.s(24)) + m.s(16)
+	h := hoeheText(m.hdc, t, m.f.sch.T13, r-l-m.s(24)) + m.s(16)
 	if m.zeichnen {
-		fuellen(m.hdc, rect{l, m.y, r, m.y + h}, th.f.KritHauch)
-		fuellen(m.hdc, rect{l, m.y, l + m.s(4), m.y + h}, th.f.Krit)
-		schreiben(m.hdc, t, rect{l + m.s(16), m.y + m.s(8), r - m.s(8), m.y + h}, m.f.sch.t13, th.f.Tinte, dtWordBreak)
+		fuellen(m.hdc, rect{l, m.y, r, m.y + h}, th.F.KritHauch)
+		fuellen(m.hdc, rect{l, m.y, l + m.s(4), m.y + h}, th.F.Krit)
+		schreiben(m.hdc, t, rect{l + m.s(16), m.y + m.s(8), r - m.s(8), m.y + h}, m.f.sch.T13, th.F.Tinte, dtWordBreak)
 	}
 	m.y += h + m.s(8)
 }
@@ -288,7 +288,7 @@ func (m *maler) abschnitt(t string) {
 	l, r := m.innen()
 	m.y += m.s(12)
 	if m.zeichnen {
-		schreiben(m.hdc, t, rect{l, m.y, r, m.y + m.s(26)}, m.f.sch.t20b, th.f.Tinte, 0)
+		schreiben(m.hdc, t, rect{l, m.y, r, m.y + m.s(26)}, m.f.sch.T20b, th.F.Tinte, 0)
 	}
 	m.y += m.s(26) + m.s(4)
 }
@@ -298,7 +298,7 @@ func (m *maler) kleinTitel(t string) {
 	l, r := m.innen()
 	m.y += m.s(4)
 	if m.zeichnen {
-		schreiben(m.hdc, t, rect{l, m.y, r, m.y + m.s(18)}, m.f.sch.t13b, th.f.Leise, 0)
+		schreiben(m.hdc, t, rect{l, m.y, r, m.y + m.s(18)}, m.f.sch.T13b, th.F.Leise, 0)
 	}
 	m.y += m.s(18) + m.s(4)
 }
@@ -307,7 +307,7 @@ func (m *maler) kleinTitel(t string) {
 func (m *maler) titelGross(t string) {
 	l, r := m.innen()
 	if m.zeichnen {
-		schreiben(m.hdc, t, rect{l, m.y, r, m.y + m.s(32)}, m.f.sch.t25b, th.f.Tinte, 0)
+		schreiben(m.hdc, t, rect{l, m.y, r, m.y + m.s(32)}, m.f.sch.T25b, th.F.Tinte, 0)
 	}
 	m.y += m.s(32) + m.s(6)
 }
@@ -317,18 +317,18 @@ func (m *maler) umschalter(texte []string, aktiv int, art string) {
 	x, _ := m.innen()
 	h := m.s(30)
 	for i, t := range texte {
-		w := breite(m.hdc, t, m.f.sch.t13) + 2*m.s(12)
+		w := breite(m.hdc, t, m.f.sch.T13) + 2*m.s(12)
 		if m.zeichnen {
 			r := rect{x, m.y, x + w, m.y + h}
 			hover := m.ziel(r, art, itoa(i))
-			fg, bg, rand := th.f.Tinte, th.f.Flaeche, th.f.Linie
+			fg, bg, rand := th.F.Tinte, th.F.Flaeche, th.F.Linie
 			if i == aktiv {
-				fg, bg = th.f.Flaeche, th.f.Tinte
+				fg, bg = th.F.Flaeche, th.F.Tinte
 			} else if hover {
-				bg = th.f.Zart
+				bg = th.F.Zart
 			}
 			rund(m.hdc, r, 0, bg, rand, true, true, false)
-			schreiben(m.hdc, t, r, m.f.sch.t13, fg, dtCenter)
+			schreiben(m.hdc, t, r, m.f.sch.T13, fg, dtCenter)
 		}
 		x += w - 1
 	}
@@ -340,20 +340,20 @@ func (m *maler) auswahlFeld(beschriftung, wert, art string, breit int32) {
 	l, _ := m.innen()
 	if beschriftung != "" {
 		if m.zeichnen {
-			schreiben(m.hdc, beschriftung, rect{l, m.y, l + breit, m.y + m.s(18)}, m.f.sch.t13, th.f.Leise, 0)
+			schreiben(m.hdc, beschriftung, rect{l, m.y, l + breit, m.y + m.s(18)}, m.f.sch.T13, th.F.Leise, 0)
 		}
 		m.y += m.s(20)
 	}
 	if m.zeichnen {
 		r := rect{l, m.y, l + breit, m.y + m.s(32)}
 		hover := m.ziel(r, art, "")
-		rand := th.f.Linie
+		rand := th.F.Linie
 		if hover {
-			rand = th.f.Leise
+			rand = th.F.Leise
 		}
-		rund(m.hdc, r, m.s(3), th.f.Flaeche, rand, true, true, false)
-		schreiben(m.hdc, wert, rect{r.Left + m.s(10), r.Top, r.Right - m.s(28), r.Bottom}, m.f.sch.t13, th.f.Tinte, 0)
-		chevron(m.hdc, r.Right-m.s(16), (r.Top+r.Bottom)/2, m.s(4), true, th.f.Leise)
+		rund(m.hdc, r, m.s(3), th.F.Flaeche, rand, true, true, false)
+		schreiben(m.hdc, wert, rect{r.Left + m.s(10), r.Top, r.Right - m.s(28), r.Bottom}, m.f.sch.T13, th.F.Tinte, 0)
+		chevron(m.hdc, r.Right-m.s(16), (r.Top+r.Bottom)/2, m.s(4), true, th.F.Leise)
 	}
 	m.y += m.s(32) + m.s(8)
 }
@@ -372,9 +372,9 @@ func (m *maler) kennzahlen(paare ...[2]string) {
 		for i, p := range paare {
 			x := l + int32(i)*(w+gap)
 			kr := rect{x, m.y, x + w, m.y + h}
-			rund(m.hdc, kr, m.s(3), th.f.Flaeche, th.f.Linie, true, true, false)
-			schreiben(m.hdc, p[0], rect{x + m.s(12), m.y + m.s(8), kr.Right, m.y + m.s(26)}, m.f.sch.t13, th.f.Leise, 0)
-			schreiben(m.hdc, p[1], rect{x + m.s(12), m.y + m.s(26), kr.Right, m.y + h - m.s(6)}, m.f.sch.t25b, th.f.Tinte, 0)
+			rund(m.hdc, kr, m.s(3), th.F.Flaeche, th.F.Linie, true, true, false)
+			schreiben(m.hdc, p[0], rect{x + m.s(12), m.y + m.s(8), kr.Right, m.y + m.s(26)}, m.f.sch.T13, th.F.Leise, 0)
+			schreiben(m.hdc, p[1], rect{x + m.s(12), m.y + m.s(26), kr.Right, m.y + h - m.s(6)}, m.f.sch.T25b, th.F.Tinte, 0)
 		}
 	}
 	m.y += h + m.s(12)
@@ -397,15 +397,15 @@ func (m *maler) tabelle(sp []sSpalte, zeilen [][]sZelle) {
 	kh := m.s(34)
 	top := m.y
 	if m.zeichnen {
-		fuellen(m.hdc, rect{l, m.y, r, m.y + kh}, th.f.Zart)
+		fuellen(m.hdc, rect{l, m.y, r, m.y + kh}, th.F.Zart)
 		for i, s := range sp {
 			fl := uintptr(0)
 			if s.rechts {
 				fl = dtRight
 			}
-			schreiben(m.hdc, s.titel, rect{xs[i] + m.s(12), m.y, xs[i+1] - m.s(12), m.y + kh}, m.f.sch.t13b, th.f.Leise, fl)
+			schreiben(m.hdc, s.titel, rect{xs[i] + m.s(12), m.y, xs[i+1] - m.s(12), m.y + kh}, m.f.sch.T13b, th.F.Leise, fl)
 		}
-		waagrecht(m.hdc, l, r, m.y+kh-1, th.f.Linie)
+		waagrecht(m.hdc, l, r, m.y+kh-1, th.F.Linie)
 	}
 	m.y += kh
 	for zi, z := range zeilen {
@@ -424,13 +424,13 @@ func (m *maler) tabelle(sp []sSpalte, zeilen [][]sZelle) {
 				m.zelle(c, rect{xs[i] + m.s(12), m.y, xs[i+1] - m.s(12), m.y + zh}, sp[i].rechts)
 			}
 			if zi < len(zeilen)-1 {
-				waagrecht(m.hdc, l, r, m.y+zh-1, th.f.LinieZart)
+				waagrecht(m.hdc, l, r, m.y+zh-1, th.F.LinieZart)
 			}
 		}
 		m.y += zh
 	}
 	if m.zeichnen {
-		rund(m.hdc, rect{l, top, r, m.y}, 0, th.f.Flaeche, th.f.Linie, false, true, false)
+		rund(m.hdc, rect{l, top, r, m.y}, 0, th.F.Flaeche, th.F.Linie, false, true, false)
 	}
 	m.y += m.s(10)
 }
@@ -442,7 +442,7 @@ func (m *maler) zelle(c sZelle, r rect, rechts bool) {
 		// Knöpfe rechtsbündig
 		bx := r.Right
 		for i := len(c.knoepfe) - 1; i >= 0; i-- {
-			bx -= breite(hdc, c.knoepfe[i].text, m.f.sch.t13) + 2*m.s(8)
+			bx -= breite(hdc, c.knoepfe[i].text, m.f.sch.T13) + 2*m.s(8)
 			m.knopfMalen(c.knoepfe[i], bx, r.Top+(r.Bottom-r.Top-m.s(30))/2)
 			bx -= m.s(8)
 		}
@@ -450,19 +450,19 @@ func (m *maler) zelle(c sZelle, r rect, rechts bool) {
 	}
 	mitte := (r.Top + r.Bottom) / 2
 	if c.form != "" {
-		an := th.f.AnzeigeFuer(c.form)
+		an := th.F.AnzeigeFuer(c.form)
 		form(hdc, an.Form, an.Farbe, x, mitte-m.s(6), m.s(12))
 		x += m.s(12) + m.s(8)
 	}
 	if c.marke != "" {
-		w := breite(hdc, c.marke, m.f.sch.t13b) + 2*m.s(8)
+		w := breite(hdc, c.marke, m.f.sch.T13b) + 2*m.s(8)
 		mr := rect{x, mitte - m.s(11), x + w, mitte + m.s(11)}
 		rand := c.markeRand
 		if rand == 0 {
 			rand = c.markeBg
 		}
 		rund(hdc, mr, m.s(3), c.markeBg, rand, true, true, false)
-		schreiben(hdc, c.marke, mr, m.f.sch.t13b, c.markeFg, dtCenter)
+		schreiben(hdc, c.marke, mr, m.f.sch.T13b, c.markeFg, dtCenter)
 		x += w + m.s(8)
 	}
 	oben, unten := rect{x, r.Top, r.Right, r.Bottom}, rect{}
@@ -479,20 +479,20 @@ func (m *maler) zelle(c sZelle, r rect, rechts bool) {
 		if c.klein != "" {
 			my = unten.Top + (m.s(20)-m.s(22))/2
 		}
-		mw := m.f.marke(hdc, c.mandant, mx, my, th.f.Leise, th.f.Flaeche, th.f.Linie, false)
+		mw := m.f.marke(hdc, c.mandant, mx, my, th.F.Leise, th.F.Flaeche, th.F.Linie, false)
 		if c.klein != "" {
 			unten.Left += mw + m.s(8)
 		} else {
 			oben.Left += mw + m.s(8)
 		}
 	}
-	font := m.f.sch.t13
+	font := m.f.sch.T13
 	if c.fett {
-		font = m.f.sch.t13b
+		font = m.f.sch.T13b
 	}
 	fg := c.farbe
 	if fg == 0 {
-		fg = th.f.Tinte
+		fg = th.F.Tinte
 	}
 	fl := uintptr(0)
 	if rechts {
@@ -502,14 +502,14 @@ func (m *maler) zelle(c sZelle, r rect, rechts bool) {
 		w := min(breite(hdc, c.text, font), oben.Right-oben.Left)
 		lr := rect{oben.Left, oben.Top + m.s(6), oben.Left + w, oben.Bottom - m.s(6)}
 		hover := m.ziel(lr, c.link.art, c.link.wert)
-		fg = th.f.Marke
+		fg = th.F.Marke
 		if hover {
-			waagrecht(hdc, lr.Left, lr.Right, (oben.Top+oben.Bottom)/2+m.s(8), th.f.Marke)
+			waagrecht(hdc, lr.Left, lr.Right, (oben.Top+oben.Bottom)/2+m.s(8), th.F.Marke)
 		}
 	}
 	schreiben(hdc, c.text, oben, font, fg, fl)
 	if c.klein != "" {
-		schreiben(hdc, c.klein, unten, m.f.sch.t13, th.f.Leise, fl)
+		schreiben(hdc, c.klein, unten, m.f.sch.T13, th.F.Leise, fl)
 	}
 }
 
@@ -523,12 +523,12 @@ type sMarke struct {
 func (m *maler) eintrag(name string, leise bool, marken []sMarke, zeilen []string, knoepfe []sKnopf, letzter bool) {
 	l, r := m.innen()
 	if m.zeichnen {
-		fg := th.f.Tinte
+		fg := th.F.Tinte
 		if leise {
-			fg = th.f.Leise
+			fg = th.F.Leise
 		}
-		nw := min(breite(m.hdc, name, m.f.sch.t16b), r-l)
-		schreiben(m.hdc, name, rect{l, m.y, l + nw + 1, m.y + m.s(24)}, m.f.sch.t16b, fg, 0)
+		nw := min(breite(m.hdc, name, m.f.sch.T16b), r-l)
+		schreiben(m.hdc, name, rect{l, m.y, l + nw + 1, m.y + m.s(24)}, m.f.sch.T16b, fg, 0)
 		x := l + nw + m.s(8)
 		for _, mk := range marken {
 			x += m.f.marke(m.hdc, mk.text, x, m.y+m.s(1), mk.fg, mk.bg, mk.rand, mk.fett) + m.s(8)
@@ -537,7 +537,7 @@ func (m *maler) eintrag(name string, leise bool, marken []sMarke, zeilen []strin
 	m.y += m.s(26)
 	for _, z := range zeilen {
 		if z != "" {
-			m.text(z, m.f.sch.t13, th.f.Leise)
+			m.text(z, m.f.sch.T13, th.F.Leise)
 			m.y -= m.s(6)
 		}
 	}
@@ -548,7 +548,7 @@ func (m *maler) eintrag(name string, leise bool, marken []sMarke, zeilen []strin
 	}
 	m.y += m.s(8)
 	if m.zeichnen && !letzter {
-		waagrecht(m.hdc, l, r, m.y, th.f.LinieZart)
+		waagrecht(m.hdc, l, r, m.y, th.F.LinieZart)
 	}
 	m.y += m.s(9)
 }
@@ -569,7 +569,7 @@ func (m *maler) abstand(px int32) { m.y += m.s(px) }
 
 func (a *app) seiteMalen(hdc uintptr, r rect) {
 	f := a.f
-	fuellen(hdc, r, th.f.Grund)
+	fuellen(hdc, r, th.F.Grund)
 	def := seiten[f.seite]
 	if def == nil {
 		return
@@ -667,19 +667,19 @@ func (a *app) hostOeffnen(geraetID string) {
 
 // zustandsMarke: Marke wie .marke-<stand> (Kritisch gefüllt rot, Warnung gelb, OK gerahmt grün …).
 func zustandsZelle(stand, text string) sZelle {
-	c := sZelle{marke: text, markeFg: th.f.Tinte, markeBg: th.f.Flaeche, markeRand: th.f.Leise}
+	c := sZelle{marke: text, markeFg: th.F.Tinte, markeBg: th.F.Flaeche, markeRand: th.F.Leise}
 	switch stand {
 	case "crit":
-		c.markeFg, c.markeBg, c.markeRand = th.f.AufKrit, th.f.Krit, th.f.Krit
+		c.markeFg, c.markeBg, c.markeRand = th.F.AufKrit, th.F.Krit, th.F.Krit
 	case "warn":
-		c.markeFg, c.markeBg, c.markeRand = th.f.AufWarn, th.f.Warn, th.f.Warn
+		c.markeFg, c.markeBg, c.markeRand = th.F.AufWarn, th.F.Warn, th.F.Warn
 	case "ok":
-		c.markeFg, c.markeRand = th.f.TextOK, th.f.OK
+		c.markeFg, c.markeRand = th.F.TextOK, th.F.OK
 	case "wartung":
-		c.markeFg, c.markeBg, c.markeRand = th.f.TextWartung, th.f.WartHauch, th.f.WartHauch
+		c.markeFg, c.markeBg, c.markeRand = th.F.TextWartung, th.F.WartHauch, th.F.WartHauch
 	case "unknown":
 	default:
-		c.markeFg, c.markeRand = th.f.Leise, th.f.Linie
+		c.markeFg, c.markeRand = th.F.Leise, th.F.Linie
 	}
 	return c
 }

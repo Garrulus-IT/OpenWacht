@@ -255,7 +255,7 @@ func (f *fenster) knoepfeOrdnen(w int32) {
 			x += f.s(24) - f.s(8)
 			continue
 		}
-		bw := breite(hdc, k.text, f.sch.t13) + 2*f.s(16)
+		bw := breite(hdc, k.text, f.sch.T13) + 2*f.s(16)
 		k.r = rect{x, y, x + bw, y + f.s(32)}
 		x += bw + f.s(8)
 	}
@@ -274,7 +274,7 @@ func (f *fenster) knoepfeOrdnen(w int32) {
 				}
 			}
 		}(k)
-		bw := breite(hdc, k.text, f.sch.t13) + 2*f.s(16)
+		bw := breite(hdc, k.text, f.sch.T13) + 2*f.s(16)
 		if k.id == cmdMehr {
 			bw += f.s(16)
 		}
@@ -517,32 +517,6 @@ func (a *app) detailsZeigen() {
 
 // --- Zeichnen ---------------------------------------------------------------
 
-// mischen: Farbe a zu p Prozent über b.
-func mischen(a, b desktop.RGB, p int) desktop.RGB {
-	m := func(sh uint) desktop.RGB {
-		x := int(a>>sh&0xff)*p/100 + int(b>>sh&0xff)*(100-p)/100
-		return desktop.RGB(x) << sh
-	}
-	return m(16) | m(8) | m(0)
-}
-
-// chevron: kleiner Winkel nach unten (unten=true) bzw. nach rechts.
-func chevron(hdc uintptr, cx, cy, g int32, unten bool, c desktop.RGB) {
-	stift, _, _ := pCreatePen.Call(psSolid, uintptr(max(g/2, 1)), cref(c))
-	alt, _, _ := pSelectObject.Call(hdc, stift)
-	if unten {
-		pMoveToEx.Call(hdc, uintptr(cx-g), uintptr(cy-g/2), 0)
-		pLineTo.Call(hdc, uintptr(cx), uintptr(cy+g/2))
-		pLineTo.Call(hdc, uintptr(cx+g+1), uintptr(cy-g/2-1))
-	} else {
-		pMoveToEx.Call(hdc, uintptr(cx-g/2), uintptr(cy-g), 0)
-		pLineTo.Call(hdc, uintptr(cx+g/2), uintptr(cy))
-		pLineTo.Call(hdc, uintptr(cx-g/2-1), uintptr(cy+g+1))
-	}
-	pSelectObject.Call(hdc, alt)
-	pDeleteObject.Call(stift)
-}
-
 // chevronOben: Winkel nach oben (Sortierung aufsteigend).
 func chevronOben(hdc uintptr, cx, cy, g int32, c desktop.RGB) {
 	stift, _, _ := pCreatePen.Call(psSolid, uintptr(max(g/2, 1)), cref(c))
@@ -557,11 +531,11 @@ func chevronOben(hdc uintptr, cx, cy, g int32, c desktop.RGB) {
 // zustandsMarke: Marke wie .marke im Web (24 hoch, Radius 3, 13/700,
 // Versalien, Form davor). Liefert die Breite; zeichnen=false misst nur.
 func (f *fenster) zustandsMarke(hdc uintptr, status, text string, x, y int32, zeichnen bool) int32 {
-	an := th.f.AnzeigeFuer(status)
+	an := th.F.AnzeigeFuer(status)
 	t := strings.ToUpper(text)
 	pSetTextCharacterExtra.Call(hdc, 1)
 	defer pSetTextCharacterExtra.Call(hdc, 0)
-	w := breite(hdc, t, f.sch.t13b) + f.s(8)*2 + f.s(12) + f.s(4)
+	w := breite(hdc, t, f.sch.T13b) + f.s(8)*2 + f.s(12) + f.s(4)
 	if !zeichnen {
 		return w
 	}
@@ -574,21 +548,21 @@ func (f *fenster) zustandsMarke(hdc uintptr, status, text string, x, y int32, ze
 	case status == "ok":
 		rund(hdc, r, f.s(3), 0, an.Farbe, false, true, false)
 	case status == "unknown":
-		rund(hdc, r, f.s(3), 0, th.f.Leise, false, true, true)
+		rund(hdc, r, f.s(3), 0, th.F.Leise, false, true, true)
 	case status == "neu" || status == "":
-		rund(hdc, r, f.s(3), 0, th.f.Linie, false, true, false)
+		rund(hdc, r, f.s(3), 0, th.F.Linie, false, true, false)
 	default:
 		rund(hdc, r, f.s(3), an.Hauch, an.Hauch, true, false, false)
 	}
 	form(hdc, an.Form, formFarbe, x+f.s(8), y+(f.s(24)-f.s(12))/2, f.s(12))
-	schreiben(hdc, t, rect{x + f.s(8) + f.s(12) + f.s(4), y, x + w, y + f.s(24)}, f.sch.t13b, fg, 0)
+	schreiben(hdc, t, rect{x + f.s(8) + f.s(12) + f.s(4), y, x + w, y + f.s(24)}, f.sch.T13b, fg, 0)
 	return w
 }
 
 func (a *app) kopfMalen(hdc uintptr, r rect) {
 	f := a.f
-	fuellen(hdc, r, th.f.Flaeche)
-	waagrecht(hdc, 0, r.Right, r.Bottom-1, th.f.Linie)
+	fuellen(hdc, r, th.F.Flaeche)
+	waagrecht(hdc, 0, r.Right, r.Bottom-1, th.F.Linie)
 	k := f.knoten()
 	a.mu.Lock()
 	st := a.stand
@@ -601,10 +575,10 @@ func (a *app) kopfMalen(hdc uintptr, r rect) {
 				t = "Dieses Konto sieht keine Mandanten."
 			}
 		}
-		schreiben(hdc, t, rect{f.s(24), 0, r.Right, r.Bottom}, f.sch.t16, th.f.Leise, 0)
+		schreiben(hdc, t, rect{f.s(24), 0, r.Right, r.Bottom}, f.sch.T16, th.F.Leise, 0)
 		return
 	}
-	an := th.f.AnzeigeFuer(k.Zustand())
+	an := th.F.AnzeigeFuer(k.Zustand())
 	form(hdc, an.Form, an.Farbe, f.s(24), (r.Bottom-f.s(24))/2, f.s(24))
 	x := f.s(24) + f.s(24) + f.s(16)
 
@@ -621,7 +595,7 @@ func (a *app) kopfMalen(hdc uintptr, r rect) {
 	if f.seite == seiteDashboard && f.dashHost != "" {
 		// Schließen (×) rechts: zurück zur Übersicht neben der Sonne
 		cx, cy, g := r.Right-f.s(28), r.Bottom/2, f.s(6)
-		stift, _, _ := pCreatePen.Call(psSolid, uintptr(f.s(2)), cref(th.f.Leise))
+		stift, _, _ := pCreatePen.Call(psSolid, uintptr(f.s(2)), cref(th.F.Leise))
 		alt, _, _ := pSelectObject.Call(hdc, stift)
 		pMoveToEx.Call(hdc, uintptr(cx-g), uintptr(cy-g), 0)
 		pLineTo.Call(hdc, uintptr(cx+g+1), uintptr(cy+g+1))
@@ -632,7 +606,7 @@ func (a *app) kopfMalen(hdc uintptr, r rect) {
 		mx = f.kopfSchliessenX() - f.s(8)
 	}
 	// Platz für den Namen bleibt: Marken nur, solange sie neben ihn passen
-	nameB := min(breite(hdc, k.Name, f.sch.t20b), f.s(200))
+	nameB := min(breite(hdc, k.Name, f.sch.T20b), f.s(200))
 	for i := len(marken) - 1; i >= 0; i-- {
 		m := marken[i]
 		if m.n == 0 {
@@ -684,20 +658,20 @@ func (a *app) kopfMalen(hdc uintptr, r rect) {
 	if f.seite == seiteAlarme {
 		name, unter = "Aktive Alarme", []string{k.Name, "Sensoren mit Warnung, Kritisch oder Unbekannt"}
 	}
-	schreiben(hdc, name, rect{x, f.s(8), mx - f.s(16), f.s(8) + f.s(28)}, f.sch.t20b, th.f.Tinte, 0)
+	schreiben(hdc, name, rect{x, f.s(8), mx - f.s(16), f.s(8) + f.s(28)}, f.sch.T20b, th.F.Tinte, 0)
 	uy := f.s(36)
 	ux := x
 	text := strings.Join(unter, "  ·  ")
 	if k.Art == desktop.KnotenGeraet && k.Geraet.Adresse != nil && *k.Geraet.Adresse != "" {
 		ad := *k.Geraet.Adresse
-		w := breite(hdc, ad, f.sch.m13)
-		schreiben(hdc, ad, rect{ux, uy, ux + w + 1, uy + f.s(20)}, f.sch.m13, th.f.Leise, 0)
+		w := breite(hdc, ad, f.sch.M13)
+		schreiben(hdc, ad, rect{ux, uy, ux + w + 1, uy + f.s(20)}, f.sch.M13, th.F.Leise, 0)
 		ux += w
 		if text != "" {
 			text = "  ·  " + text
 		}
 	}
-	schreiben(hdc, text, rect{ux, uy, mx - f.s(16), uy + f.s(20)}, f.sch.t13, th.f.Leise, 0)
+	schreiben(hdc, text, rect{ux, uy, mx - f.s(16), uy + f.s(20)}, f.sch.T13, th.F.Leise, 0)
 }
 
 func geraeteText(n int) string {
@@ -708,8 +682,8 @@ func geraeteText(n int) string {
 }
 
 func (f *fenster) listKopfMalen(hdc uintptr, r rect) {
-	fuellen(hdc, r, th.f.Zart)
-	waagrecht(hdc, 0, r.Right, r.Bottom-1, th.f.Linie)
+	fuellen(hdc, r, th.F.Zart)
+	waagrecht(hdc, 0, r.Right, r.Bottom-1, th.F.Linie)
 	x := int32(0)
 	for i, sp := range f.spalten {
 		w := f.breiten[i]
@@ -720,8 +694,8 @@ func (f *fenster) listKopfMalen(hdc uintptr, r rect) {
 		}
 		t := strings.ToUpper(sp.titel)
 		pSetTextCharacterExtra.Call(hdc, 1)
-		tw := breite(hdc, t, f.sch.t13b)
-		schreiben(hdc, t, tr, f.sch.t13b, th.f.Leise, fl)
+		tw := breite(hdc, t, f.sch.T13b)
+		schreiben(hdc, t, tr, f.sch.T13b, th.F.Leise, fl)
 		pSetTextCharacterExtra.Call(hdc, 0)
 		if f.sortSp == sp.id {
 			cx := tr.Left + tw + f.s(12)
@@ -729,9 +703,9 @@ func (f *fenster) listKopfMalen(hdc uintptr, r rect) {
 				cx = tr.Right - tw - f.s(12)
 			}
 			if f.sortAb {
-				chevron(hdc, cx, r.Bottom/2, f.s(3), true, th.f.Leise)
+				chevron(hdc, cx, r.Bottom/2, f.s(3), true, th.F.Leise)
 			} else {
-				chevronOben(hdc, cx, r.Bottom/2, f.s(3), th.f.Leise)
+				chevronOben(hdc, cx, r.Bottom/2, f.s(3), th.F.Leise)
 			}
 		}
 		x += w
@@ -747,21 +721,21 @@ func (f *fenster) zeileMalen(hdc uintptr, i int) {
 	var r rect // Left = LVIR_BOUNDS
 	sendP(f.liste, lvmGetItemRect, uintptr(i), unsafe.Pointer(&r))
 	gewaehlt := send(f.liste, lvmGetItemState, uintptr(i), lvisSelected)&lvisSelected != 0
-	bg := th.f.Flaeche
+	bg := th.F.Flaeche
 	if gewaehlt {
-		bg = th.f.MarkeHauch
+		bg = th.F.MarkeHauch
 	}
 	fuellen(hdc, r, bg)
-	waagrecht(hdc, r.Left, r.Right, r.Bottom-1, th.f.LinieZart)
+	waagrecht(hdc, r.Left, r.Right, r.Bottom-1, th.F.LinieZart)
 	if gewaehlt {
-		fuellen(hdc, rect{r.Left, r.Top, r.Left + f.s(3), r.Bottom}, th.f.Marke)
+		fuellen(hdc, rect{r.Left, r.Top, r.Left + f.s(3), r.Bottom}, th.F.Marke)
 	}
-	an := th.f.AnzeigeFuer(z.Anzeige)
+	an := th.F.AnzeigeFuer(z.Anzeige)
 	x := r.Left
 	for j, sp := range f.spalten {
 		w := f.breiten[j]
 		tr := rect{x + f.s(12), r.Top, x + w - f.s(12), r.Bottom - 1}
-		font, farbe := f.sch.t13, th.f.Tinte
+		font, farbe := f.sch.T13, th.F.Tinte
 		fl := uintptr(dtLeft)
 		switch sp.id {
 		case spZustand:
@@ -769,20 +743,20 @@ func (f *fenster) zeileMalen(hdc uintptr, i int) {
 			ff := an.Farbe
 			farbe = an.Text
 			if c, ok := z.Kenn.RGB(); ok && desktop.KennGilt(desktop.SonnenWort(z.Anzeige)) {
-				ff, farbe = c, th.f.Tinte
+				ff, farbe = c, th.F.Tinte
 			}
 			form(hdc, an.Form, ff, tr.Left, r.Top+(r.Bottom-r.Top-f.s(16))/2, f.s(16))
 			tr.Left += f.s(16) + f.s(8)
 		case spSensor:
 			if gewaehlt {
-				font, farbe = f.sch.t13b, th.f.MarkeTief
+				font, farbe = f.sch.T13b, th.F.MarkeTief
 			}
 		case spWert:
-			font, fl = f.sch.m13, dtRight
+			font, fl = f.sch.M13, dtRight
 		case spTyp:
-			farbe = th.f.Leise
+			farbe = th.F.Leise
 		case spSeit:
-			farbe = th.f.Leise
+			farbe = th.F.Leise
 		}
 		schreiben(hdc, z.text(sp.id), tr, font, farbe, fl)
 		x += w
@@ -803,26 +777,26 @@ func (f *fenster) baumZeileMalen(hdc uintptr, cd *nmCustomDrawLV) {
 	r.Left, r.Right = 0, cr.Right
 	gewaehlt := cd.ItemState&cdisSelected != 0
 	ueber := cd.ItemState&cdisHot != 0
-	bg := th.f.Flaeche
+	bg := th.F.Flaeche
 	switch {
 	case gewaehlt:
-		bg = th.f.MarkeHauch
+		bg = th.F.MarkeHauch
 	case ueber:
-		bg = th.f.Zart
+		bg = th.F.Zart
 	}
 	fuellen(hdc, r, bg)
 	if gewaehlt {
-		fuellen(hdc, rect{0, r.Top, f.s(3), r.Bottom}, th.f.Marke)
+		fuellen(hdc, rect{0, r.Top, f.s(3), r.Bottom}, th.F.Marke)
 	}
 	ein := f.s(16)
 	cy := (r.Top + r.Bottom) / 2
 	x := e.tiefe * ein
 	if len(k.Kinder) > 0 {
 		offen := send(f.baum, tvmGetItemState, cd.ItemSpec, tvisExpanded)&tvisExpanded != 0
-		chevron(hdc, x+ein/2, cy, f.s(4), offen, th.f.Leise)
+		chevron(hdc, x+ein/2, cy, f.s(4), offen, th.F.Leise)
 	}
 	x += ein
-	an := th.f.AnzeigeFuer(k.Zustand())
+	an := th.F.AnzeigeFuer(k.Zustand())
 	form(hdc, an.Form, an.Farbe, x, cy-f.s(8), f.s(16))
 	x += f.s(16) + f.s(8)
 
@@ -836,20 +810,20 @@ func (f *fenster) baumZeileMalen(hdc uintptr, cd *nmCustomDrawLV) {
 		if p.n == 0 {
 			continue
 		}
-		pa := th.f.AnzeigeFuer(p.status)
+		pa := th.F.AnzeigeFuer(p.status)
 		t := strconv.Itoa(p.n)
-		w := breite(hdc, t, f.sch.m13)
-		schreiben(hdc, t, rect{rx - w, r.Top, rx, r.Bottom}, f.sch.m13, pa.Text, dtRight)
+		w := breite(hdc, t, f.sch.M13)
+		schreiben(hdc, t, rect{rx - w, r.Top, rx, r.Bottom}, f.sch.M13, pa.Text, dtRight)
 		rx -= w + f.s(4) + f.s(12)
 		form(hdc, pa.Form, pa.Farbe, rx, cy-f.s(6), f.s(12))
 		rx -= f.s(8)
 	}
-	font, farbe := f.sch.t13, th.f.Tinte
+	font, farbe := f.sch.T13, th.F.Tinte
 	if k.Art == desktop.KnotenMandant {
-		font = f.sch.t13b
+		font = f.sch.T13b
 	}
 	if gewaehlt {
-		font, farbe = f.sch.t13b, th.f.MarkeTief
+		font, farbe = f.sch.T13b, th.F.MarkeTief
 	}
 	schreiben(hdc, k.Name, rect{x, r.Top, rx - f.s(4), r.Bottom}, font, farbe, 0)
 }
@@ -861,8 +835,8 @@ type detailZeile struct {
 
 func (a *app) detailsMalen(hdc uintptr, r rect) {
 	f := a.f
-	fuellen(hdc, r, th.f.Flaeche)
-	fuellen(hdc, rect{0, 0, r.Right, f.s(3)}, th.f.Marke) // Panel-Oberkante
+	fuellen(hdc, r, th.F.Flaeche)
+	fuellen(hdc, rect{0, 0, r.Right, f.s(3)}, th.F.Marke) // Panel-Oberkante
 	k := f.knoten()
 	z := f.gewaehlteZeile()
 	p := f.s(16)
@@ -979,25 +953,25 @@ func (a *app) detailsMalen(hdc uintptr, r rect) {
 		return
 	}
 	// Titelzeile: Form, Name, Zustandsmarke
-	an := th.f.AnzeigeFuer(status)
+	an := th.F.AnzeigeFuer(status)
 	form(hdc, an.Form, an.Farbe, p, y+(f.s(24)-f.s(16))/2, f.s(16))
 	tx := p + f.s(16) + f.s(8)
 	mw := int32(0)
 	if an.Wort != "" {
 		mw = f.zustandsMarke(hdc, status, an.Wort, 0, 0, false)
 	}
-	tw := min(breite(hdc, titel, f.sch.t16b), r.Right-tx-mw-2*p)
-	schreiben(hdc, titel, rect{tx, y, tx + tw + 1, y + f.s(24)}, f.sch.t16b, th.f.Tinte, 0)
+	tw := min(breite(hdc, titel, f.sch.T16b), r.Right-tx-mw-2*p)
+	schreiben(hdc, titel, rect{tx, y, tx + tw + 1, y + f.s(24)}, f.sch.T16b, th.F.Tinte, 0)
 	if an.Wort != "" {
 		f.zustandsMarke(hdc, status, an.Wort, tx+tw+f.s(12), y, true)
 	}
 	y += f.s(24) + f.s(12)
 	// Meldung als Streifen: links 4 px in der Zustandsfarbe auf dem Hauch
 	if meldungText != "" {
-		mh := hoehe(hdc, meldungText, f.sch.t13, r.Right-2*p-f.s(4)-2*f.s(12)) + 2*f.s(8)
+		mh := hoehe(hdc, meldungText, f.sch.T13, r.Right-2*p-f.s(4)-2*f.s(12)) + 2*f.s(8)
 		fuellen(hdc, rect{p, y, r.Right - p, y + mh}, an.Hauch)
 		fuellen(hdc, rect{p, y, p + f.s(4), y + mh}, an.Farbe)
-		schreiben(hdc, meldungText, rect{p + f.s(4) + f.s(12), y + f.s(8), r.Right - p - f.s(12), y + mh}, f.sch.t13, th.f.Tinte, dtWordBreak)
+		schreiben(hdc, meldungText, rect{p + f.s(4) + f.s(12), y + f.s(8), r.Right - p - f.s(12), y + mh}, f.sch.T13, th.F.Tinte, dtWordBreak)
 		y += mh + f.s(12)
 	}
 	// Schlüssel-Wert-Raster, bei genug Breite in zwei Spalten, Zeilen 24
@@ -1017,12 +991,12 @@ func (a *app) detailsMalen(hdc uintptr, r rect) {
 		if zy+f.s(24) > r.Bottom {
 			continue
 		}
-		schreiben(hdc, zl.k, rect{sx, zy, sx + kw - f.s(8), zy + f.s(24)}, f.sch.t13, th.f.Leise, 0)
-		font := f.sch.t13
+		schreiben(hdc, zl.k, rect{sx, zy, sx + kw - f.s(8), zy + f.s(24)}, f.sch.T13, th.F.Leise, 0)
+		font := f.sch.T13
 		if zl.mono {
-			font = f.sch.m13
+			font = f.sch.M13
 		}
-		schreiben(hdc, zl.v, rect{sx + kw, zy, sx + spalteB - f.s(16), zy + f.s(24)}, font, th.f.Tinte, 0)
+		schreiben(hdc, zl.v, rect{sx + kw, zy, sx + spalteB - f.s(16), zy + f.s(24)}, font, th.F.Tinte, 0)
 	}
 }
 
@@ -1206,8 +1180,8 @@ func fehlerKurz(f string) string {
 }
 
 func (f *fenster) befehleMalen(hdc uintptr, r rect) {
-	fuellen(hdc, r, th.f.Flaeche)
-	waagrecht(hdc, f.s(16), r.Right-f.s(16), r.Bottom-1, th.f.LinieZart)
+	fuellen(hdc, r, th.F.Flaeche)
+	waagrecht(hdc, f.s(16), r.Right-f.s(16), r.Bottom-1, th.F.LinieZart)
 	for i, k := range f.knoepfe {
 		if k.id == 0 || k.r.Right == 0 {
 			continue

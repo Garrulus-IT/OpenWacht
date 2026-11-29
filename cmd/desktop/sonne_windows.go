@@ -66,32 +66,32 @@ func (f *fenster) sonnenLage(r rect) (cx, cy int32, n int32) {
 
 func (a *app) sonneMalen(hdc uintptr, r rect) {
 	f := a.f
-	fuellen(hdc, r, th.f.Flaeche)
+	fuellen(hdc, r, th.F.Flaeche)
 	// Titelzeile wie ein Widget im Dashboard
 	kopf := rect{0, 0, r.Right, f.s(sonneKopfH)}
-	fuellen(hdc, kopf, th.f.Zart)
-	waagrecht(hdc, 0, r.Right, kopf.Bottom-1, th.f.LinieZart)
-	schreiben(hdc, "Sonnendiagramm", kopf, f.sch.t13b, th.f.Tinte, dtCenter)
+	fuellen(hdc, kopf, th.F.Zart)
+	waagrecht(hdc, 0, r.Right, kopf.Bottom-1, th.F.LinieZart)
+	schreiben(hdc, "Sonnendiagramm", kopf, f.sch.T13b, th.F.Tinte, dtCenter)
 	w := f.sonnenWurzel()
 	if w == nil {
-		schreiben(hdc, "Lädt …", rect{f.s(16), kopf.Bottom, r.Right, kopf.Bottom + f.s(40)}, f.sch.t13, th.f.Leise, 0)
+		schreiben(hdc, "Lädt …", rect{f.s(16), kopf.Bottom, r.Right, kopf.Bottom + f.s(40)}, f.sch.T13, th.F.Leise, 0)
 		return
 	}
 	cx, cy, n := f.sonnenLage(r)
 	a.mu.Lock()
 	zeit := a.stand.Zeit
 	a.mu.Unlock()
-	sig := knotenKey(w) + "|" + zeit.String() + "|" + strconv.Itoa(int(n)) + "|" + map[bool]string{true: "d", false: "h"}[th.dunkel]
-	if sig != f.sonnenSig || f.sonnenWurz != w || f.sonnenBild.h == 0 {
+	sig := knotenKey(w) + "|" + zeit.String() + "|" + strconv.Itoa(int(n)) + "|" + map[bool]string{true: "d", false: "h"}[th.Dunkel]
+	if sig != f.sonnenSig || f.sonnenWurz != w || f.sonnenBild.H == 0 {
 		f.sonnenSeg, f.sonnenRing = desktop.Sonne(w)
-		if f.sonnenBild.h != 0 {
-			pDeleteObject.Call(f.sonnenBild.h)
+		if f.sonnenBild.H != 0 {
+			pDeleteObject.Call(f.sonnenBild.H)
 		}
 		f.sonnenBild = f.sonneRendern(hdc, w, f.sonnenSeg, f.sonnenRing, n)
 		f.sonnenSig, f.sonnenWurz = sig, w
 	}
 	mem, _, _ := pCreateCompatibleDC.Call(hdc)
-	alt, _, _ := pSelectObject.Call(mem, f.sonnenBild.h)
+	alt, _, _ := pSelectObject.Call(mem, f.sonnenBild.H)
 	pBitBlt.Call(hdc, uintptr(cx-n/2), uintptr(cy-n/2), uintptr(n), uintptr(n), mem, 0, 0, srcCopy)
 	pSelectObject.Call(mem, alt)
 	pDeleteDC.Call(mem)
@@ -104,7 +104,7 @@ func (a *app) sonneMalen(hdc uintptr, r rect) {
 			t = "Klick auf ein Gerät zeigt seine Sensoren, auf eine Gruppe ihre Sonne."
 		}
 	}
-	schreiben(hdc, t, rect{f.s(16), r.Bottom - f.s(32), r.Right - f.s(16), r.Bottom - f.s(8)}, f.sch.t13, th.f.Leise, dtCenter)
+	schreiben(hdc, t, rect{f.s(16), r.Bottom - f.s(32), r.Right - f.s(16), r.Bottom - f.s(8)}, f.sch.T13, th.F.Leise, dtCenter)
 }
 
 // sonneRendern: Flächen, Namen und Mitte einmal in ein Bild (n×n) zeichnen.
@@ -112,10 +112,10 @@ func (f *fenster) sonneRendern(hdc uintptr, w *desktop.Knoten, seg []desktop.Seg
 	mem, _, _ := pCreateCompatibleDC.Call(hdc)
 	bm, _, _ := pCreateCompatibleBmp.Call(hdc, uintptr(n), uintptr(n))
 	alt, _, _ := pSelectObject.Call(mem, bm)
-	fuellen(mem, rect{0, 0, n, n}, th.f.Flaeche)
-	flaechen := bitmapAus(desktop.SonnenBild(seg, ring, desktop.SonnenStatus(w), w.Kenn, int(n), th.f.Flaeche))
+	fuellen(mem, rect{0, 0, n, n}, th.F.Flaeche)
+	flaechen := bitmapAus(desktop.SonnenBild(seg, ring, desktop.SonnenStatus(w), w.Kenn, int(n), th.F.Flaeche))
 	alpha(mem, flaechen, 0, 0)
-	pDeleteObject.Call(flaechen.h)
+	pDeleteObject.Call(flaechen.H)
 	k := float64(n) / 1000
 	c := float64(n) / 2
 	pSetBkMode.Call(mem, transparent)
@@ -143,14 +143,14 @@ func (f *fenster) sonneRendern(hdc uintptr, w *desktop.Knoten, seg []desktop.Seg
 		r := []rune(strings.TrimSuffix(name, "…"))
 		name = strings.TrimSpace(string(r[:len(r)-1])) + "…"
 	}
-	pSetTextColor.Call(mem, cref(th.f.Tinte))
+	pSetTextColor.Call(mem, cref(th.F.Tinte))
 	pSetTextAlign.Call(mem, taCenter|taBaseline)
 	textAus(mem, int32(c), int32(c+0.35*float64(px)), name)
 	pSetTextAlign.Call(mem, taLeft|taTop)
 	pSelectObject.Call(mem, alt)
 	pDeleteObject.Call(font)
 	pDeleteDC.Call(mem)
-	return bmp{bm, n, n}
+	return bmp{H: bm, W: n, Y: n}
 }
 
 // drehSchrift: D-DIN fett, um rot Grad im Uhrzeigersinn gedreht.

@@ -40,8 +40,6 @@ var (
 	pIsDialogMessageW      = user32.NewProc("IsDialogMessageW")
 	pLoadCursorW           = user32.NewProc("LoadCursorW")
 	pSetCursor             = user32.NewProc("SetCursor")
-	pGetDpiForWindow       = user32.NewProc("GetDpiForWindow")
-	pGetDpiForSystem       = user32.NewProc("GetDpiForSystem")
 	pSystemParametersInfoW = user32.NewProc("SystemParametersInfoW")
 	pSetFocus              = user32.NewProc("SetFocus")
 	pGetFocus              = user32.NewProc("GetFocus")
@@ -53,10 +51,6 @@ var (
 	pReleaseCapture        = user32.NewProc("ReleaseCapture")
 	pScreenToClient        = user32.NewProc("ScreenToClient")
 	pInvalidateRect        = user32.NewProc("InvalidateRect")
-	pBeginPaint            = user32.NewProc("BeginPaint")
-	pEndPaint              = user32.NewProc("EndPaint")
-	pFillRect              = user32.NewProc("FillRect")
-	pDrawTextW             = user32.NewProc("DrawTextW")
 	pDrawIconEx            = user32.NewProc("DrawIconEx")
 	pGetForegroundWindow   = user32.NewProc("GetForegroundWindow")
 	pGetKeyState           = user32.NewProc("GetKeyState")
@@ -68,12 +62,9 @@ var (
 	pSetBkColor            = gdi32.NewProc("SetBkColor")
 	pCreateFontW           = gdi32.NewProc("CreateFontW")
 	pDeleteObject          = gdi32.NewProc("DeleteObject")
-	pCreateSolidBrush      = gdi32.NewProc("CreateSolidBrush")
 	pSelectObject          = gdi32.NewProc("SelectObject")
 	pSetTextColor          = gdi32.NewProc("SetTextColor")
 	pSetBkMode             = gdi32.NewProc("SetBkMode")
-	pRoundRect             = gdi32.NewProc("RoundRect")
-	pGetStockObject        = gdi32.NewProc("GetStockObject")
 	pCreateCompatibleDC    = gdi32.NewProc("CreateCompatibleDC")
 	pCreateCompatibleBmp   = gdi32.NewProc("CreateCompatibleBitmap")
 	pBitBlt                = gdi32.NewProc("BitBlt")
@@ -171,16 +162,11 @@ const (
 	colorWindowText = 8
 	colorBtnFace    = 15
 	colorGrayText   = 17
-	fwNormal        = 400
 	fwSemiBold      = 600
-	nullPen         = 8
 	transparent     = 1
 	srcCopy         = 0x00CC0020
 	diNormal        = 0x0003
 	dtLeft          = 0x0000
-	dtVCenter       = 0x0004
-	dtSingleLine    = 0x0020
-	dtNoPrefix      = 0x0800
 	dtEndEllipsis   = 0x8000
 	gaRoot          = 2
 	mbYesNo         = 0x4
@@ -215,7 +201,6 @@ const (
 	cdisFocus           = 0x0010
 	cdisHot             = 0x0040
 	cdrfSkipDefault     = 0x04
-	nullBrush           = 5
 	fwBold              = 700
 	lvmSetBkColor       = 0x1001
 	lvmGetItemCount     = 0x1004
@@ -331,8 +316,6 @@ const (
 	sbSetTextW    = 0x040B
 	sbSetParts    = 0x0404
 )
-
-type rect struct{ Left, Top, Right, Bottom int32 }
 
 type initCommonControlsEx struct {
 	Size uint32
@@ -485,20 +468,9 @@ type tbButton struct {
 	String   uintptr
 }
 
-type paintStruct struct {
-	Hdc      uintptr
-	Erase    int32
-	Rc       rect
-	Restore  int32
-	IncUpd   int32
-	Reserved [32]byte
-}
-
 type minMaxInfo struct {
 	Reserved, MaxSize, MaxPosition, MinTrackSize, MaxTrackSize point
 }
-
-type size struct{ Cx, Cy int32 }
 
 func send(h syscall.Handle, m uint32, wp, lp uintptr) uintptr {
 	r, _, _ := pSendMessageW.Call(uintptr(h), uintptr(m), wp, lp)
@@ -558,20 +530,6 @@ func schrift(dpi, pt, gewicht int32) uintptr {
 	h, _, _ := pCreateFontW.Call(uintptr(-pt*dpi/72), 0, 0, 0, uintptr(gewicht), 0, 0, 0, 1, 0, 0, 5, 0,
 		uintptr(unsafe.Pointer(utf16("Segoe UI"))))
 	return h
-}
-
-func dpiVon(h syscall.Handle) int32 {
-	if h == 0 && pGetDpiForSystem.Find() == nil {
-		if d, _, _ := pGetDpiForSystem.Call(); d != 0 {
-			return int32(d)
-		}
-	}
-	if pGetDpiForWindow.Find() == nil {
-		if d, _, _ := pGetDpiForWindow.Call(uintptr(h)); d != 0 {
-			return int32(d)
-		}
-	}
-	return 96
 }
 
 func commonControls() {

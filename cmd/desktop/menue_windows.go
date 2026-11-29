@@ -75,8 +75,8 @@ func schwebend(owner syscall.Handle, e []listenEintrag, p point, minB int32, rec
 		listKlasse = true
 	}
 	l := &schwebeListe{e: e, ueber: -1, ergebnis: -1, dpi: dpiVon(owner)}
-	l.sch.setzen(l.dpi)
-	defer l.sch.frei()
+	l.sch.Setzen(l.dpi)
+	defer l.sch.Frei()
 	for i, x := range e {
 		if x.an && x.gewaehlt {
 			l.ueber = i
@@ -92,9 +92,9 @@ func schwebend(owner syscall.Handle, e []listenEintrag, p point, minB int32, rec
 			y += l.s(9)
 			continue
 		}
-		w := breite(hdc, x.text, l.sch.t13) + 2*l.s(16) + l.s(16)
+		w := breite(hdc, x.text, l.sch.T13) + 2*l.s(16) + l.s(16)
 		if x.kurz != "" {
-			w += breite(hdc, x.kurz, l.sch.t13) + l.s(24)
+			w += breite(hdc, x.kurz, l.sch.T13) + l.s(24)
 		}
 		b = max(b, w)
 		l.zeilen = append(l.zeilen, rect{0, y, 0, y + l.s(32)})
@@ -201,30 +201,30 @@ func listeProc(hwnd, m, wp, lp uintptr) uintptr {
 		return maNoActivate // der erste Klick wählt schon aus
 	case wmPaint:
 		malen(hwnd, func(hdc uintptr, r rect) {
-			fuellen(hdc, r, th.f.Linie)
-			fuellen(hdc, rect{1, 1, r.Right - 1, r.Bottom - 1}, th.f.Flaeche)
+			fuellen(hdc, r, th.F.Linie)
+			fuellen(hdc, rect{1, 1, r.Right - 1, r.Bottom - 1}, th.F.Flaeche)
 			for i, e := range l.e {
 				z := l.zeilen[i]
 				if e.text == "" {
-					waagrecht(hdc, z.Left+l.s(8), z.Right-l.s(8), (z.Top+z.Bottom)/2, th.f.LinieZart)
+					waagrecht(hdc, z.Left+l.s(8), z.Right-l.s(8), (z.Top+z.Bottom)/2, th.F.LinieZart)
 					continue
 				}
-				fg := th.f.Tinte
+				fg := th.F.Tinte
 				if i == l.ueber && e.an {
-					rund(hdc, z, l.s(3), th.f.MarkeHauch, th.f.MarkeHauch, true, false, false)
-					fg = th.f.MarkeTief
+					rund(hdc, z, l.s(3), th.F.MarkeHauch, th.F.MarkeHauch, true, false, false)
+					fg = th.F.MarkeTief
 				}
 				if !e.an {
-					fg = mischen(th.f.Tinte, th.f.Flaeche, 45)
+					fg = mischen(th.F.Tinte, th.F.Flaeche, 45)
 				}
 				if e.gewaehlt {
 					k := rect{z.Left + l.s(8), (z.Top + z.Bottom - l.s(12)) / 2, z.Left + l.s(20), (z.Top+z.Bottom-l.s(12))/2 + l.s(12)}
-					haken(hdc, k, th.f.Marke, l.s(2))
+					haken(hdc, k, th.F.Marke, l.s(2))
 				}
 				tr := rect{z.Left + l.s(24), z.Top, z.Right - l.s(12), z.Bottom}
-				schreiben(hdc, e.text, tr, l.sch.t13, fg, 0)
+				schreiben(hdc, e.text, tr, l.sch.T13, fg, 0)
 				if e.kurz != "" {
-					schreiben(hdc, e.kurz, tr, l.sch.t13, th.f.Leise, dtRight)
+					schreiben(hdc, e.kurz, tr, l.sch.T13, th.F.Leise, dtRight)
 				}
 			}
 		})
