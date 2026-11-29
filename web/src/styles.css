@@ -2812,6 +2812,14 @@ a.nav-punkt:hover {
   display: none;
 }
 
+/* Am Handy rollt das Dashboard ohnehin; „An Fenster anpassen“ drückte dort
+   den Kopf über 390 px hinaus (bis 1.0.14). */
+@media (max-width: 600px) {
+  .knopf-fenster {
+    display: none;
+  }
+}
+
 @media (max-width: 820px) {
   .leiste {
     position: fixed;
@@ -4993,21 +5001,113 @@ td > .kenn-marke:first-child {
   margin: 0 0 var(--a1, 0.5rem);
 }
 
-.downloads td.zahl {
+.downloads .zahl {
   text-align: right;
   white-space: nowrap;
 }
 
-.downloads .pruefsumme {
+/* Gleiche Spalten in allen Tabellen (Windows, Linux …), damit sie untereinander fluchten. */
+.downloads-tabelle {
+  table-layout: fixed;
+}
+
+.downloads-tabelle .sp-arch {
+  width: 15%;
+}
+
+.downloads-tabelle .sp-groesse {
+  width: 9%;
+}
+
+.downloads-tabelle .sp-summe {
+  width: 17%;
+}
+
+.downloads-tabelle .sp-aktion {
+  width: 9rem;
+}
+
+.downloads-tabelle td {
+  overflow-wrap: anywhere;
+}
+
+.downloads .pruefsumme summary {
+  cursor: pointer;
+  white-space: nowrap;
+  list-style: none;
+  text-decoration: underline dotted var(--leise);
+  text-underline-offset: 0.2em;
+}
+
+.downloads .pruefsumme summary::-webkit-details-marker {
+  display: none;
+}
+
+.downloads .pruefsumme code {
   font-family: var(--mono, "JetBrains Mono", monospace);
   font-size: var(--s-1);
 }
 
+.downloads .pruefsumme-ganz {
+  display: block;
+  margin-top: var(--a1);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+/* Kein display:flex am td selbst: sonst verrutschen die Linien der Zeile. */
 .downloads-aktion {
   display: flex;
   gap: 0.75rem;
   align-items: center;
   white-space: nowrap;
+}
+
+/* Unter 1100 px (Leiste noch sichtbar) reicht der Platz nicht für fünf Spalten:
+   dann wie am Handy je Datei ein Block. */
+@media (max-width: 1100px) {
+  .downloads-tabelle,
+  .downloads-tabelle tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .downloads-tabelle thead {
+    display: none;
+  }
+
+  .downloads-tabelle tr {
+    display: block;
+    border-bottom: 1px solid var(--linie);
+  }
+
+  .downloads-tabelle tr:last-child {
+    border-bottom: 0;
+  }
+
+  .downloads-tabelle td {
+    display: block;
+    border: 0;
+    padding: var(--a2) var(--a3);
+  }
+
+  /* Architektur und Größe in einer Zeile */
+  .downloads-tabelle td.arch,
+  .downloads-tabelle td.zahl {
+    display: inline-block;
+    text-align: left;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .downloads-tabelle td.zahl {
+    padding-left: 0;
+  }
+
+  .downloads-tabelle td.zahl::before {
+    content: "· ";
+    color: var(--leise);
+  }
 }
 
 /* Sensor-Vorlagen (1.0.6): Suche, Abschnitte zum Zuklappen, Gruppen in Tabellen */

@@ -152,8 +152,9 @@ Start-Service openwacht-agent
 
 **Seite „Downloads“ (ab 1.0.14):** Alle Agents (Windows, Linux, macOS, FreeBSD), die MSI, die Desktop-App und die
 Agent-Pakete liegen auf der Zentrale selbst und kommen mit jedem Update der Zentrale neu mit; herunterladen geht ohne
-Internet. Angeboten wird nur, was zur mitgelieferten `SHA256SUMS` passt; die Seite zeigt die Prüfsumme. Die Seite sehen
-alle angemeldeten Benutzer.
+Internet. Angeboten wird nur, was zur mitgelieferten `SHA256SUMS` passt; die Seite zeigt den Anfang der Prüfsumme, ein
+Klick darauf die ganze. Die Windows-Dateien eines Releases sind mit Authenticode signiert (Kapitel 15). Die Seite sehen
+alle angemeldeten Benutzer und lässt sich direkt als `https://<zentrale>/downloads` aufrufen.
 
 Für einzelne Rechner ohne Browser gibt es dazu den Befehl mit Token:
 

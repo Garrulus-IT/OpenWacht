@@ -10,6 +10,12 @@ Stand 22.11.2026, Status **verbindlich** für Name und Bildzeichen (Vorab-Marken
 | [`marke/`](marke/) | Bildzeichen in allen Fassungen und die zwei Siegel als SVG |
 | [`muster.html`](muster.html) | Musterseite: Marke, Farben mit gemessenem Kontrast, Zustände, Bausteine |
 
+**Woher die Dateien kommen:** Zeichen, Wortmarken, Favicons, App-Symbole, Vorschaubilder und Siegel unter `marke/`
+(und `favicon.svg`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` in `web/public/`) entstehen nur aus dem
+gemeinsamen Generator der Produktfamilie, `werkzeuge/logos/bauen.py` im Repository `Garrulus-IT/website`; nicht von
+Hand zeichnen oder ändern. Neu erzeugen: `python3 werkzeuge/logos/bauen.py --website --repo openwacht=<pfad>`. Das
+Favicon ist immer eine abgerundete nachtblaue Kachel, unter 32 px mit dem kleinen Zeichen ohne Europakarte.
+
 ## 1. Grundsätze
 
 1. **Zustand vor Dekoration.** Farbe und Form gehören zuerst dem Zustand. Die Marke tritt dahinter zurück.

@@ -123,6 +123,13 @@ export const alarmListe: { id: AlarmReiter; text: string }[] = [
   { id: "kanaele", text: "Kanäle" },
 ];
 
+// Jede Seite aus seitenPfad ist auch direkt aufrufbar (Link, Neuladen,
+// Zurück). Bis 1.0.14 stand jede Seite hier noch einmal von Hand; „Downloads“
+// fehlte und landete auf dem Dashboard.
+const reiterZuPfad = new Map(
+  (Object.entries(seitenPfad) as [Reiter, string][]).filter(([, p]) => p !== "/").map(([r, p]) => [p.slice(1), r] as const),
+);
+
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export function lesen(loc: { pathname: string; search: string }): Ort {
@@ -133,8 +140,6 @@ export function lesen(loc: { pathname: string; search: string }): Ort {
   let alarm: AlarmReiter = "aktiv";
   // Den Reiter Checks gibt es seit Etappe 8 nicht mehr; Checks stehen bei ihrem Gerät.
   if (erstes === "hosts" || erstes === "checks") reiter = "hosts";
-  else if (erstes === "topologie") reiter = "topologie";
-  else if (erstes === "zertifikate") reiter = "zertifikate";
   else if (erstes === "alarme") {
     reiter = "alarme";
     alarm = alarmListe.find((x) => x.id === teile[1])?.id ?? "aktiv";
@@ -142,20 +147,14 @@ export function lesen(loc: { pathname: string; search: string }): Ort {
     // bis Etappe 16: Reiter „Alarmierung“ mit den Alarmkanälen
     reiter = "alarme";
     alarm = "kanaele";
-  } else if (erstes === "sensor-vorlagen") reiter = "vorlagen";
-  else if (erstes === "snmp-profile") reiter = "snmpprofile";
-  else if (erstes === "wandanzeigen") reiter = "anzeigen";
-  else if (erstes === "wartung") reiter = "wartung";
-  else if (erstes === "berichte") reiter = "berichte";
-  else if (erstes === "einstellungen") reiter = "einstellungen";
-  else if (erstes === "verwaltung") {
+  } else if (erstes === "verwaltung") {
     // bis Etappe 16: Wandanzeigen unter Verwaltung
     if (teile[1] === "anzeigen") reiter = "anzeigen";
     else {
       reiter = "verwaltung";
       unter = verwaltungsListe.find((x) => x.id === teile[1])?.id ?? "mandanten";
     }
-  }
+  } else reiter = reiterZuPfad.get(erstes) ?? "dashboard";
   const q = new URLSearchParams(loc.search);
   const m = (q.get("mandant") ?? "").toLowerCase();
   const g = (q.get("geraet") ?? "").toLowerCase();

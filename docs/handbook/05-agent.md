@@ -154,8 +154,9 @@ Start-Service openwacht-agent
 
 **Page “Downloads” (from 1.0.14):** all agents (Windows, Linux, macOS, FreeBSD), the MSI, the desktop app and the agent
 packages are on the central server itself and come with every update of the central server; downloading works without
-internet. Only what matches the included `SHA256SUMS` is offered; the page shows the checksum. All signed-in users see
-the page.
+internet. Only what matches the included `SHA256SUMS` is offered; the page shows the start of the checksum, a click on
+it the full one. The Windows files of a release are signed with Authenticode (chapter 15). All signed-in users see the
+page, and it can be opened directly as `https://<central-server>/downloads`.
 
 For single computers without a browser there is also the command with a token:
 

@@ -27,6 +27,9 @@ const archName: Record<string, string> = { amd64: "x64 (Intel, AMD)", arm64: "AR
 
 // Reihenfolge und Beschreibung je Art
 const artRang: Record<Datei["art"], number> = { msi: 0, desktop: 1, deb: 2, rpm: 3, agent: 4 };
+const archRang: Record<string, number> = { amd64: 0, arm64: 1, armv7: 2 };
+const reihenfolge = (a: Datei, b: Datei) =>
+  artRang[a.art] - artRang[b.art] || (archRang[a.arch ?? ""] ?? 9) - (archRang[b.arch ?? ""] ?? 9) || a.name.localeCompare(b.name);
 function beschreibung(os: string, d: Datei): string {
   switch (d.art) {
     case "msi":
@@ -67,8 +70,8 @@ export function Downloads() {
       <p className="klein">
         Agents und Programme zu dieser Zentrale (Version {version}). Die Dateien liegen auf der Zentrale selbst und kommen mit jedem
         Update der Zentrale neu mit; der Download braucht kein Internet. Angeboten wird nur, was zur mitgelieferten Prüfsumme passt.
-        Windows-Dateien sind mit dem Code-Signing-Zertifikat von Garrulus IT signiert. Zum Anmelden eines Agents braucht es ein Token
-        (Verwaltung → Benutzer und Mandanten → Agent-Tokens).
+        In einem Release sind die Windows-Dateien mit dem Code-Signing-Zertifikat von Garrulus IT signiert (in Windows: Eigenschaften →
+        Digitale Signaturen). Zum Anmelden eines Agents braucht es ein Token (Verwaltung → Benutzer und Mandanten → Agent-Tokens).
       </p>
       {systeme.length === 0 ? (
         <p className="leer">
@@ -81,12 +84,21 @@ export function Downloads() {
           <div key={s.os} className="downloads-system">
             <h2>{systemName[s.os] ?? s.os}</h2>
             <div className="tabelle-rahmen">
-              <table className="tabelle tabelle-kompakt">
+              <table className="tabelle tabelle-kompakt downloads-tabelle">
+                <colgroup>
+                  <col className="sp-datei" />
+                  <col className="sp-arch" />
+                  <col className="sp-groesse" />
+                  <col className="sp-summe" />
+                  <col className="sp-aktion" />
+                </colgroup>
                 <thead>
                   <tr>
                     <th scope="col">Datei</th>
                     <th scope="col">Architektur</th>
-                    <th scope="col">Größe</th>
+                    <th scope="col" className="zahl">
+                      Größe
+                    </th>
                     <th scope="col">Prüfsumme (SHA-256)</th>
                     <th scope="col">
                       <span className="sr-only">Herunterladen</span>
@@ -95,29 +107,35 @@ export function Downloads() {
                 </thead>
                 <tbody>
                   {[...s.dateien]
-                    .sort((a, b) => artRang[a.art] - artRang[b.art] || a.name.localeCompare(b.name))
+                    .sort(reihenfolge)
                     .map((d) => (
                       <tr key={d.name}>
                         <td>
                           <div className="name">{beschreibung(s.os, d)}</div>
                           <div className="klein mono">{d.name}</div>
                         </td>
-                        <td>{d.arch ? (archName[d.arch] ?? d.arch) : "–"}</td>
+                        <td className="arch">{d.arch ? (archName[d.arch] ?? d.arch) : "–"}</td>
                         <td className="zahl">{mb(d.groesse)}</td>
                         <td>
-                          <code className="pruefsumme" title={d.sha256}>
-                            {d.sha256.slice(0, 16)}…
-                          </code>
+                          <details className="pruefsumme">
+                            <summary title="Ganze Prüfsumme zeigen">
+                              <code>{d.sha256.slice(0, 16)}…</code>
+                              <span className="sr-only"> ganze Prüfsumme zeigen</span>
+                            </summary>
+                            <code className="pruefsumme-ganz">{d.sha256}</code>
+                          </details>
                         </td>
-                        <td className="downloads-aktion">
-                          <a className="knopf knopf-klein" href={link(s.os, d.name)} download={d.name}>
-                            Herunterladen
-                          </a>
-                          {d.signatur && (
-                            <a className="klein" href={link(s.os, d.signatur)} download={d.signatur} title="Signatur für das Agent-Update">
-                              .sig
+                        <td>
+                          <div className="downloads-aktion">
+                            <a className="knopf knopf-klein" href={link(s.os, d.name)} download={d.name}>
+                              Herunterladen
                             </a>
-                          )}
+                            {d.signatur && (
+                              <a className="klein" href={link(s.os, d.signatur)} download={d.signatur} title="Signatur für das Agent-Update">
+                                .sig
+                              </a>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     ))}
