@@ -99,6 +99,7 @@ func run(args []string) error {
 	docker := fs.Bool("docker", false, "zusätzlich dist/docker anlegen: Kontext für das Image der Zentrale (deploy/docker)")
 	pkgNew := fs.Bool("pakete-neu", false, "nach dem Signieren (MSI, .sig der Agents): Paket der Zentrale mit den Downloads neu bauen, dann SHA256SUMS neu")
 	sumsNew := fs.Bool("summen-neu", false, "nur SHA256SUMS für die dort genannten Dateien neu berechnen (nach dem Signieren der MSI)")
+	setupNew := fs.Bool("setup-neu", false, "nach dem Signieren der MSI: Setup-Programme aus den signierten Programmen und dem signierten MSI neu bauen, dann SHA256SUMS neu")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -112,8 +113,8 @@ func run(args []string) error {
 	if !safeValue.MatchString(*ver) {
 		return fmt.Errorf("ungültige Version %q", *ver)
 	}
-	if *msiNew || *sumsNew || *pkgNew {
-		return afterSigning(*out, *ver, *msiNew, *pkgNew)
+	if *msiNew || *sumsNew || *pkgNew || *setupNew {
+		return afterSigning(*out, *ver, *msiNew, *pkgNew, *setupNew)
 	}
 	targets, err := parseTargets(*ziele)
 	if err != nil {
@@ -473,7 +474,7 @@ func isPackage(name string) bool {
 //     Pakete und Signaturdateien .sig).
 //
 // Die Signatur von SHA256SUMS (tools/signieren) kommt erst danach.
-func afterSigning(out, ver string, msi, pkg bool) error {
+func afterSigning(out, ver string, msi, pkg, setupNeu bool) error {
 	root := out
 	if slices.Contains(systemOrdner, filepath.Base(filepath.Clean(out))) {
 		if _, err := os.Stat(filepath.Join(out, "SHA256SUMS")); err == nil {
@@ -522,6 +523,34 @@ func afterSigning(out, ver string, msi, pkg bool) error {
 				return err
 			}
 			add("windows", name)
+		}
+	}
+	if setupNeu {
+		// Reihenfolge beim Signieren: Programme → -msi-neu → MSI signieren →
+		// -setup-neu → Setups signieren → -pakete-neu. Die Setups tragen dann
+		// die signierten Programme bzw. das signierte MSI in sich.
+		dir := filepath.Join(root, "windows")
+		commit := gitCommit()
+		for _, t := range msiTargets {
+			exe := outputName("openwacht-agent", t)
+			msiDatei := msiFileName(ver, t.arch)
+			if _, err := os.Stat(filepath.Join(dir, msiDatei)); err == nil {
+				name, err := buildSetup(dir, "agent-setup", "openwacht-agent-setup", t, ver, commit, filepath.Join(dir, msiDatei), filepath.Join(dir, exe))
+				if err != nil {
+					return err
+				}
+				add("windows", name)
+			}
+		}
+		for _, t := range desktopTargets {
+			exe := outputName("openwacht-desktop", t)
+			if _, err := os.Stat(filepath.Join(dir, exe)); err == nil {
+				name, err := buildSetup(dir, "desktop-setup", "openwacht-desktop-setup", t, ver, commit, filepath.Join(dir, exe), "")
+				if err != nil {
+					return err
+				}
+				add("windows", name)
+			}
 		}
 	}
 	if pkg {

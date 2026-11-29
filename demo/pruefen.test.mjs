@@ -132,11 +132,27 @@ test("Alex Admin: zweiter Faktor, Agents melden, Alarme entstehen, Verlauf von T
   assert.equal(r.status, 201, r.text);
 });
 
-test("Die Oberfläche zeigt Dashboard, Hosts und Topologie", async () => {
-  for (const seite of ["/", "/hosts", "/alarme", "/topologie"]) {
-    await p.goto(BASE + seite);
+// Seiten und Titel aus web/src/navigation.ts: jede Seite muss sich direkt
+// aufrufen lassen (Link, Neuladen, Zurück), auch eine, die später dazukommt.
+function seitenAusNavigation() {
+  const quelle = readFileSync(new URL("../web/src/navigation.ts", import.meta.url), "utf8");
+  const objekt = (name) => {
+    const block = quelle.match(new RegExp(`export const ${name}[^=]*= \\{([^}]*)\\}`))?.[1] ?? "";
+    return Object.fromEntries([...block.matchAll(/(\w+): "([^"]*)"/g)].map((m) => [m[1], m[2]]));
+  };
+  const pfade = objekt("seitenPfad");
+  const titel = objekt("seitenTitel");
+  return Object.keys(pfade).map((r) => ({ pfad: pfade[r], titel: titel[r] }));
+}
+
+test("Jede Seite lässt sich direkt aufrufen", async () => {
+  const seiten = seitenAusNavigation();
+  assert.ok(seiten.length >= 13 && seiten.every((s) => s.titel), JSON.stringify(seiten));
+  for (const { pfad, titel } of seiten) {
+    await p.goto(BASE + pfad);
     await p.waitForSelector(".app", { timeout: 30000 });
-    await p.waitForTimeout(500);
+    await p.waitForFunction((t) => document.title === `${t} – OpenWacht`, titel, { timeout: 10000 }).catch(() => {});
+    assert.equal(await p.title(), `${titel} – OpenWacht`, `direkter Aufruf von ${pfad}`);
   }
 });
 

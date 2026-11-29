@@ -83,8 +83,10 @@ Per release on the publisher’s Windows PC, in the root directory of the reposi
    the build is reproducible, the checksums must be identical).
 2. Sign in to SimplySign Desktop.
 3. `.\tools\signieren\authenticode.ps1 -Fingerabdruck <SHA-1 of the certificate>`. The script signs agent and desktop
-   app (amd64, arm64) with a timestamp from Certum, rebuilds the MSI from the signed agents (`-msi-neu`), signs the MSI,
-   rebuilds the central server package with the signed downloads and the ZIP for Windows Server, recomputes
+   app (amd64, arm64) and the central server for Windows Server with a timestamp from Certum, rebuilds the MSI from the
+   signed agents (`-msi-neu`), signs the MSI, rebuilds the setups from the signed programs and the signed MSI
+   (`-setup-neu`, from 1.0.15) and signs them (description “OpenWacht Agent Setup” or “OpenWacht Desktop Setup”, which
+   is what the UAC prompt shows), rebuilds the central server package with the signed downloads and the ZIP for Windows Server, recomputes
    `SHA256SUMS` (`-pakete-neu`, from 1.0.14) and checks every file with `Get-AuthenticodeSignature` (valid, this
    certificate, with timestamp). It warns if the fingerprint is not in `internal/update/authenticode.txt` or the
    certificate expires in less than 30 days. First run with the real certificate on 28.11.2026 (1.0.12): all six files
@@ -94,13 +96,15 @@ Per release on the publisher’s Windows PC, in the root directory of the reposi
    the central server stores the agents under “Agent-Updates” itself ([chapter 12](12-agent-updates.md)).
 5. Sign `SHA256SUMS` in `dist\linux` and `dist\windows` offline with the update key (step 6 below).
 
-According to Certum, a Certum open source certificate allows up to 5000 signatures per month; a release needs seven
-(4 programs, 2 MSI, from 1.0.14 the central server for Windows Server).
+According to Certum, a Certum open source certificate allows up to 5000 signatures per month; from 1.0.15 a release
+needs eleven (5 programs: agent and desktop app for amd64 and arm64 each, the central server for Windows Server; 2 MSI;
+4 setups). The script warns if it signed a different number.
 
 ## Procedure per release (general, for example on Linux with osslsigncode)
 
-The order matters: the MSI contains the program, so first sign the program, then build the MSI from it and sign it,
-finally form the checksums and sign them offline.
+The order matters: the MSI contains the program, the setups contain the MSI or the desktop app. So first sign the
+programs, then build the MSI from them and sign it, then build the setups from them and sign them, finally form the
+checksums and sign them offline.
 
 ```bash
 # 1. build (or take the CI artefact and rebuild: must be identical)
@@ -120,8 +124,13 @@ go run ./tools/build -msi-neu
 
 # 4. sign the MSI (as step 2, files dist/windows/openwacht-agent_<version>_<arch>.msi)
 
-# 5. new checksums (the MSIs changed through the signature)
-go run ./tools/build -summen-neu
+# 5. rebuild the setups from the signed programs and the signed MSI (from 1.0.15), then sign them
+#    (as step 2, files dist/windows/openwacht-*-setup_<version>_<arch>.exe, -n "OpenWacht Agent Setup" or
+#    "OpenWacht Desktop Setup")
+go run ./tools/build -setup-neu
+
+# 5b. central server package with the signed downloads and new checksums
+go run ./tools/build -pakete-neu
 
 # 6. offline: update signatures for the agents and signature of the checksums (chapters 12 and 14)
 go run ./tools/signieren -schluessel ~/openwacht-update.key -version <version> dist/linux/openwacht-agent_linux_* dist/windows/openwacht-agent_windows_*.exe

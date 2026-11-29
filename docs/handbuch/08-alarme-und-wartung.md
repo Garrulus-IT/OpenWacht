@@ -66,10 +66,28 @@ Infobereich neben der Uhr, **auch ohne offenes Browserfenster**:
 - **Menü** (Rechtsklick aufs Symbol): OpenWacht öffnen (Fenster), im Browser öffnen, Alarme im Browser, jetzt prüfen,
   mit Windows starten (mit Rückmeldung), einrichten, beenden.
 
-**Ablegen:** Lege `openwacht-desktop.exe` in einen eigenen Ordner, den nur dein Konto beschreiben darf (z. B.
-`%LOCALAPPDATA%\Programs\OpenWacht`), nicht in Downloads, und starte sie von dort; „Mit Windows starten“ merkt sich
-diesen Ort. Solange die Datei nicht signiert ist, vorher die Prüfsumme mit `SHA256SUMS` vergleichen. Ab 1.0.9 lädt die
-App Windows-DLLs nur noch aus dem Systemordner; ältere Versionen laden eine gleichnamige Datei aus dem eigenen Ordner zuerst.
+**Installieren (ab 1.0.15):** `openwacht-desktop-setup_<version>_<arch>.exe` installiert die App für alle Benutzer
+nach `C:\Program Files\OpenWacht\Desktop`, mit Eintrag im Startmenü und auf Wunsch einem Symbol auf dem Desktop, und
+trägt sie in „Apps und Features“ ein (Ändern und Entfernen über eine Kopie des Setups im Programmordner). Windows fragt
+beim Start nach Administratorrechten; bei einem neuen Zertifikat warnt SmartScreen anfangs. Die App selbst läuft ohne
+Administratorrechte: **Jetzt starten** auf der letzten Seite startet sie als angemeldeter Benutzer (auch wenn bei der
+UAC-Abfrage ein anderes Administratorkonto eingegeben wurde). Geht das nicht, startet nichts, und das Fenster sagt es.
+Das Setup schreibt nichts in das Profil der Benutzer: **Mit Windows starten** bietet die App beim ersten Start jeder
+Person selbst an (vorbelegt an). Erneut gestartet, bietet das Setup Aktualisieren, Reparieren (gleiche Version) und
+Entfernen an; läuft die App noch (auch in anderen Sitzungen), nennt es die Sitzungen und ersetzt die Datei auf Wunsch
+trotzdem (die neue Version gilt beim nächsten Start). Entfernen räumt nur die Teile für alle Benutzer ab; je Person
+bleiben die gespeicherte Anmeldung und der Autostart-Eintrag. Wer sie los sein will, führt **vorher**
+`openwacht-desktop entfernen` aus; danach über die Anmeldeinformationsverwaltung („OpenWacht Desktop“) und
+Task-Manager → Autostart.
+
+**Umzug von der bisher kopierten exe:** Wer die App bis 1.0.14 selbst nach `%LOCALAPPDATA%\Programs\OpenWacht`
+gelegt hat: Setup installieren, die neue App einmal starten (ist „Mit Windows starten“ an, zeigt der Eintrag danach auf
+die neue Datei), die alte App beenden und den alten Ordner löschen. War der Autostart an, prüfen unter Task-Manager →
+Autostart, dass dort nur noch ein Eintrag „OpenWacht“ steht.
+
+**Ohne Setup:** `openwacht-desktop.exe` geht weiter ohne Installation. Dann in einen eigenen Ordner legen, den nur dein
+Konto beschreiben darf (z. B. `%LOCALAPPDATA%\Programs\OpenWacht`), nicht in Downloads, und von dort starten; „Mit
+Windows starten“ merkt sich diesen Ort. Ab 1.0.9 lädt die App Windows-DLLs nur noch aus dem Systemordner.
 
 #### Fenster wie die Weboberfläche (ab 1.0.6)
 
@@ -170,8 +188,8 @@ Die App prüft die Anmeldung sofort und nennt die Ursache, wenn es nicht klappt 
 abgelaufen, Zertifikat, keine Verbindung). Adresse, Art der Anmeldung, E-Mail und Darstellung stehen in
 `%APPDATA%\OpenWacht\desktop.json`. **Abmelden** (Seitenleiste unten) beendet die Sitzung auch auf der Zentrale bzw.
 vergisst das Token und öffnet die Anmeldung wieder; Rechtsklick aufs Symbol → „Anmeldung ändern …“ wechselt ohne
-Abmelden. `openwacht-desktop entfernen` löscht Token, Einstellungen und Autostart. Die App ist eine einzelne Datei ohne
-Installation, z. B. nach `%LOCALAPPDATA%\Programs\OpenWacht\` kopieren und starten.
+Abmelden. `openwacht-desktop entfernen` löscht Token, Einstellungen und Autostart. Die App kommt mit
+dem Setup (siehe oben) oder als einzelne Datei.
 
 **Was die App ändern darf, bestimmt die Rolle** des Kontos bzw. des Tokens je Mandant: Leser nur ansehen (die Knöpfe
 sind dann grau), Operator Geräte, Sensoren, Wartung und Alarme, Admin dazu die Verwaltung. Die Zentrale prüft jede

@@ -6,7 +6,9 @@
 # Herausgebers im Wurzelverzeichnis des Repositorys, nachdem der Ausgabeordner
 # (CI-Artefakt oder eigener Bau) dort liegt. Reihenfolge wie im Handbuch:
 # Programme signieren, MSI aus den signierten Agents neu bauen, MSI signieren,
-# SHA256SUMS neu, alles prüfen. Die Signatur von SHA256SUMS mit dem
+# Setup-Programme aus den signierten Programmen und MSI neu bauen, Setups
+# signieren, Paket der Zentrale und SHA256SUMS neu, alles prüfen (elf
+# Signaturen: fünf Programme, zwei MSI, vier Setups). Die Signatur von SHA256SUMS mit dem
 # Update-Schlüssel (tools/signieren) kommt danach offline.
 #
 # Voraussetzungen: SimplySign Desktop angemeldet (Zertifikat im Speicher
@@ -56,10 +58,18 @@ if ($liste -notcontains $fp) {
     Write-Warning "$fp steht nicht in internal\update\authenticode.txt (eigener Pull Request, Handbuch Kapitel 15)."
 }
 
+# Beschreibung (/d): Windows zeigt sie in der UAC-Abfrage als Programmnamen.
+function Beschreibung([string]$Datei) {
+    $n = Split-Path $Datei -Leaf
+    if ($n -like "openwacht-agent-setup_*") { return "OpenWacht Agent Setup" }
+    if ($n -like "openwacht-desktop-setup_*") { return "OpenWacht Desktop Setup" }
+    return "OpenWacht"
+}
+
 function Signieren([string[]]$Dateien) {
     foreach ($d in $Dateien) {
         Write-Host "Signiere $d"
-        & $signtool.FullName sign /sha1 $fp /fd sha256 /tr $Zeitstempel /td sha256 /d "OpenWacht" `
+        & $signtool.FullName sign /sha1 $fp /fd sha256 /tr $Zeitstempel /td sha256 /d (Beschreibung $d) `
             /du "https://github.com/Garrulus-IT/OpenWacht" $d
         if ($LASTEXITCODE -ne 0) { throw "signtool meldet Fehler $LASTEXITCODE bei $d" }
     }
@@ -78,14 +88,23 @@ if ($LASTEXITCODE -ne 0) { throw "MSI neu bauen fehlgeschlagen." }
 $msi = Get-ChildItem $Ordner -Filter "openwacht-agent_*.msi" | Select-Object -ExpandProperty FullName
 Signieren $msi
 
-# 4. Paket der Zentrale mit den signierten Downloads neu, Prüfsummen neu
-#    (die MSI haben sich durch die Signatur geändert)
+# 4. Setup-Programme aus den signierten Programmen und dem signierten MSI neu
+#    bauen und signieren
+& go run ./tools/build -out $Ordner -setup-neu
+if ($LASTEXITCODE -ne 0) { throw "Setups neu bauen fehlgeschlagen." }
+$setups = Get-ChildItem $Ordner -Filter "openwacht-*-setup_*.exe" | Select-Object -ExpandProperty FullName
+if (-not $setups) { throw "Keine Setup-Programme in $Ordner." }
+Signieren $setups
+
+# 5. Paket der Zentrale mit den signierten Downloads neu, Prüfsummen neu
+#    (MSI und Setups haben sich durch die Signatur geändert)
 & go run ./tools/build -out $Ordner -pakete-neu
 if ($LASTEXITCODE -ne 0) { throw "Paket der Zentrale und SHA256SUMS neu bauen fehlgeschlagen." }
 
-# 5. Prüfen: gültig, richtiges Zertifikat, mit Zeitstempel
+# 6. Prüfen: gültig, richtiges Zertifikat, mit Zeitstempel
 $fehler = 0
-foreach ($d in @($programme) + @($msi)) {
+$alle = @($programme) + @($msi) + @($setups)
+foreach ($d in $alle) {
     $s = Get-AuthenticodeSignature $d
     $ok = $s.Status -eq "Valid" -and $s.SignerCertificate.Thumbprint -eq $fp -and $s.TimeStamperCertificate
     if ($ok) {
@@ -96,4 +115,5 @@ foreach ($d in @($programme) + @($msi)) {
     }
 }
 if ($fehler) { throw "$fehler Datei(en) nicht richtig signiert." }
+if ($alle.Count -ne 11) { Write-Warning ("{0} Signaturen statt elf: Fehlt ein Ziel im Bau (go run ./tools/build -ziele alle)?" -f $alle.Count) }
 Write-Host "Fertig. Weiter offline (Handbuch Kapitel 15): Agents mit -version signieren, go run ./tools/build -pakete-neu, dann SHA256SUMS in dist\linux und dist\windows signieren."

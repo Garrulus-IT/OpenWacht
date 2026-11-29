@@ -31,12 +31,14 @@ const dienstName = "OpenWacht-Zentrale"
 
 // dienstStarten: vom Dienststeuerungs-Manager gestartet? Dann als Dienst.
 func dienstStarten(ctx context.Context, args []string, out io.Writer) error {
+	daten, rest := datenArg(args)
+	if err := datenOrdnerSchuetzen(daten); err != nil {
+		return err
+	}
 	isSvc, err := svc.IsWindowsService()
 	if err != nil || !isSvc {
 		return cmdDienst(ctx, args, out)
 	}
-	daten, rest := datenArg(args)
-	os.MkdirAll(daten, 0o700)
 	if f, err := os.OpenFile(filepath.Join(daten, "zentrale.log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600); err == nil {
 		defer f.Close()
 		slog.SetDefault(slog.New(slog.NewTextHandler(f, &slog.HandlerOptions{Level: slog.LevelInfo})))
@@ -85,6 +87,10 @@ func cmdDienstEinrichten(_ context.Context, args []string, out io.Writer) error 
 	exe, err := os.Executable()
 	if err != nil {
 		return err
+	}
+	daten, _ := datenArg(args)
+	if err := datenOrdnerSchuetzen(daten); err != nil {
+		return fmt.Errorf("Datenordner (als Administrator aufrufen): %w", err)
 	}
 	m, err := mgr.Connect()
 	if err != nil {

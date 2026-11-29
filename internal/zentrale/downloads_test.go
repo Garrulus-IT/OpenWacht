@@ -49,13 +49,15 @@ func downloadOrdner(t *testing.T, files map[string]string, falsch ...string) str
 
 func TestDownloadListe(t *testing.T) {
 	dir := downloadOrdner(t, map[string]string{
-		"windows/openwacht-agent_1.0.14_amd64.msi":    "msi",
-		"windows/openwacht-desktop_windows_arm64.exe": "desktop",
-		"linux/openwacht-agent_linux_amd64":           "agent",
-		"linux/openwacht-agent_linux_amd64.sig":       "sig",
-		"linux/openwacht-agent-1.0.14-1.aarch64.rpm":  "rpm",
-		"linux/openwacht-agent_linux_arm64":           "manipuliert",
-		"darwin/openwacht-agent_darwin_arm64":         "mac",
+		"windows/openwacht-agent_1.0.14_amd64.msi":         "msi",
+		"windows/openwacht-agent-setup_1.0.15_arm64.exe":   "setup",
+		"windows/openwacht-desktop-setup_1.0.15_amd64.exe": "setup",
+		"windows/openwacht-desktop_windows_arm64.exe":      "desktop",
+		"linux/openwacht-agent_linux_amd64":                "agent",
+		"linux/openwacht-agent_linux_amd64.sig":            "sig",
+		"linux/openwacht-agent-1.0.14-1.aarch64.rpm":       "rpm",
+		"linux/openwacht-agent_linux_arm64":                "manipuliert",
+		"darwin/openwacht-agent_darwin_arm64":              "mac",
 	}, "linux/openwacht-agent_linux_arm64")
 	// Eintrag in SHA256SUMS ohne Datei, und ein fremder Name
 	f, _ := os.OpenFile(filepath.Join(dir, "linux", "SHA256SUMS"), os.O_APPEND|os.O_WRONLY, 0)
@@ -71,7 +73,9 @@ func TestDownloadListe(t *testing.T) {
 		}
 	}
 	want := []string{
+		"windows/openwacht-agent-setup_1.0.15_arm64.exe agent-setup arm64 sig=",
 		"windows/openwacht-agent_1.0.14_amd64.msi msi amd64 sig=",
+		"windows/openwacht-desktop-setup_1.0.15_amd64.exe desktop-setup amd64 sig=",
 		"windows/openwacht-desktop_windows_arm64.exe desktop arm64 sig=",
 		"linux/openwacht-agent-1.0.14-1.aarch64.rpm rpm arm64 sig=",
 		"linux/openwacht-agent_linux_amd64 agent amd64 sig=openwacht-agent_linux_amd64.sig",

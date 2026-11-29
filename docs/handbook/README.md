@@ -2,7 +2,7 @@
 
 OpenWacht monitors servers, network devices and services for several tenants (for example sites, departments or
 customers) from one central server. It runs entirely in your own network, even without any internet access. This
-handbook describes version 1.0.14. It is the English translation of the German handbook in `docs/handbuch/`; the
+handbook describes version 1.0.15. It is the English translation of the German handbook in `docs/handbuch/`; the
 screenshots show the German interface, which is the only interface language in 1.0.
 
 ![Dashboard](../handbuch/bilder/dashboard.webp)
@@ -29,7 +29,7 @@ screenshots show the German interface, which is the only interface language in 1
 18. [Legal and evidence](18-recht-und-nachweise.md): data protection templates, BSI baseline protection, accessibility, recertification
 19. [Integrations](19-anbindungen.md): Proxmox, vCenter, NetApp, XenServer, Citrix, FRITZ!Box, Hyper-V, Docker, Windows without agent
 
-Changes per version: [release notes](../release-notizen.md) (German).
+Changes per version: [release notes](../release-notes.md) (German original: [release-notizen.md](../release-notizen.md)).
 
 ## Terms
 

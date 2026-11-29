@@ -1,7 +1,36 @@
 # Release-Notizen OpenWacht
 
+Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier gehört auch dorthin.
+
 ## Unveröffentlicht
 
+- **Setup mit eigenem Fenster für Agent und Desktop-App.** `openwacht-agent-setup_<version>_<arch>.exe` richtet den
+  Agent ein: Zentrale und Token mit Verbindungstest (verbraucht das Token nicht), Sensoren, Sammler, Installation mit
+  Fortschritt, am Ende der Zustand des Dienstes. Das Token geht über die Standardeingabe an den Agent und steht in
+  keiner Befehlszeile ([Kapitel 5](handbuch/05-agent.md#setup-unter-windows-empfohlen-ab-1015)).
+  `openwacht-desktop-setup_<version>_<arch>.exe` installiert die Desktop-App für alle Benutzer nach
+  `C:\Program Files\OpenWacht\Desktop`, mit Startmenü und Eintrag in „Apps und Features“; „Jetzt starten“ startet sie
+  ohne Administratorrechte ([Kapitel 8](handbuch/08-alarme-und-wartung.md#desktop-app-für-windows-ab-104)). Beide
+  fragen beim Start per UAC nach Administratorrechten, erkennen eine vorhandene Installation (Aktualisieren,
+  Reparieren, beim Agent Neu einrichten, Entfernen), stufen nie herab, folgen der Sprache von Windows (Deutsch oder
+  Englisch), hell und dunkel, bei jeder Skalierung und vollständig per Tastatur. Das MSI bleibt für GPO und Intune
+  unverändert. Bei einem neuen Zertifikat warnt SmartScreen anfangs.
+- **Desktop-App: „Mit Windows starten“ beim ersten Start.** Die Anmeldung bietet beim ersten Start je Benutzer an, die
+  App mit Windows zu starten (vorbelegt an); das Setup schreibt nichts in das Profil der Benutzer.
+- **Downloads:** Die beiden Setups stehen ganz oben als empfohlener Weg unter Windows.
+- **Signieren:** neuer Schritt `go run ./tools/build -setup-neu` (Setups aus den signierten Programmen und dem
+  signierten MSI); `authenticode.ps1` signiert jetzt elf Dateien je Release ([Kapitel 15](handbuch/15-signieren-und-verteilen.md)).
+- **Downloads direkt aufrufbar.** Ein Link auf `/downloads`, Neuladen und „Zurück“ landeten auf dem Dashboard; jetzt
+  lässt sich jede Seite der Leiste direkt aufrufen, auch künftige (ein Test prüft alle). Die Tabellen der Seite fluchten
+  untereinander, Agents stehen je Art in der Reihenfolge x64, ARM64, ARMv7, ein Klick auf die Prüfsumme zeigt sie ganz,
+  und der Hinweis auf die Authenticode-Signatur gilt ausdrücklich für Releases (ein eigener Bau ist nicht signiert).
+- **Windows Server: Datenordner geschützt.** `dienst-einrichten` und der Dienst setzen die Rechte von
+  `C:\ProgramData\OpenWacht` selbst (nur SYSTEM und Administratoren, nichts geerbt). Bisher erbte der Ordner von
+  ProgramData Lesen für alle Benutzer des Servers; Hauptschlüssel und `zentrale.env` mit den Passwörtern der Datenbank
+  waren damit für jedes Konto lesbar, das sich am Server anmelden darf. Wer 1.0.14 schon unter Windows betreibt: Dienst
+  einmal neu starten und die Passwörter der beiden Datenbankrollen wechseln.
+- **Dashboard am Handy:** Der Knopf „An Fenster anpassen“ entfällt unter 600 px (dort wirkt er nicht); der Kopf passt
+  wieder in 390 px.
 - **Eskalation hängt nicht mehr bei vollem Verbindungspool.** Das Vermerken einer verschickten Eskalation wartet
   höchstens 30 Sekunden auf eine freie Datenbankverbindung. Klappt es nicht, gilt der Versand als fehlgeschlagen und
   die Eskalation geht im nächsten Durchlauf noch einmal raus, statt den Alarmdurchlauf anzuhalten.

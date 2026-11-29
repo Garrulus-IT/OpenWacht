@@ -10,10 +10,11 @@ Gebaut, ohne Gewähr: macOS, FreeBSD, Linux armv7.
 
 In der Oberfläche: **Hosts → Host hinzufügen → Mit Agent → Anlegen und Token erzeugen**. Die Oberfläche zeigt je
 System und Weg einen fertigen Befehl; das Token gilt nur kurz und nur für diesen Rechner (für viele Rechner: „Agents
-für mehrere Rechner …“). Es gibt drei Wege:
+für mehrere Rechner …“). Es gibt vier Wege:
 
 | Weg | Woher kommt der Agent | Wofür |
 | --- | --- | --- |
+| **Setup** (Windows, ab 1.0.15) | geprüfter Build, signiert | einzelne Windows-Rechner mit Fenster, empfohlen |
 | **Paket** (.deb, .rpm, MSI) | geprüfter Build (`dist/`, signierte `SHA256SUMS`) | Normalfall, Verteilung per Ansible, GPO, Intune |
 | **Programmdatei** | geprüfter Build | Systeme ohne Paketverwaltung |
 | **Von der Zentrale laden** | Zentrale, nur signierte Pakete; der Befehl prüft die Signatur vor der Installation | schnell einzelne Rechner, wenn Update-Schlüssel und Paket eingetragen sind |
@@ -60,6 +61,45 @@ ohne GPG-Prüfung).
 
 Für Ansible und ähnliche Werkzeuge: Paket kopieren, mit den beiden Variablen installieren, fertig. Das Token für viele
 Rechner (z. B. 50 Registrierungen, 24 Stunden) gehört in den Tresor des Werkzeugs, nicht in das Playbook.
+
+### Setup unter Windows (empfohlen, ab 1.0.15)
+
+`openwacht-agent-setup_<version>_<arch>.exe` richtet den Agent mit eigenem Fenster ein. Windows fragt beim Start
+nach Administratorrechten und zeigt dabei den Herausgeber aus der Signatur („OpenWacht Agent Setup“). Bei einem neuen
+Zertifikat warnt SmartScreen anfangs („Der Computer wurde durch Windows geschützt“), bis das Zertifikat Ansehen
+gesammelt hat; „Weitere Informationen“ zeigt den Herausgeber. Das Setup spricht die Sprache der Windows-Oberfläche
+(Deutsch oder Englisch).
+
+1. **Willkommen:** was der Agent tut und was man braucht.
+2. **Zentrale und Token:** Adresse des Agent-Ports (z. B. `https://openwacht.firma.de:8444`), Token (Eingabe
+   verdeckt) und Name des Rechners. **Verbindung prüfen** baut nur die verschlüsselte Verbindung auf und prüft das
+   Zertifikat der Zentrale gegen den Fingerabdruck im Token; **das Token wird dabei nicht verbraucht.** Der Dienst
+   läuft später unter einem eigenen Konto; der Test ist ein Indiz, kein Beweis.
+3. **Sensoren freigeben:** wie im MSI-Assistenten (Dienste, automatische Dienste, Prozesse, Dateien mit Ordnern,
+   Leistungsindikatoren mit Objekten, Hyper-V).
+4. **Sammler:** Netze, in denen der Agent SNMP-Geräte abfragen darf (leer = kein Sammler).
+5. **Zusammenfassung**, dann **Installieren** mit Fortschritt und Protokoll im Fenster.
+6. **Fertig:** Zustand des Dienstes `openwacht-agent` und wo der Rechner in der Zentrale erscheint (Hosts, im Mandanten
+   des Tokens).
+
+Das Setup installiert das eingebettete MSI über den Windows Installer im eigenen Prozess, **ohne Zentrale und Token**,
+und registriert danach mit `openwacht-agent paket-einrichten -token -`: Das Token geht über die Standardeingabe und
+steht in keiner Befehlszeile und in keinem Protokoll. Das MSI selbst (für GPO und Intune) übergibt das Token dagegen
+weiter als Argument an den Agent (Abschnitt „MSI unter Windows“); wer das vermeiden will, nimmt das Setup.
+
+**Startet man das Setup erneut**, erkennt es die vorhandene Installation (über das MSI, die Programmdatei und den
+Dienst) und bietet an: **Aktualisieren** (Registrierung und Freigaben bleiben), **Reparieren** (gleiche Version: alle
+Dateien und den Dienst neu), **Neu einrichten** (neues Token ersetzt die Registrierung, Freigaben neu wählen) und
+**Entfernen** (wahlweise samt Registrierung). Ein Setup installiert nie eine ältere Version über eine neuere, auch
+nicht nach einem Selbst-Update des Agents, und keine zweite Fassung für eine andere Architektur. Den Eintrag in „Apps
+und Features“ behält das MSI; Entfernen geht auch dort.
+
+Was das Setup schützt: Es entpackt das MSI in einen neuen Ordner unter `C:\ProgramData` mit zufälligem Namen, den nur
+SYSTEM und Administratoren lesen dürfen, prüft die Datei über dasselbe Handle gegen die eingebettete SHA-256 und hält
+sie bis zum Ende gesperrt. **Die eingebettete Prüfsumme schützt gegen Tausch nach dem Entpacken; die Echtheit kommt von
+der Signatur des Setups.** Vor dem Registrieren prüft es ebenso die installierte `openwacht-agent.exe`. Ein Protokoll
+liegt während der Installation im geschützten Ordner und wird nach Erfolg gelöscht; bei einem Fehler bleibt es, und
+die Meldung steht zusätzlich in der Ereignisanzeige (Windows-Protokolle → Anwendung, Quelle `openwacht-agent`).
 
 ### MSI unter Windows (Doppelklick, GPO, Intune)
 
@@ -152,8 +192,9 @@ Start-Service openwacht-agent
 
 **Seite „Downloads“ (ab 1.0.14):** Alle Agents (Windows, Linux, macOS, FreeBSD), die MSI, die Desktop-App und die
 Agent-Pakete liegen auf der Zentrale selbst und kommen mit jedem Update der Zentrale neu mit; herunterladen geht ohne
-Internet. Angeboten wird nur, was zur mitgelieferten `SHA256SUMS` passt; die Seite zeigt die Prüfsumme. Die Seite sehen
-alle angemeldeten Benutzer.
+Internet. Angeboten wird nur, was zur mitgelieferten `SHA256SUMS` passt; die Seite zeigt den Anfang der Prüfsumme, ein
+Klick darauf die ganze. Die Windows-Dateien eines Releases sind mit Authenticode signiert (Kapitel 15). Die Seite sehen
+alle angemeldeten Benutzer und lässt sich direkt als `https://<zentrale>/downloads` aufrufen.
 
 Für einzelne Rechner ohne Browser gibt es dazu den Befehl mit Token:
 

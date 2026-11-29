@@ -227,7 +227,7 @@ export function Startseite({ bereich, mandanten, kopfZiel, melden, gehe }: Props
       bearb ? null : (
         <>
           <button
-            className="knopf"
+            className="knopf knopf-fenster"
             aria-pressed={fenster}
             title="Die Reihen teilen sich die Höhe des Fensters, das Dashboard passt ohne Rollen auf den Bildschirm (für diesen Browser gemerkt)"
             onClick={() => {
