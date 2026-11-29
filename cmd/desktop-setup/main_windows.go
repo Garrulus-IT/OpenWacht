@@ -563,7 +563,7 @@ func (l *lauf) entfernen() {
 				return
 			}
 			l.installiert = true // Protokoll löschen: Erfolg
-			els := []*setup.Element{{Art: setup.ArtOK, Text: l.T("d_entfernt_text")}, {Art: setup.ArtHinweis, Text: l.T("d_je_benutzer")}}
+			els := []*setup.Element{{Art: setup.ArtOK, Text: l.T("d_entfernt_text")}, {Art: setup.ArtHinweis, Text: l.T("d_je_benutzer_danach")}}
 			if neustart {
 				els = append(els, &setup.Element{Art: setup.ArtText, Text: l.T("rest_neustart"), Klein: true, Leise: true})
 			}
