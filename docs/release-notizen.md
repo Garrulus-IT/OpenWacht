@@ -88,6 +88,8 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
   statt alle 5 Sekunden und warnt einmal, danach höchstens stündlich; nach dem Ausfall ein Hinweis „wieder gesendet“.
 - **Protokoll der Zentrale:** Schließt eine Gegenstelle die Verbindung vor dem TLS-Handshake (TCP-Sensor oder Scanner
   auf den Port der Zentrale), steht das nur noch im Debug-Protokoll statt bei jedem Lauf als „TLS handshake error“.
+- **Datenbank:** Keine Funktion mit SECURITY DEFINER ist mehr für PUBLIC ausführbar (Migration 0068; betraf 21
+  Trigger-Funktionen, wirkungslos, aber unordentlich). Ein Test hält das fest.
 
 ## 1.0.14
 

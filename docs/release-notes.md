@@ -89,6 +89,8 @@ in German with a translation in brackets. Links point to the [English handbook](
   instead of every 5 seconds and warns once, then at most hourly; after the outage a note “wieder gesendet” (sent again).
 - **Central server log:** if a peer closes the connection before the TLS handshake (TCP sensor or scanner on the central
   server’s port), this only goes to the debug log instead of a “TLS handshake error” on every run.
+- **Database:** no SECURITY DEFINER function is executable by PUBLIC any more (migration 0068; affected 21 trigger
+  functions, without effect, but untidy). A test keeps it that way.
 
 ## 1.0.14
 
