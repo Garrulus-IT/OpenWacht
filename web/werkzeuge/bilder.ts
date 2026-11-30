@@ -1137,12 +1137,14 @@ async function topologie(page: Page, api: Api, demo: Demo, geheimnis: string) {
     };
     const json = JSON.stringify(snap).replace(/'/g, "''");
     const watched = (extra.__watched as string[] | undefined) ?? [];
+    // Messwerte erst nach dem Anlegen: Beim Einfügen setzt die Datenbank den Zustand zurück.
     psql(
-      `INSERT INTO ${SCHEMA}.snmp_sources (id, tenant_id, device_id, version, host, enabled, watched, next_run, last_try, last_ok, snapshot)
+      `INSERT INTO ${SCHEMA}.snmp_sources (id, tenant_id, device_id, version, host, enabled, watched, next_run)
        VALUES (gen_random_uuid(), '${m}', '${g}', '2c', '${adresse()}', false, ARRAY[${watched.map((w) => `'${w}'`).join(",")}]::text[],
-               now() + interval '1 year', now(), now(), '${json}'::jsonb)`,
+               now() + interval '1 year')`,
       "bilder",
     );
+    psql(`UPDATE ${SCHEMA}.snmp_sources SET snapshot = '${json}'::jsonb, last_try = now(), last_ok = now() WHERE device_id = '${g}'`, "bilder");
   };
   const { haupt, nord } = demo;
   const swCore = demo.geraete["sw-core"]!;
@@ -1221,9 +1223,15 @@ async function topologie(page: Page, api: Api, demo: Demo, geheimnis: string) {
     await warte(1000);
   }
 
+  // Pings an die erfundenen Adressen laufen in der Zwischenzeit wirklich und scheitern: Zustand vor dem Foto festsetzen
+  psql(
+    `UPDATE ${SCHEMA}.checks c SET status = 'ok', message = 'Antwort in 1 ms', last_run = now(), next_run = now() + interval '1 day'
+       FROM ${SCHEMA}.devices d WHERE d.id = c.device_id AND c.kind = 'ping' AND d.name <> 'sw-441' AND d.address LIKE '10.20.%'`,
+    "bilder",
+  );
   await page.setViewportSize({ width: 1600, height: 1000 });
   await gehe(page, "/topologie");
-  await page.locator(".plan-gitter").first().waitFor();
+  await page.locator(".plan-karte").first().waitFor();
   await foto(page, "topologie", { ganz: true, breite: 1600 });
   // dunkel und am Handy
   for (const [name, opt] of [
@@ -1236,7 +1244,7 @@ async function topologie(page: Page, api: Api, demo: Demo, geheimnis: string) {
     if (!("handy" in opt)) await p2.setViewportSize({ width: 1600, height: 1000 });
     await anmelden(p2, ADMIN, geheimnis);
     await gehe(p2, "/topologie");
-    await p2.locator(".plan-gitter").first().waitFor();
+    await p2.locator(".plan-karte").first().waitFor();
     await foto(p2, name, { ganz: true, breite: "handy" in opt ? 390 : 1600 });
     await ctx.close();
   }
