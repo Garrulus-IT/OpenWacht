@@ -1821,13 +1821,35 @@ button.sparkzeile-knopf:hover,
 /* --- Wandanzeige (/anzeige) ----------------------------------------------
    Dunkler Grund wie in einer Leitstelle, damit die Zustandsfarben tragen.
    Grün = OK, Gelb = Warnung, Rot = Alarm, Hellrot = Alarm bestätigt,
-   Grau = unbekannt, Blau = Wartung oder pausiert. */
+   Grau = unbekannt, Violett = Wartung oder pausiert.
+   Laut ist nur, was ein Problem hat: OK und Wartung stehen als dunkle
+   Flächen mit heller Schrift, Warnung und Alarm in voller Farbe.
+
+   Maß der Seite: Schrift und Abstände wachsen mit dem Bildschirm. Bei 1080
+   Zeilen gelten die Skalen des Corporate Designs unverändert, auf einem
+   Bildschirm mit 2160 Zeilen ist alles doppelt so groß und bleibt aus
+   derselben Entfernung lesbar. Kleiner als die Skala wird nichts. */
 
 .wand {
+  --wand-em: max(1rem, 1.4815vmin);
+  --s-1: calc(0.8125 * var(--wand-em));
+  --s0: var(--wand-em);
+  --s1: calc(1.25 * var(--wand-em));
+  --s2: calc(1.5625 * var(--wand-em));
+  --s3: calc(1.9375 * var(--wand-em));
+  --s4: calc(2.4375 * var(--wand-em));
+  --a1: calc(0.25 * var(--wand-em));
+  --a2: calc(0.5 * var(--wand-em));
+  --a3: calc(0.75 * var(--wand-em));
+  --a4: var(--wand-em);
+  --a5: calc(1.5 * var(--wand-em));
+  --a6: calc(2 * var(--wand-em));
+  --a7: calc(3 * var(--wand-em));
   position: fixed;
   inset: 0;
   display: flex;
-  background: radial-gradient(ellipse at 38% 50%, #0d1826 0%, var(--wand-grund) 62%);
+  font-size: var(--s0);
+  background: radial-gradient(ellipse at 30% 50%, #0d1826 0%, var(--wand-grund) 62%);
   color: var(--wand-tinte);
   color-scheme: dark;
   overflow: hidden;
@@ -1853,7 +1875,16 @@ button.sparkzeile-knopf:hover,
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--a5);
+  padding: var(--a4);
+}
+
+/* Übersicht: Die Sonne ist ein Quadrat in voller Höhe, alles Übrige gehört
+   der Seitenleiste. So bleibt links und rechts der Sonne nichts leer, und
+   die Liste der Probleme bekommt den Platz für große Schrift. */
+.wand-teilung {
+  display: grid;
+  grid-template-columns: minmax(0, 100vh) minmax(calc(22 * var(--wand-em)), 1fr);
+  grid-template-rows: minmax(0, 1fr);
 }
 
 /* Seitenleiste: Name, Uhr, Zahlen, aktuelle Probleme, Kennfarben */
@@ -1881,7 +1912,7 @@ button.sparkzeile-knopf:hover,
 }
 
 .wand-name {
-  font-size: var(--s2);
+  font-size: var(--s3);
   font-weight: 700;
   line-height: 1.15;
   overflow-wrap: anywhere;
@@ -1890,7 +1921,7 @@ button.sparkzeile-knopf:hover,
 .wand-datum,
 .wand-stand {
   color: var(--wand-leise);
-  font-size: var(--s-1);
+  font-size: var(--s0);
   letter-spacing: 0.02em;
 }
 
@@ -1922,7 +1953,7 @@ button.sparkzeile-knopf:hover,
 /* Zahlen je Zustand */
 .wand-zaehler {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--a2);
   margin: 0;
   padding: 0;
@@ -1930,6 +1961,8 @@ button.sparkzeile-knopf:hover,
 }
 
 .wand-zahl {
+  min-width: 0;
+  overflow: hidden;
   display: grid;
   grid-template-columns: auto 1fr;
   align-items: center;
@@ -1941,14 +1974,14 @@ button.sparkzeile-knopf:hover,
 }
 
 .wand-zahl .signal {
-  width: var(--a4);
-  height: var(--a4);
+  width: var(--a5);
+  height: var(--a5);
   margin-top: 0;
 }
 
 .wand-zahl-wert {
   font-family: var(--mono);
-  font-size: var(--s3);
+  font-size: var(--s4);
   font-weight: 700;
   line-height: 1.1;
 }
@@ -1956,19 +1989,43 @@ button.sparkzeile-knopf:hover,
 .wand-zahl-text {
   grid-column: 1 / -1;
   color: var(--wand-leise);
-  font-size: var(--s-1);
+  font-size: var(--s0);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+/* Kritisch und Warnung als volle Farbfläche mit dunkler Schrift (gemessen
+   5,1:1 und 9,4:1): Diese zwei Kacheln sieht man als Erstes. Die anderen
+   Zustände bleiben dunkel. */
 .wand-zahl-crit {
   border-color: var(--wand-krit);
-  background: color-mix(in srgb, var(--wand-krit) 16%, var(--wand-grund));
+  background: var(--wand-krit);
+  color: var(--wand-text-dunkel);
 }
 
 .wand-zahl-warn {
-  border-color: color-mix(in srgb, var(--wand-warn) 60%, #1d2b3b);
+  border-color: var(--wand-warn);
+  background: var(--wand-warn);
+  color: var(--wand-text-dunkel);
+}
+
+.wand-zahl-crit .wand-zahl-text,
+.wand-zahl-warn .wand-zahl-text {
+  color: inherit;
+}
+
+.wand-zahl-crit .signal,
+.wand-zahl-warn .signal {
+  background: var(--wand-text-dunkel);
+}
+
+.wand-zahl-quittiert {
+  border-color: var(--wand-best);
+}
+
+.wand-zahl-unknown {
+  border-color: var(--wand-unbek);
 }
 
 .wand-zahl-leer {
@@ -1999,21 +2056,28 @@ button.sparkzeile-knopf:hover,
 .wand-alles-ok {
   display: flex;
   align-items: center;
-  gap: var(--a2);
+  gap: var(--a3);
   margin: 0;
-  font-size: var(--s1);
+  color: var(--wand-text-ok);
+  font-size: var(--s2);
 }
 
 .wand-alles-ok .signal {
-  width: var(--a4);
-  height: var(--a4);
+  width: var(--a5);
+  height: var(--a5);
   margin-top: 0;
 }
 
+/* Raster statt Spalte: Auf einem breiten Bildschirm stehen die Probleme in
+   zwei oder drei Spalten. Wie viele Zeilen passen, misst die Seite selbst
+   (Wandanzeige.tsx, platzMessen). */
 .wand-probleme {
-  display: flex;
-  flex-direction: column;
-  gap: var(--a1);
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(19 * var(--wand-em)), 1fr));
+  grid-auto-rows: min-content;
+  align-content: start;
+  gap: var(--a1) var(--a3);
   min-height: 0;
   margin: 0;
   padding: 0;
@@ -2028,8 +2092,8 @@ button.sparkzeile-knopf:hover,
   align-items: center;
   gap: var(--a3);
   padding: var(--a1) var(--a3);
-  min-height: var(--a6);
-  border-left: 4px solid var(--rand);
+  min-height: var(--a7);
+  border-left: var(--a1) solid var(--rand);
   border-radius: 0 var(--r) var(--r) 0;
   background: rgb(6 12 20 / 55%);
 }
@@ -2048,9 +2112,18 @@ button.sparkzeile-knopf:hover,
 }
 
 .wand-problem .signal {
-  width: var(--a4);
-  height: var(--a4);
+  width: var(--a5);
+  height: var(--a5);
   margin-top: 0;
+}
+
+/* Alarm und Warnung: getönte Zeile, damit sie in einer langen Liste vor
+   „unbekannt“ auffallen. */
+.wand-problem-crit {
+  background: color-mix(in srgb, var(--wand-krit) 22%, var(--wand-grund));
+}
+.wand-problem-warn {
+  background: color-mix(in srgb, var(--wand-warn) 14%, var(--wand-grund));
 }
 
 .wand-problem-text {
@@ -2064,6 +2137,7 @@ button.sparkzeile-knopf:hover,
 .wand-problem-name {
   flex-shrink: 0;
   max-width: 70%;
+  font-size: var(--s1);
   font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2074,7 +2148,7 @@ button.sparkzeile-knopf:hover,
   flex: 1;
   min-width: 0;
   color: var(--wand-leise);
-  font-size: var(--s-1);
+  font-size: var(--s0);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2085,7 +2159,13 @@ button.sparkzeile-knopf:hover,
   margin: 0;
   padding-left: var(--a3);
   color: var(--wand-leise);
-  font-size: var(--s-1);
+  font-size: var(--s0);
+}
+
+.wand-problem-mehr {
+  display: flex;
+  align-items: center;
+  min-height: var(--a7);
 }
 
 .wand-neu {
@@ -2152,16 +2232,35 @@ button.sparkzeile-knopf:hover,
   background: var(--kenn);
 }
 
-/* Hochkant (z. B. gedrehter Bildschirm): Leiste unter das Diagramm */
-@media (max-aspect-ratio: 5/4) {
+/* Fast quadratischer Bildschirm (5:4, 4:3): Die Leiste ist schmal, die
+   Zahlen stehen dann in zwei Spalten, damit vierstellige Werte passen. */
+@media (min-aspect-ratio: 1001/1000) and (max-aspect-ratio: 155/100) {
+  .wand-zaehler {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wand-seite {
+    padding: var(--a5) var(--a5) var(--a4);
+  }
+}
+
+/* Hochkant (z. B. gedrehter Bildschirm): Leiste unter das Diagramm. Die
+   Sonne bleibt ein Quadrat in voller Breite, der Rest gehört der Leiste. */
+@media (max-aspect-ratio: 1/1) {
   .wand {
     flex-direction: column;
   }
+  .wand-teilung {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 100vw) minmax(calc(20 * var(--wand-em)), 1fr);
+  }
   .wand-seite {
-    flex: 0 0 auto;
-    max-height: 45vh;
     border-left: 0;
     border-top: 1px solid #1d2b3b;
+  }
+  /* Knöpfe nach oben, unten läge die Liste darunter */
+  .wand .wand-bedienung {
+    top: var(--a4);
+    bottom: auto;
   }
 }
 
@@ -2205,6 +2304,45 @@ button.sparkzeile-knopf:hover,
 
 .wand .sonne-seg {
   stroke-width: 2.5;
+}
+
+/* Wandanzeige: Was kein Problem ist, steht leise. OK und Wartung als dunkle
+   Fläche mit heller Schrift; „unbekannt“ nur am Gerät selbst grau, die Ringe
+   darüber gedämpft, damit eine große Gruppe ohne Daten nicht lauter ist als
+   ein Alarm. Warnung, Alarm und bestätigt bleiben in voller Farbe bis in
+   die Mitte. */
+.wand .sonne-ok {
+  fill: var(--wand-ok-leise);
+}
+.wand .sonne-wartung {
+  fill: var(--wand-wartung-leise);
+}
+.wand .sonne-unknown.sonne-ring {
+  fill: var(--wand-unbek-leise);
+}
+.wand .sonne-text-ok {
+  fill: var(--wand-text-ok);
+  font-weight: 400;
+}
+.wand .sonne-text-wartung {
+  fill: var(--wand-text-wartung);
+  font-weight: 400;
+}
+.wand .sonne-text-unknown.sonne-text-ring {
+  fill: var(--wand-tinte);
+}
+
+/* Zustandsform an der Außenkante eines Geräts mit Problem, in der Farbe der
+   Schrift auf dem Segment. */
+.sonne-form {
+  color: var(--wand-text-dunkel);
+}
+.sonne-form.sonne-text-quittiert,
+.sonne-form.sonne-text-unknown {
+  color: var(--wand-auf-signal);
+}
+.sonne-form.kenn {
+  color: var(--auf-kenn);
 }
 
 /* 1.0.2: dunkler Grund hinter der Sonne (zeigt die Fugen zwischen den Ringen)
@@ -5618,7 +5756,7 @@ td > .kenn-marke:first-child {
   --f-marke: #45c3e6;
   --f-linie: #4d6887;
   --f-karte: #14283f;
-  overflow-x: auto;
+  overflow: hidden;
   color: var(--nacht-tinte);
   background:
     radial-gradient(circle at 1px 1px, rgb(255 255 255 / 7%) 1px, transparent 1.5px) 0 0 / 22px 22px,
@@ -5630,9 +5768,34 @@ td > .kenn-marke:first-child {
     0 1px 2px var(--schatten);
 }
 
-.netzbild-flaeche {
+.netzbild-halter {
   position: relative;
   margin: 0 auto;
+}
+
+.netzbild-flaeche {
+  position: relative;
+  transform-origin: 0 0;
+}
+
+/* 1.0.16: Zoom und Vollbild über dem Netzbild */
+.netzbild-werkzeug {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--a1);
+  margin-bottom: var(--a1);
+}
+
+.netzbild-zoom {
+  min-width: 3.5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.netzbild-rahmen.netzbild-voll {
+  overflow-y: auto;
+  border-radius: 0;
 }
 
 .netzbild-linien {
@@ -6101,4 +6264,10 @@ td > .kenn-marke:first-child {
 
 .sensoren-tabelle td:last-child select {
   max-width: 8.5rem;
+}
+
+/* 1.0.16: „nur für Modelle“ an Einträgen eines Vorlagensatzes */
+.modelle-feld {
+  min-width: 10rem;
+  flex: 1 1 10rem;
 }

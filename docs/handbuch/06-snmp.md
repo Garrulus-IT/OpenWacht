@@ -12,6 +12,11 @@ Gelesen werden feste Werte (keine MIB-Dateien): Name, Laufzeit (Neustart), CPU, 
 Schnittstellen mit Verkehr, Temperaturen, Toner, USV und RAID bei Synology. „Schnittstelle down“ alarmiert nur
 für Ports, die man als überwacht markiert. Antwortet ein Gerät drei Intervalle nicht, gibt es „antwortet nicht“.
 
+**Verkehr mit 32-Bit-Zählern (ab 1.0.16):** Hat ein Gerät für einen Port nur 32-Bit-Zähler (ohne `ifHCInOctets`),
+läuft der Zähler an schnellen Ports zwischen zwei Abfragen womöglich mehrfach über, an 1 Gbit/s alle 34 Sekunden. Wie
+oft, verraten die Zähler nicht. OpenWacht zeigt den Verkehr dann als Untergrenze mit „≥“; genau wird er mit
+64-Bit-Zählern (SNMP v2c oder v3 statt v1) oder einem kürzeren Abfrageintervall.
+
 **Bild der Ports (ab 1.0.10):** Hat ein Gerät mindestens acht physische Ports, steht über der Tabelle der
 Schnittstellen ein Bild wie die Frontplatte: zwei Reihen, ungerade Ports oben, gerade unten, Uplinks rechts abgesetzt.
 Die Nummer zählt die physischen Ports in der Reihenfolge des Geräts; der Name des Geräts für den Port steht in den
@@ -87,17 +92,47 @@ switch-og1;10.20.0.21;Hauptsitz/Keller;Switche Hauptsitz;
 nas-archiv;10.20.0.30;Hauptsitz;;std-ping
 ```
 
-- Kopfzeile Pflicht, nur `name` muss darin stehen; Trennzeichen `;` oder `,`; höchstens 500 Zeilen, 256 KiB.
+- Kopfzeile Pflicht, nur `name` muss darin stehen; Trennzeichen `;` oder `,`; beliebig viele Zeilen, Datei bis 32 MiB.
 - Hat Excel jede Zeile als **ein** Feld in Anführungszeichen gespeichert (passiert, wenn fertige CSV-Zeilen in
   Spalte A eingefügt wurden), erkennt der Import das und liest den Inhalt der Felder. Einfacher: Text direkt ins
   Feld „Text einfügen“ kopieren oder die Datei im Editor als UTF-8 speichern.
 - `gruppe` als Pfad `Hauptsitz/Keller`; die Gruppen müssen schon bestehen.
 - `profil`: Name eines SNMP-Profils (nur Admins). Dann fragt die Zentrale per SNMP auf Port 161 alle 60 s ab.
 - `vorlage`: Name einer Sensor-Vorlage oder ID einer eingebauten (`std-ping`). Keine Agent-Vorlagen.
-- **Prüfen** zeigt je Zeile OK oder den Fehler. **Anlegen** geht erst, wenn alles fehlerfrei ist, und legt alles oder
-  nichts an. Namen, die es im Mandanten schon gibt, werden abgelehnt: Ein zweiter Import legt nichts doppelt an.
+- **Prüfen** zeigt je Zeile OK oder den Fehler. **Übernehmen** geht erst, wenn alles fehlerfrei ist, und übernimmt
+  alles oder nichts.
+- **Namen, die es im Mandanten schon gibt (ab 1.0.16):** Die Vorschau fragt je Zeile in der Spalte „Vorhanden“ (oder
+  für alle auf einmal): **Überspringen** (das Gerät bleibt, wie es ist), **Aktualisieren** (Adresse und Gruppe aus der
+  Datei übernehmen; leere Felder lassen den Wert, Sensoren und Verlauf bleiben; Profil und Vorlage gelten nur für neue
+  Geräte) oder **Löschen und neu anlegen** (das vorhandene Gerät wird mit Sensoren, SNMP-Abfrage und Agent gelöscht wie
+  bei „Gerät löschen“). Ohne Auswahl ist die Zeile ein Fehler; ein zweiter Import legt also nie etwas doppelt an.
+- **Wieder entfernen:** Nach dem Übernehmen steht jede Zeile mit ihrem Ergebnis da; neu angelegte Geräte lassen sich
+  einzeln oder alle zusammen wieder entfernen (mit ihren Sensoren).
 
 ![Vorschau mit einem Fehler (Gruppe fehlt)](bilder/import-vorschau.webp)
+
+## OIDs auslesen
+
+Welche OIDs kennt ein Modell wirklich, etwa für Lüfter oder Temperaturen? **OIDs auslesen …** (ab 1.0.16, nur Admins)
+steht im SNMP-Teil eines Geräts. Es liest einen Teilbaum, Standard `1.3.6.1.4.1` (private OIDs aller Hersteller), für
+LANCOM `1.3.6.1.4.1.2356`, für die Standard-MIB `1.3.6.1.2.1`, und bietet ihn als Textdatei an, im Format von
+`snmpwalk -On` mit Systembeschreibung und sysObjectID im Kopf.
+
+- Nur lesend (GETNEXT/GETBULK), höchstens 20 000 Zeilen; bei mehr steht „Gekürzt“ in der Datei.
+- Fragt die Zentrale das Gerät ab, liest sie sofort. Fragt ein **Sammler** ab, holt er den Auftrag beim nächsten
+  Abgleich und liest mit seinen Zugangsdaten und Netzen (Agent ab 1.0.16; sonst meldet die Seite nach zehn Minuten, dass
+  der Sammler den Auftrag nicht erledigt hat).
+- Die Datei kann **vertrauliche Werte** des Geräts enthalten. Die Zentrale speichert sie nicht in der Datenbank; sie
+  liegt eine Stunde im Speicher, nur für die Person, die ausgelesen hat. Das Auslesen steht im Audit-Log
+  (`snmp.ausgelesen`).
+
+**Ohne Zentrale:** `tools/oidsauslesen` macht dasselbe als eigenes Programm (z. B. für ein Modell, das noch nicht in
+OpenWacht ist): `go build -o openwacht-oidsauslesen.exe ./tools/oidsauslesen`, starten, Adresse und Zugangsdaten
+eingeben (Passwörter werden nicht angezeigt). Gelesen werden Systemdaten, ENTITY-MIB, ENTITY-SENSOR-MIB, PoE und alle
+privaten OIDs; das Ergebnis steht in `oids_<adresse>_<datum>.txt`.
+
+Aus der Datei baut man eigene Sensoren (Typ „SNMP eigene OID“, [Kapitel 7](07-sensoren-und-vorlagen.md)) oder einen
+eigenen Vorlagensatz je Modell.
 
 ## Traps
 

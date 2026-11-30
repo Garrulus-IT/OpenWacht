@@ -5,6 +5,7 @@ package snmp
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -164,11 +165,13 @@ func TestSpaltenValidate(t *testing.T) {
 	if err := snap.ValidateCollected(now); err == nil || !strings.Contains(err.Error(), "spalten") {
 		t.Errorf("Snapshot mit unplausibler Spalte: %v", err)
 	}
-	if err := validateColumns(make([]ColumnValue, MaxExtraOIDs+1)); err == nil {
-		t.Error("33 Spalten angenommen")
+	// Keine Grenze für die Zahl der Spalten (1.0.16, früher 32).
+	viele := make([]string, 500)
+	for i := range viele {
+		viele[i] = fmt.Sprintf("1.3.6.1.4.1.9.%d", i)
 	}
-	if err := CheckColumns(make([]string, MaxExtraOIDs+1)); err == nil {
-		t.Error("33 Spalten angenommen")
+	if err := CheckColumns(viele); err != nil {
+		t.Errorf("500 Spalten: %v", err)
 	}
 	if err := CheckColumns([]string{"1.3.6", "1.3.6"}); err == nil {
 		t.Error("doppelte Spalte angenommen")

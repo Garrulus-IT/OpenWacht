@@ -1,7 +1,7 @@
 # 11. API tokens
 
-For scripts and other tools (inventory, ticket system). **Benutzer und Mandanten → API-Tokens → Token anlegen** (Users
-and tenants → API tokens → Create token; admins of the tenant, with confirmation): name, role **reader** (Leser) or
+For scripts and other tools (inventory, ticket system). **Benutzer und Zugänge → API-Tokens → Token anlegen** (Users
+and access → API tokens → Create token; admins of the tenant, with confirmation): name, role **reader** (Leser) or
 **operator**, 1–365 days.
 
 ![API tokens](../handbuch/bilder/api-tokens.webp)

@@ -135,6 +135,10 @@ type Interface struct {
 	OutErrors uint64   `json:"aus_fehler"`
 	InBps     *float64 `json:"ein_bps"`
 	OutBps    *float64 `json:"aus_bps"`
+	// Untergrenze (1.0.16): Bei 32-Bit-Zählern kann der Zähler zwischen zwei
+	// Abfragen mehrfach überlaufen sein (an 1 Gbit/s alle 34 s); wie oft,
+	// verraten die Zähler nicht. Die Raten sind dann nur eine Untergrenze.
+	Untergrenze bool `json:"untergrenze,omitempty"`
 	// neue Fehler seit der letzten Abfrage
 	NewErrors *uint64 `json:"fehler_neu"`
 	// SinceS (1.0.11): Sekunden seit dem letzten Wechsel des Zustands
@@ -529,6 +533,10 @@ func rates(snap, prev *Snapshot) {
 		if it.SpeedBps > 0 {
 			limit = float64(it.SpeedBps) * 1.1
 		}
+		// Passt in die Zeit zwischen den Abfragen mehr als ein voller
+		// 32-Bit-Zähler (oder ist die Geschwindigkeit unbekannt), ist die
+		// Rate nur eine Untergrenze.
+		it.Untergrenze = bits == 32 && (it.SpeedBps == 0 || float64(it.SpeedBps)/8*dt*1.1 >= 1<<32)
 		if d, ok := delta(p.InOctets, it.InOctets, bits); ok {
 			if r := float64(d) * 8 / dt; r <= limit {
 				it.InBps = &r

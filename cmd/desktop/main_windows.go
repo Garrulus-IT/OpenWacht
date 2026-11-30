@@ -31,6 +31,7 @@ const (
 	cmdAutostart
 	cmdEinrichten
 	cmdBeenden
+	cmdUpdate
 )
 
 type app struct {
@@ -394,6 +395,7 @@ func (a *app) menue() {
 	add(cmdEinrichten, "Anmeldung ändern …", 0)
 	pAppendMenuW.Call(m, mfSeparator, 0, 0)
 	add(0, version.String("openwacht-desktop"), mfGrayed)
+	add(cmdUpdate, "Nach Update suchen …", 0)
 	add(cmdBeenden, "Beenden", 0)
 	var p point
 	pGetCursorPos.Call(uintptr(unsafe.Pointer(&p)))
@@ -444,6 +446,8 @@ func (a *app) befehl(id int) {
 			a.altAbmelden()
 			a.neuAngemeldet(cfg, sitzung)
 		}
+	case cmdUpdate:
+		a.updateSuchen(false)
 	case cmdBeenden:
 		n := a.nid()
 		pShellNotifyIconW.Call(nimDelete, uintptr(unsafe.Pointer(&n)))
@@ -572,6 +576,7 @@ func (a *app) neuAngemeldet(cfg desktop.Config, sitzung *desktop.Sitzung) {
 		a.aktualisieren(true)
 	}
 	a.jetztAbfragen()
+	a.updateSuchen(true)
 }
 
 // abmelden: Sitzung beenden bzw. Token löschen und neu anmelden; ohne

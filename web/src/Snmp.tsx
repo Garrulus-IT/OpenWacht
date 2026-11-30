@@ -30,6 +30,7 @@ import { useQuelle } from "./quelle";
 import { bitrate, laufzeit, Pegel, prozent } from "./Pegel";
 import { bytes, vor } from "./zeit";
 import { TrapTeil } from "./Traps";
+import { OidsAuslesen } from "./OidsAuslesen";
 
 // Anzeige der v3-Verfahren
 export const authText: Record<string, string> = {
@@ -46,6 +47,16 @@ export const privText: Record<string, string> = {
   aes192c: "AES-192 (Cisco/Reeder)",
   aes256c: "AES-256 (Cisco/Reeder)",
 };
+
+
+// Raten aus 32-Bit-Zählern, die zwischen zwei Abfragen mehrfach übergelaufen
+// sein können, sind nur eine Untergrenze (1.0.16).
+const untergrenzeText =
+  "Mindestens: Das Gerät hat für diesen Port nur 32-Bit-Zähler, die bei dieser Geschwindigkeit zwischen zwei Abfragen mehrfach überlaufen können. Genau wird es mit 64-Bit-Zählern (ifHCInOctets) oder einem kürzeren Abfrageintervall.";
+function rate(i: { untergrenze?: boolean }, bps: number | null) {
+  if (bps === null) return "–";
+  return (i.untergrenze ? "≥ " : "") + bitrate(bps);
+}
 
 export function versionText(q: Snmp) {
   if (q.version === "3") return `SNMPv3 (${authText[q.v3_auth ?? ""] ?? q.v3_auth}, ${privText[q.v3_priv ?? ""] ?? q.v3_priv})`;
@@ -462,7 +473,8 @@ export function SnmpTeil(props: {
                 </dd>
                 <dt>Verkehr</dt>
                 <dd>
-                  ein {i.ein_bps !== null ? bitrate(i.ein_bps) : "–"}, aus {i.aus_bps !== null ? bitrate(i.aus_bps) : "–"}
+                  ein {rate(i, i.ein_bps)}, aus {rate(i, i.aus_bps)}
+                  {i.untergrenze && <div className="klein">{untergrenzeText}</div>}
                 </dd>
                 <dt>Neue Fehler</dt>
                 <dd>{i.fehler_neu ?? "–"}</dd>
@@ -605,8 +617,8 @@ export function SnmpTeil(props: {
                       {i.admin_an ? ifStatusText[i.status] : "abgeschaltet"}
                     </td>
                     <td>{geschwindigkeit(i.geschwindigkeit_bps)}</td>
-                    <td>{i.ein_bps !== null ? bitrate(i.ein_bps) : "–"}</td>
-                    <td>{i.aus_bps !== null ? bitrate(i.aus_bps) : "–"}</td>
+                    <td title={i.untergrenze ? untergrenzeText : undefined}>{rate(i, i.ein_bps)}</td>
+                    <td title={i.untergrenze ? untergrenzeText : undefined}>{rate(i, i.aus_bps)}</td>
                     <td>{i.fehler_neu ?? "–"}</td>
                     <td>
                       <button
@@ -688,6 +700,8 @@ export function SnmpTeil(props: {
       {m && <SnmpVerlauf snmpId={q.id} schnittstellen={verlaufSchnittstellen(m, q.ueberwacht)} />}
 
       {q.traps && <TrapTeil q={q} darfPflegen={props.darfPflegen || props.darfAdmin} jetzt={props.jetzt} melden={props.melden} />}
+
+      {props.darfAdmin && <OidsAuslesen geraetId={props.g.id} geraetName={props.g.name} />}
 
       {(props.darfPflegen || props.darfAdmin) && (!props.ohneAktionen || entfernen) && (
         <div className="aktionen">

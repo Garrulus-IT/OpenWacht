@@ -167,6 +167,8 @@ export interface Agent {
   zertifikat_bis: string;
   messwerte: Messwerte | null;
   wartung: Wartung | null;
+  // 1.0.16: letzte Meldung abgelehnt (z. B. Uhr falsch), seitdem keine angenommen
+  abgelehnt?: { am: string; grund: string } | null;
 }
 
 export interface AgentToken {
@@ -209,6 +211,7 @@ export interface CheckZiel {
   kritisch_ueber?: number;
   warnung_unter?: number;
   kritisch_unter?: number;
+  hysterese?: number; // 1.0.16
   gleich?: string;
   // Prozess
   mindestens?: number;
@@ -241,6 +244,7 @@ export interface CheckZiel {
   einheit?: string;
   // 1.0.10, snmp_oid: den Text des Geräts selbst als Messwert anzeigen
   text_zeigen?: boolean;
+  erst_nach_anlauf?: boolean;
   // 1.0.5: automatische Windows-Dienste, die nicht zählen
   ausnahmen?: string[];
 }
@@ -251,6 +255,7 @@ export interface VorlagenSatz {
   name: string;
   notiz: string;
   sensoren: Vorlage[];
+  modelle?: string[]; // 1.0.16: Satz nur für diese Modelle
   // nur eigene Sätze (0.46.0)
   mandant_id?: string;
   geaendert?: string;
@@ -270,6 +275,7 @@ export interface Vorlage {
   geaendert?: string;
   kennfarbe_id?: string; // 1.0.1: nur in eigenen Vorlagensätzen
   fehlversuche?: number | null; // 1.0.6: null = Standard der Zentrale
+  modelle?: string[]; // 1.0.16: nur für diese Modelle (Vorlagensätze)
 }
 
 export interface Check {
@@ -456,6 +462,8 @@ export interface SnmpSchnittstelle {
   hc: boolean;
   ein_bps: number | null;
   aus_bps: number | null;
+  // 1.0.16: 32-Bit-Zähler, der zwischen zwei Abfragen mehrfach übergelaufen sein kann: Raten nur Untergrenze
+  untergrenze?: boolean;
   fehler_neu: number | null;
   // 1.0.11: Sekunden seit dem letzten Wechsel des Zustands, falls das Gerät es meldet
   seit_s?: number;

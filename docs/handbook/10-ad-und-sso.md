@@ -1,6 +1,6 @@
 # 10. Sign-in via AD and SSO
 
-Under **Benutzer und Mandanten → Anmeldung (AD, SSO)** (Users and tenants → Sign-in), the admin of a tenant connects a
+Under **Benutzer und Zugänge → Anmeldung (AD, SSO)** (Users and access → Sign-in), the admin of a tenant connects a
 directory. Sub-tenants without their own connection use the nearest one above. Local accounts remain alongside and take
 precedence for the same address (emergency access if AD fails).
 

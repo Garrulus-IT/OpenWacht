@@ -5,6 +5,51 @@ in German with a translation in brackets. Links point to the [English handbook](
 
 ## Unreleased
 
+- **Desktop app: update via the central server, clipboard, CSV.** The app finds a newer setup on the central server and
+  installs it after asking, only with signed checksums (`SHA256SUMS.sig`; for this the central server serves
+  `SHA256SUMS` and `SHA256SUMS.sig` under downloads). Copied content does not end up in the clipboard history or the
+  cloud. The app shows CSV files in Explorer instead of opening them with Excel (findings H1, H2, H5).
+- **Hysteresis and flapping protection.** Sensors with thresholds get a hysteresis: they only become milder when the
+  value has left the threshold by this distance. If a sensor changes its state four times or more within 30 minutes, it
+  only becomes OK again after three good results in a row. The central server decides both, also for older agents
+  (migration 0072).
+- **History of measurements.** Sensors with a number as measurement (temperature, fans, PoE, performance counters, file
+  age, JSON values …) have a graph with mean, minimum and maximum in their history, condensed to 5 minutes and 1 hour
+  like the other histories; also for older agents (migration 0071).
+- **Wall display readable from a distance.** The overview merges devices without problems per group into one dark
+  field with their number; devices with problems stand alone, wide, with name and state shape. OK and maintenance are
+  quiet, Warnung and Kritisch loud. Type and spacing grow with the screen, the sun uses the full height, the list
+  “Aktuell” the rest (several columns, as many lines as fit). With very many problems, devices of a group merge so the
+  display stays readable with several thousand devices. The view “Alle Namen” (all names) still shows every device
+  ([chapter 4](handbook/04-hosts.md#dashboard-and-wall-display)).
+- **Repeatable tests (B7).** `go test -count=N` runs every repetition of the central server tests on a fresh test
+  database; a database test counted audit entries absolutely.
+- **Network map without horizontal scrolling.** The network map under Topologie adapts to the width: levels with many
+  devices wrap into further rows, parts stand side by side until the line is full. Lines across a row run through a
+  lane at the edge instead of across the cards. Zoom (− / + / 100 %, remembered in the browser) and full screen.
+- **Fans and models.** Template sets know “only for models”: an entry is only created on devices whose system description
+  or sysObjectID matches. New built-in sets per LANCOM model: GS-3510XP, GS-3628XUP, GS-3652XP (LCOS SX 4.x) and
+  GS-4530XP, XS-6128QF (LCOS SX 5.x, from the MIB, not yet measured). SNMP OID sensors can check “below” thresholds only
+  after the first start: models without fans report 0 and stay without alert; the fan in the set “LANCOM 3000” now does
+  this (migration 0070). Fan sensors already created stay as they are.
+- **Remove a sensor on several devices.** In “Mehrere bearbeiten” delete a sensor by name on all marked devices,
+  optionally only where it is critical right now.
+- **Read OIDs.** Admins read a subtree in the SNMP part of a device and download it as a text file (like snmpwalk),
+  directly from the central server or via the collector (agent from 1.0.16). None of it is stored.
+- **Fixed:** the database rejected own template sets with “Fehlversuche bis zum Alarm” on an entry (“Ungültige
+  Eingabe”).
+- **No more quantity limits.** Devices, sensors, SNMP sensors per device, groups, templates and template sets (also
+  sensors per set), trap rules, maintenance windows, alert channels and their recipients (mail and SMS), API tokens, SNMP
+  profiles, watched interfaces, allowed networks, alert targets, widgets and pages of the start page are no longer
+  counted. “Vorlage anwenden” and “Gruppe zuordnen” work for any number of devices at once. Mails to more than 100
+  recipients go out in several deliveries. Technical limits remain (field lengths, depth of the group tree, protection
+  against too many sign-in attempts and requests); migration 0069. Internal maximums in the queries for alerts,
+  maintenance and traps are gone as well. From 1.0.16 an agent accepts any number of sensors, and as a collector any
+  number of devices and custom OIDs per device; older agents still get at most 200 sensors, 500 devices and 32 custom
+  OIDs per device (they reject more entirely), and the central server logs a warning.
+- **CSV import: choice for existing names.** Instead of “Ein Gerät mit diesem Namen gibt es im Mandanten schon” the
+  preview asks per line or for all: skip, update (address, group) or delete and recreate. After applying, newly created
+  devices can be removed again one by one or all together. No limit of 500 lines any more (file up to 32 MiB).
 - **Setup with its own window for agent and desktop app.** `openwacht-agent-setup_<version>_<arch>.exe` sets up the
   agent: central server and token with a connection test (does not use up the token), sensors, collector, installation
   with progress, and finally the state of the service. The token is passed to the agent through standard input and
@@ -68,6 +113,29 @@ in German with a translation in brackets. Links point to the [English handbook](
 - **Agent setup: port of the central server.** If the address has no port (for example the address of the web
   interface `https://openwacht.example.com/`), the setup adds the agent port `:8444`. Until now the connection test then
   reported “certificate does not match the token”.
+- **Host list: agent version.** The row of a host shows the version of its agent (“Agent 1.0.15 meldet sich”), agents
+  older than the central server with “(älter)”; the detail view marks the version as older than the central server.
+- **Settings › Backups:** the list shows the last three backups, older ones can be expanded, plus the space the existing
+  backups take up together, and the free space with an estimate of how many more backups it holds (warning from 90 %
+  or fewer than three).
+- **Administration reorganised.** Instead of “Benutzer und Mandanten” (users and tenants) with six tabs and “Downloads”
+  next to it, the sidebar shows **Mandanten** (tenants), **Benutzer und Zugänge** (users and access: users, API tokens,
+  sign-in AD/SSO) and **Agents** (tokens, updates, downloads); the desktop app likewise. Old addresses (`/verwaltung/…`,
+  `/downloads`) lead to the new place.
+- **Agent updates for agents before 1.0.0:** instead of “will be updated at the next report” the page says that they need
+  the MSI or package installed by hand once; they usually do not know an update key yet.
+- **SNMP: traffic with 32-bit counters.** If a 32-bit counter can wrap several times between two polls (fast ports
+  without 64-bit counters), the traffic was silently too low. Now it is shown as a lower bound with “≥” and a note
+  ([chapter 6](handbook/06-snmp.md)).
+- **Rejected reports visible:** if the central server rejects an agent’s report (usually: wrong clock), the reason is shown
+  at the host, e.g. “Uhr des Agents geht 20 Min. vor” (agent clock 20 min ahead), instead of just “not reporting”
+  (migration 0067).
+- **Agent when the central server is down:** it sends the sensor results with a growing interval (up to 5 minutes)
+  instead of every 5 seconds and warns once, then at most hourly; after the outage a note “wieder gesendet” (sent again).
+- **Central server log:** if a peer closes the connection before the TLS handshake (TCP sensor or scanner on the central
+  server’s port), this only goes to the debug log instead of a “TLS handshake error” on every run.
+- **Database:** no SECURITY DEFINER function is executable by PUBLIC any more (migration 0068; affected 21 trigger
+  functions, without effect, but untidy). A test keeps it that way.
 
 ## 1.0.14
 

@@ -16,11 +16,11 @@ import (
 // Jeder Sensor eines eingebauten Satzes ist ein gültiges Vorlagenziel.
 func TestVorlagensaetzeGueltig(t *testing.T) {
 	seen := map[string]bool{}
-	if len(builtinSets) != 19 {
+	if len(builtinSets) != 24 {
 		t.Fatalf("Sätze: %d", len(builtinSets))
 	}
 	for _, set := range builtinSets {
-		if !strings.HasPrefix(set.ID, "satz-") || set.Name == "" || len(set.Sensoren) == 0 || len(set.Sensoren) > maxSetItems ||
+		if !strings.HasPrefix(set.ID, "satz-") || set.Name == "" || len(set.Sensoren) == 0 ||
 			len([]rune(set.Notiz)) > maxSetNote || len([]rune(set.Name)) > 60 {
 			t.Errorf("Satz %+v", set)
 		}

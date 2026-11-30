@@ -80,6 +80,17 @@ bleiben die gespeicherte Anmeldung und der Autostart-Eintrag. Wer sie los sein w
 `openwacht-desktop entfernen` aus; danach über die Anmeldeinformationsverwaltung („OpenWacht Desktop“) und
 Task-Manager → Autostart.
 
+**Update über die Zentrale (ab 1.0.16):** Nach der Anmeldung schaut die App still, ob auf der Zentrale (Seite
+„Downloads“) ein neueres Setup der Desktop-App liegt, und meldet es im Infobereich. **Nach Update suchen …** im Menü
+lädt es nach Rückfrage, startet das Setup und beendet sich. Geladen wird nur, wenn die Prüfsummen der Zentrale
+(`SHA256SUMS`) mit einem der Offline-Update-Schlüssel signiert sind (`SHA256SUMS.sig`, wie bei den Agent-Updates,
+[Kapitel 15](15-signieren-und-verteilen.md)) und das Setup zu seiner Prüfsumme passt; sonst bitte von Hand installieren.
+
+**Zwischenablage (ab 1.0.16):** Was die App kopiert (Link einer Wandanzeige, neues Passwort), landet nicht im Verlauf
+der Zwischenablage (Win+V) und nicht in der Cloud-Zwischenablage. **CSV-Dateien** (z. B. die Rezertifizierung) öffnet
+die App nicht mit Excel, sondern zeigt sie markiert im Explorer: Formeln in einer CSV-Datei würde Excel sonst
+ausführen.
+
 **Umzug von der bisher kopierten exe:** Wer die App bis 1.0.14 selbst nach `%LOCALAPPDATA%\Programs\OpenWacht`
 gelegt hat: Setup installieren, die neue App einmal starten (ist „Mit Windows starten“ an, zeigt der Eintrag danach auf
 die neue Datei), die alte App beenden und den alten Ordner löschen. War der Autostart an, prüfen unter Task-Manager →
@@ -98,7 +109,7 @@ Farben, Schriften (D-DIN, JetBrains Mono) und Zustandsformen.
 
 - **Seitenleiste links** wie im Browser: Wortmarke, **Mandant** mit „mit Untermandanten“, darunter Überwachen,
   Einrichten und Verwaltung. **alle Punkte** (Dashboard, Hosts, Topologie, Zertifikate, Alarme, Berichte,
-  Sensor-Vorlagen, SNMP-Profile, Wandanzeigen, Wartung, Benutzer und Mandanten) sind Seiten der App wie im Web; „Im
+  Sensor-Vorlagen, SNMP-Profile, Wandanzeigen, Wartung, Mandanten, Benutzer und Zugänge, Agents) sind Seiten der App wie im Web; „Im
   Browser öffnen“ oben rechts zeigt dieselbe Seite für denselben Mandanten im Browser. Unten: Konto bzw. Token und Rolle, Zentrale, Verbindung mit Stand, **Darstellung**
   (wie System, Hell, Dunkel) und **Abmelden**. Mandant, Schalter und Darstellung merkt sich die App.
 - **Kopf** mit Brotkrumen („Dashboard › web01“), Knöpfen der Seite („Host hinzufügen“, „Im Browser öffnen“) und der
@@ -145,13 +156,15 @@ Farben, Schriften (D-DIN, JetBrains Mono) und Zustandsformen.
   Vorlagen zusammen und wenden Vorlage oder Satz auf angekreuzte Geräte oder alle Geräte einer Gruppe an (mit Liste der
   übersprungenen). Darunter die **Kennfarben** mit Anlegen, Ändern (Kontrast je 3:1 auf hell und dunkel wird geprüft)
   und Löschen. Die Kennfarbe eines neuen Eintrags in einem Satz wählt man im Browser.
-- **Benutzer und Mandanten** (nur mit Anmeldung über ein Konto) mit den Reitern des Webs für den links gewählten
-  Mandanten: **Mandanten** (Untermandant anlegen bzw. beantragen, umbenennen, Rezertifizierung als PDF oder CSV in den
-  Ordner Downloads, löschen; Anträge freigeben oder ablehnen), **Benutzer** (anlegen mit Startpasswort, Rolle ändern,
-  Passwort neu setzen und kopieren, deaktivieren, aktivieren, löschen), **Agent-Tokens** (widerrufen), **Agent-Updates**
-  (Automatik, Freigabe für angekreuzte Agents, als Betreiber Pakete hochladen und löschen), **API-Tokens** (anlegen mit
-  Code aus der App, das Token erscheint einmal zum Kopieren; widerrufen) und **Anmeldung (AD, SSO)** (anbinden und
-  bearbeiten in zwei Schritten, testen, löschen; Speichern und Löschen mit Code). Den Mandanten wählt man links oben.
+- **Mandanten, Benutzer und Zugänge, Agents** (nur mit Anmeldung über ein Konto), aufgeteilt wie im Web, jeweils für
+  den links gewählten Mandanten: **Mandanten** (Untermandant anlegen bzw. beantragen, umbenennen, Rezertifizierung als
+  PDF oder CSV in den Ordner Downloads, löschen; Anträge freigeben oder ablehnen); **Benutzer und Zugänge** mit den
+  Reitern **Benutzer** (anlegen mit Startpasswort, Rolle ändern, Passwort neu setzen und kopieren, deaktivieren,
+  aktivieren, löschen), **API-Tokens** (anlegen mit Code aus der App, das Token erscheint einmal zum Kopieren;
+  widerrufen) und **Anmeldung (AD, SSO)** (anbinden und bearbeiten in zwei Schritten, testen, löschen; Speichern und
+  Löschen mit Code); **Agents** mit den Reitern **Tokens** (widerrufen) und **Updates** (Automatik, Freigabe für
+  angekreuzte Agents, als Betreiber Pakete hochladen und löschen). Die Downloads zeigt nur das Web. Den Mandanten wählt
+  man links oben.
 - **Gerät bzw. Auswahl:** oben Name, Adresse, Gruppe, Agent und Wartung mit Marken je Zustand („nur ansehen (Rolle
   Leser)“, wo die Rolle nur lesen darf), darunter die Befehle „+ Sensor“, „Jetzt abfragen“, „Alarm bestätigen …“,
   „Wartung …“, „Pausieren“, rechts „Nur Probleme“ und „Mehr“ (was nicht in die Zeile passt, steht dort). Die
@@ -179,7 +192,7 @@ Zentrale (wie im Browser, nicht Port 8444) und der Wahl **„Anmelden mit“**:
   fragt dann von selbst („Die Sitzung ist abgelaufen.“). Gespeichert wird nur die E-Mail-Adresse. Passkey und SSO gehen
   nur im Browser; ein Konto, das die Zwei-Faktor-Anmeldung erst einrichten muss, richtet sie zuerst im Browser ein.
 - **API-Token:** für einen Rechner, der nur im Infobereich wacht und auch nach Neustarts ohne Anmeldung melden soll. Das
-  Token legt man unter **Benutzer und Mandanten › API-Tokens** an, Rolle **Operator** zum Pflegen oder **Leser** nur zum
+  Token legt man unter **Benutzer und Zugänge › API-Tokens** an, Rolle **Operator** zum Pflegen oder **Leser** nur zum
   Ansehen ([Kapitel 11](11-api-tokens.md)); Admin-Rechte bekommt ein Token nie. Ein Operator-Token ist so mächtig wie
   ein Operator-Konto ohne zweiten Faktor: nur auf dem eigenen Rechner und mit kurzer Laufzeit. Es liegt in der
   **Windows-Anmeldeinformationsverwaltung** (Eintrag „OpenWacht Desktop“), nie in einer Datei.
@@ -261,7 +274,7 @@ unter *Konfiguration → Gruppen*.
 2. *Alarme → Kanäle → Kanal anlegen → SMS (brevis.one)*: Gateway wählen, API-Benutzer und Passwort eintragen,
    **Fingerabdruck holen** (TLS-Verbindung ohne Anfrage und ohne Zugangsdaten). Den angezeigten Fingerabdruck mit dem
    Zertifikat in der Oberfläche des Gateways vergleichen.
-3. Empfänger wählen: **Benutzer** mit Rolle in diesem Mandanten (höchstens 20) oder eine **Gruppe** auf dem Gateway.
+3. Empfänger wählen: **Benutzer** mit Rolle in diesem Mandanten oder eine **Gruppe** auf dem Gateway.
    Freitext mit Telefonnummern gibt es bewusst nicht.
 4. Optional **„Bei neuen kritischen Problemen zusätzlich anrufen“** (Parameter `ring`; laut Hersteller nur Geräte ab
    2021 und nur mit einer SIM-Karte mit Sprache) und **„Gateway überwachen“**.

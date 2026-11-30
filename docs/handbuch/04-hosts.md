@@ -47,6 +47,10 @@ nach Name, Adresse oder Gruppe und „alle“. Die Leiste unten wirkt auf alle m
   übersprungen wurde (z. B. SNMP-Sensoren bei Geräten ohne SNMP).
 - **Wartung …:** Wartung mit Dauer und Grund setzen; **Wartung beenden** für alle markierten in Wartung.
 - **Gruppe …:** einer Gruppe zuordnen oder aus ihr nehmen; geht nur für Geräte eines Mandanten.
+- **Sensor entfernen … (ab 1.0.16):** einen Sensor nach Namen an allen markierten Geräten löschen, zum Beispiel
+  „LANCOM: Lüfter“. Die Liste schlägt die Namen der Sensoren an den markierten Geräten vor, mit der Zahl der kritischen.
+  Mit **„Nur dort, wo er gerade kritisch ist“** bleiben die Sensoren an Geräten, an denen er passt. „Prüfen“ nennt erst
+  die Zahl, dann wird gelöscht (mit Verlauf und Zustand, im Audit-Log als `check.name_geloescht`).
 
 Jede Aktion läuft je Gerät mit deinen Rechten. Was scheitert, steht danach mit Grund da; der Rest ist erledigt.
 
@@ -102,6 +106,10 @@ den Switches eingeschaltet sein.
 
 - Jedes Gerät steht als Karte mit seinem Zustand; ein Klick öffnet es unter Hosts. Das Gerät mit den meisten
   Verbindungen steht oben, die anderen in Ebenen darunter.
+- Ab 1.0.16 passt sich das Bild der Breite an und scrollt nie seitlich: Eine Ebene mit mehr Geräten, als nebeneinander
+  passen, bricht in weitere Reihen um; Linien über eine Reihe hinweg laufen durch eine Gasse am Rand. Über dem Bild
+  ändern **− / +** die Größe der Karten (**100 %** setzt zurück, der Browser merkt sich die Wahl), **Vollbild** nutzt
+  den ganzen Bildschirm.
 - Jede Linie ist eine gemeldete Verbindung, an beiden Enden steht der Port. Eine dicke Linie steht für mehrere
   Verbindungen zwischen denselben Geräten (zum Beispiel ein Bündel).
 - Ein Nachbar wird einem Gerät zugeordnet, wenn sein LLDP-Name zum Namen des Geräts in OpenWacht passt oder zu dem
@@ -148,8 +156,8 @@ Ab 1.0.7 ist es frei anpassbar. „✎ Anpassen“ schaltet in den Bearbeiten-Mo
 - **Reihenfolge:** am ⠿ ziehen oder ▲▼. Lücken füllt das Raster von selbst mit den nächsten passenden Widgets.
 - **⚙ Einstellungen:** eigener Titel, Größe, Seite, fester Mandant und der Inhalt (Graph: Wert, Zeitraum, Gerät).
 - **⧉ verdoppeln, ✕ entfernen, „+ Widget hinzufügen“:** Jede Art gibt es beliebig oft, zum Beispiel „Zustand“ einmal
-  je Standort mit festem Mandanten. Höchstens 60 Widgets.
-- **Seiten:** bis zu acht benannte Seiten (z. B. „Leitstand“, „Auslastung“) als Reiter über dem Raster; „+ Seite“,
+  je Standort mit festem Mandanten. Widgets sind nicht begrenzt.
+- **Seiten:** beliebig viele benannte Seiten (z. B. „Leitstand“, „Auslastung“) als Reiter über dem Raster; „+ Seite“,
   „Umbenennen“ und „Seite löschen“ stehen im Bearbeiten-Modus rechts neben den Reitern.
 - **Standard wiederherstellen** verwirft alle Seiten und Widgets.
 
@@ -198,14 +206,29 @@ In der Liste der Wandanzeigen (nur Admins des Mandanten):
 
 ![Wandanzeige](bilder/wandanzeige.webp)
 
+Die Übersicht ist für den Blick aus der Entfernung gebaut:
+
+- **Laut ist nur, was ein Problem hat.** Geräte mit Warnung, Kritisch, Bestätigt oder Unbekannt stehen einzeln, breit,
+  mit Namen und Zustandsform und ragen über den Rand. Geräte, die OK oder in Wartung sind, stehen je Gruppe als ein
+  dunkles Feld mit ihrer Zahl („44 OK“, „5 Wartung“).
+- **Die Breite folgt der Wichtigkeit, nicht der Zahl der Geräte.** Eine Gruppe mit Problemen wird größer; 4000 gesunde
+  Geräte verdrängen nichts.
+- **Bei sehr vielen Problemen** fallen Geräte derselben Gruppe mit demselben Zustand zu einem Feld zusammen („37
+  Kritisch“), bei einer Störung überall bleibt je Gruppe ein Feld („12 Probleme“) in der Farbe des schlimmsten Zustands.
+  Die Namen stehen dann in der Liste „Aktuell“. So bleibt die Anzeige auch mit mehreren tausend Geräten lesbar.
+- **Schrift und Abstände wachsen mit dem Bildschirm:** Auf einem Bildschirm mit 2160 Zeilen ist alles doppelt so groß
+  wie bei 1080 Zeilen. Die Sonne nutzt die volle Höhe, der Rest der Breite gehört der Leiste.
+
 Rechts daneben (bei hochkant gestelltem Bildschirm darunter):
 
 - **Uhr** mit Sekunden, dazu „Stand“ der letzten Daten. Bleiben die Sekunden stehen, ist die Seite eingefroren
   (Browser hängt); fehlt die Verbindung zur Zentrale, erscheint ein roter Hinweis, nach zwei Minuten wird das
   Diagramm grau.
-- **Zahlen je Zustand**, Zustände ohne Gerät treten zurück.
+- **Zahlen je Zustand**, Zustände ohne Gerät treten zurück; Kritisch und Warnung stehen als volle Farbfläche.
 - **Aktuell:** die Geräte, die nicht OK sind, schlimmste zuerst, mit Mandant und Gruppe und gegebenenfalls dem Namen der
-  Kennfarbe; höchstens zwölf, der Rest als Zahl.
+  Kennfarbe. Die Liste füllt den Platz der Leiste, auf breiten Bildschirmen in mehreren Spalten. Passt nicht alles,
+  fallen Geräte derselben Gruppe mit demselben Zustand zu einer Zeile zusammen („12 Geräte“), zuerst bei Unbekannt,
+  zuletzt bei Kritisch; der Rest steht als Zahl.
 - **Kennfarben:** alle Kennfarben, die die Anzeige kennt, mit der Zahl der Geräte, die gerade in dieser Farbe stehen.
   Die Anzeige zeigt weiter nur Namen und Farben, keine Sensoren und keine Meldungen.
 

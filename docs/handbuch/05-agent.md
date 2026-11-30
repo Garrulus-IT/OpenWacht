@@ -192,7 +192,7 @@ Start-Service openwacht-agent
 
 ### Von der Zentrale laden
 
-**Seite „Downloads“ (ab 1.0.14):** Alle Agents (Windows, Linux, macOS, FreeBSD), die MSI, die Desktop-App und die
+**Agents → Downloads (ab 1.0.14, bis 1.0.15 eigene Seite):** Alle Agents (Windows, Linux, macOS, FreeBSD), die MSI, die Desktop-App und die
 Agent-Pakete liegen auf der Zentrale selbst und kommen mit jedem Update der Zentrale neu mit; herunterladen geht ohne
 Internet. Angeboten wird nur, was zur mitgelieferten `SHA256SUMS` passt; die Seite zeigt den Anfang der Prüfsumme, ein
 Klick darauf die ganze. Die Windows-Dateien eines Releases sind mit Authenticode signiert (Kapitel 15). Die Seite sehen
@@ -220,7 +220,7 @@ geprüften Build der empfohlene Weg.
 Das Token enthält den Fingerabdruck der Agent-CA: Der Agent vertraut beim ersten Kontakt nur genau dieser Zentrale.
 Er erzeugt seinen Schlüssel selbst und erneuert sein Zertifikat (30 Tage) automatisch. Für viele Rechner auf einmal:
 „Agents für mehrere Rechner …“ (Token für mehrere Registrierungen). Offene Tokens stehen unter
-**Benutzer und Mandanten → Agent-Tokens** und lassen sich dort widerrufen.
+**Agents → Tokens** und lassen sich dort widerrufen.
 
 ![Agent-Tokens](bilder/agent-tokens.webp)
 
@@ -302,3 +302,8 @@ grau.
 
 `openwacht-agent pruefen` sammelt einmal und zeigt die Werte, ohne zu senden. Meldet sich ein Agent 3 Minuten nicht,
 gibt es den Alarm „meldet sich nicht“.
+
+**Abgelehnte Meldungen (ab 1.0.16):** Nimmt die Zentrale die Meldung eines Agents nicht an, steht der Grund beim Host
+(„Meldung abgelehnt: …“) und im Detail des Agents, bis wieder eine Meldung angenommen wird. Häufigster Grund ist eine
+falsche Uhr: Mehr als 10 Minuten vor oder 24 Stunden nach der Zentrale lehnt sie ab („Uhr des Agents geht 20 Min.
+vor“). Dann die Zeit des Rechners und seinen Zeitserver prüfen.

@@ -19,8 +19,9 @@ neueste bleibt immer. Dateien gehören `svc_openwacht_db` mit Rechten 0600.
 
 ![Einstellungen: Installation und Sicherungen](bilder/einstellungen.webp)
 
-Die Liste der Sicherungen mit Größe und Zustand steht unter **Einstellungen → Sicherungen** (nur Betreiber). Sofort
-sichern:
+Die Liste der Sicherungen mit Größe und Zustand steht unter **Einstellungen → Sicherungen** (nur Betreiber): die letzten
+drei, ältere zum Aufklappen, dazu der freie Platz und für wie viele weitere Sicherungen er etwa reicht (ab 1.0.16).
+Sofort sichern:
 
 ```bash
 sudo -u svc_openwacht_db env OPENWACHT_DB_EIGENTUEMER="host=/run/postgresql user=openwacht_owner dbname=openwacht" \

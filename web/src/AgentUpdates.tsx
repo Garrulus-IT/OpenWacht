@@ -361,6 +361,11 @@ export function AgentUpdates(props: { ich: Ich; mandant: Mandant; bereich: Berei
                   <td>
                     {a.fehler ? (
                       <span className="text-warn">{a.fehler}</span>
+                    ) : a.freigegeben && neuer(a.freigegeben, a.version) && a.version && neuer("1.0.0", a.version) ? (
+                      <span className="text-warn">
+                        aktualisiert sich nicht selbst: Agents vor 1.0.0 kennen meist noch keinen Update-Schlüssel. Einmal das MSI bzw.
+                        Paket von Hand installieren (Kapitel 5), danach geht es automatisch.
+                      </span>
                     ) : a.freigegeben && neuer(a.freigegeben, a.version) ? (
                       "wird beim nächsten Melden aktualisiert"
                     ) : a.freigegeben ? (

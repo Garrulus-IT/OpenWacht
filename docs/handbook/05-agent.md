@@ -193,7 +193,7 @@ Start-Service openwacht-agent
 
 ### Download from the central server
 
-**Page “Downloads” (from 1.0.14):** all agents (Windows, Linux, macOS, FreeBSD), the MSI, the desktop app and the agent
+**Agents → Downloads (from 1.0.14, a page of its own up to 1.0.15):** all agents (Windows, Linux, macOS, FreeBSD), the MSI, the desktop app and the agent
 packages are on the central server itself and come with every update of the central server; downloading works without
 internet. Only what matches the included `SHA256SUMS` is offered; the page shows the start of the checksum, a click on
 it the full one. The Windows files of a release are signed with Authenticode (chapter 15). All signed-in users see the
@@ -220,8 +220,8 @@ needs, the package from the checked build remains the recommended way.
 
 The token contains the fingerprint of the agent CA: at first contact, the agent only trusts exactly this central server.
 It creates its key itself and renews its certificate (30 days) automatically. For many computers at once: “Agents für
-mehrere Rechner …” (token for several registrations). Open tokens are listed under **Benutzer und Mandanten →
-Agent-Tokens** and can be revoked there.
+mehrere Rechner …” (token for several registrations). Open tokens are listed under **Agents →
+Tokens** and can be revoked there.
 
 ![Agent tokens](../handbuch/bilder/agent-tokens.webp)
 
@@ -304,3 +304,8 @@ its allowed networks and only of its tenant. If it fails, there is an alert on t
 
 `openwacht-agent pruefen` collects once and shows the values without sending. If an agent does not report for 3
 minutes, there is the alert “meldet sich nicht” (not reporting).
+
+**Rejected reports (from 1.0.16):** If the central server does not accept an agent’s report, the reason is shown at the
+host (“Meldung abgelehnt: …”, report rejected) and in the agent’s details until a report is accepted again. The most
+common reason is a wrong clock: more than 10 minutes ahead of or 24 hours behind the central server is rejected (“Uhr
+des Agents geht 20 Min. vor”, agent clock 20 min ahead). Then check the computer’s time and its time server.

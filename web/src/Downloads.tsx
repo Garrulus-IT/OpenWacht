@@ -69,14 +69,14 @@ export function Downloads() {
   const { version, systeme } = q.daten;
   return (
     <section className="ansicht downloads" aria-labelledby="downloads-titel">
-      <h1 id="downloads-titel" className="sr-only">
+      <h2 id="downloads-titel" className="sr-only">
         Downloads
-      </h1>
+      </h2>
       <p className="klein">
         Agents und Programme zu dieser Zentrale (Version {version}). Die Dateien liegen auf der Zentrale selbst und kommen mit jedem
         Update der Zentrale neu mit; der Download braucht kein Internet. Angeboten wird nur, was zur mitgelieferten Prüfsumme passt.
         In einem Release sind die Windows-Dateien mit dem Code-Signing-Zertifikat von Garrulus IT signiert (in Windows: Eigenschaften →
-        Digitale Signaturen). Zum Anmelden eines Agents braucht es ein Token (Verwaltung → Benutzer und Mandanten → Agent-Tokens).
+        Digitale Signaturen). Zum Anmelden eines Agents braucht es ein Token (Agents → Tokens).
       </p>
       {systeme.length === 0 ? (
         <p className="leer">

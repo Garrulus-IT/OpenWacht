@@ -4,6 +4,52 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 
 ## Unveröffentlicht
 
+- **Desktop-App: Update über die Zentrale, Zwischenablage, CSV.** Die App findet ein neueres Setup auf der Zentrale
+  und installiert es nach Rückfrage, nur mit signierten Prüfsummen (`SHA256SUMS.sig`; die Zentrale liefert dafür
+  `SHA256SUMS` und `SHA256SUMS.sig` unter Downloads aus). Kopiertes landet nicht im Verlauf der Zwischenablage und
+  nicht in der Cloud. CSV-Dateien zeigt die App im Explorer, statt sie mit Excel zu öffnen (Befunde H1, H2, H5).
+- **Hysterese und Flatter-Schutz.** Sensoren mit Schwellen bekommen eine Hysterese: Sie werden erst milder, wenn der
+  Wert die Schwelle um diesen Abstand hinter sich lässt. Wechselt ein Sensor in 30 Minuten viermal oder öfter den
+  Zustand, wird er erst nach drei guten Ergebnissen in Folge wieder OK. Beides entscheidet die Zentrale, auch für
+  ältere Agents (Migration 0072).
+- **Verlauf der Messwerte.** Sensoren mit einer Zahl als Messwert (Temperatur, Lüfter, PoE, Leistungsindikatoren,
+  Dateialter, JSON-Werte …) haben im Verlauf einen Graphen mit Mittel, Minimum und Maximum, verdichtet auf 5 Minuten
+  und 1 Stunde wie die übrigen Verläufe; auch für ältere Agents (Migration 0071).
+- **Wandanzeige aus der Entfernung lesbar.** Die Übersicht fasst Geräte ohne Problem je Gruppe zu einem dunklen Feld
+  mit ihrer Zahl zusammen; Geräte mit Problem stehen einzeln, breit, mit Namen und Zustandsform. OK und Wartung sind
+  leise, Warnung und Kritisch laut. Schrift und Abstände wachsen mit dem Bildschirm, die Sonne nutzt die volle Höhe,
+  die Liste „Aktuell“ den Rest (mehrere Spalten, so viele Zeilen wie passen). Bei sehr vielen Problemen fallen Geräte
+  einer Gruppe zusammen, damit die Anzeige auch mit mehreren tausend Geräten lesbar bleibt. Die Ansicht „Alle Namen“
+  zeigt weiter jedes Gerät ([Kapitel 4](handbuch/04-hosts.md#dashboard-und-wandanzeige)).
+- **Tests wiederholbar (B7).** `go test -count=N` läuft für die Zentrale in jeder Wiederholung auf einer frischen
+  Testdatenbank; ein Test der Datenbank zählte Audit-Einträge absolut.
+- **Netzbild ohne Querscrollen.** Das Netzbild unter Topologie passt sich der Breite an: Ebenen mit vielen Geräten
+  brechen in weitere Reihen um, Teile stehen nebeneinander, bis die Zeile voll ist. Linien über eine Reihe hinweg laufen
+  durch eine Gasse am Rand statt quer durch die Karten. Zoom (− / + / 100 %, im Browser gemerkt) und Vollbild.
+- **Lüfter und Modelle.** Vorlagensätze kennen „nur für Modelle“: Ein Eintrag wird nur an Geräten angelegt, deren
+  Systembeschreibung oder sysObjectID passt. Neue eingebaute Sätze je LANCOM-Modell: GS-3510XP, GS-3628XUP, GS-3652XP
+  (LCOS SX 4.x) und GS-4530XP, XS-6128QF (LCOS SX 5.x, nach MIB, noch nicht gemessen). SNMP-OID-Sensoren können
+  „Unter“-Schwellen erst nach dem ersten Anlauf prüfen: Modelle ohne Lüfter melden 0 und bleiben ohne Alarm; der Lüfter
+  im Satz „LANCOM 3000“ tut das jetzt (Migration 0070). Bereits angelegte Lüfter-Sensoren bleiben, wie sie sind.
+- **Sensor entfernen für mehrere Geräte.** In „Mehrere bearbeiten“ einen Sensor nach Namen an allen markierten Geräten
+  löschen, wahlweise nur dort, wo er gerade kritisch ist.
+- **OIDs auslesen.** Admins lesen im SNMP-Teil eines Geräts einen Teilbaum und laden ihn als Textdatei herunter (wie
+  snmpwalk), direkt von der Zentrale oder über den Sammler (Agent ab 1.0.16). Nichts davon wird gespeichert.
+- **Fehler behoben:** Eigene Vorlagensätze mit „Fehlversuche bis zum Alarm“ an einem Eintrag lehnte die Datenbank ab
+  („Ungültige Eingabe“).
+- **Keine Mengengrenzen mehr.** Geräte, Sensoren, SNMP-Sensoren je Gerät, Gruppen, Vorlagen und Vorlagensätze (auch
+  Sensoren je Satz), Trap-Regeln, Wartungsfenster, Alarmkanäle und ihre Empfänger (Mail und SMS), API-Tokens,
+  SNMP-Profile, überwachte Schnittstellen, freigegebene Netze, Alarmziele, Widgets und Seiten der Startseite sind nicht
+  mehr gezählt. „Vorlage anwenden“ und „Gruppe zuordnen“ gehen für beliebig viele Geräte auf einmal. Mails an mehr als
+  100 Empfänger gehen in mehreren Sendungen hinaus. Es bleiben technische Grenzen (Feldlängen, Tiefe des Gruppenbaums,
+  Schutz vor zu vielen Anmeldeversuchen und Anfragen); Migration 0069. Auch interne Höchstzahlen in den Abfragen der
+  Alarme, Wartung und Traps entfallen. Ein Agent nimmt ab 1.0.16 beliebig viele Sensoren, als Sammler beliebig viele
+  Geräte und eigene OIDs je Gerät an; ältere Agents bekommen weiter höchstens 200 Sensoren, 500 Geräte und 32 eigene
+  OIDs je Gerät (sie lehnen mehr ganz ab), die Zentrale schreibt dann eine Warnung ins Protokoll.
+- **CSV-Import: Auswahl bei vorhandenen Namen.** Statt „Ein Gerät mit diesem Namen gibt es im Mandanten schon“ fragt
+  die Vorschau je Zeile oder für alle: überspringen, aktualisieren (Adresse, Gruppe) oder löschen und neu anlegen. Nach
+  dem Übernehmen lassen sich neu angelegte Geräte einzeln oder alle wieder entfernen. Keine Grenze von 500 Zeilen mehr
+  (Datei bis 32 MiB).
 - **Setup mit eigenem Fenster für Agent und Desktop-App.** `openwacht-agent-setup_<version>_<arch>.exe` richtet den
   Agent ein: Zentrale und Token mit Verbindungstest (verbraucht das Token nicht), Sensoren, Sammler, Installation mit
   Fortschritt, am Ende der Zustand des Dienstes. Das Token geht über die Standardeingabe an den Agent und steht in
@@ -69,6 +115,27 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 - **Agent-Setup: Port der Zentrale.** Fehlt in der Adresse der Port (z. B. die Adresse der Weboberfläche
   `https://openwacht.firma.de/`), ergänzt das Setup den Agent-Port `:8444`. Bisher meldete der Verbindungstest dann
   „Zertifikat passt nicht zum Token“.
+- **Hostliste: Version des Agents.** Die Zeile eines Hosts nennt die Version seines Agents („Agent 1.0.15 meldet sich“),
+  ältere als die Zentrale mit „(älter)“; im Detail steht „älter als die Zentrale“ bei der Version.
+- **Einstellungen › Sicherungen:** Die Liste zeigt die letzten drei Sicherungen, ältere zum Aufklappen, dazu den Platz,
+  den die vorhandenen Sicherungen zusammen belegen, und den freien Platz mit Schätzung, für wie viele weitere
+  Sicherungen er reicht (Warnung ab 90 % oder unter drei).
+- **Verwaltung neu aufgeteilt.** Statt „Benutzer und Mandanten“ mit sechs Reitern und „Downloads“ daneben stehen in der
+  Seitenleiste **Mandanten**, **Benutzer und Zugänge** (Benutzer, API-Tokens, Anmeldung AD/SSO) und **Agents** (Tokens,
+  Updates, Downloads); in der Desktop-App ebenso. Alte Adressen (`/verwaltung/…`, `/downloads`) führen auf die neue Stelle.
+- **Agent-Updates bei Agents vor 1.0.0:** Statt „wird beim nächsten Melden aktualisiert“ steht dort, dass sie einmal
+  das MSI bzw. Paket von Hand brauchen; sie kennen meist noch keinen Update-Schlüssel.
+- **SNMP: Verkehr mit 32-Bit-Zählern.** Kann ein 32-Bit-Zähler zwischen zwei Abfragen mehrfach überlaufen (schnelle
+  Ports ohne 64-Bit-Zähler), war der Verkehr still zu niedrig. Jetzt steht er als Untergrenze mit „≥“ und Hinweis da
+  ([Kapitel 6](handbuch/06-snmp.md)).
+- **Abgelehnte Meldungen sichtbar:** Lehnt die Zentrale die Meldung eines Agents ab (meist: Uhr falsch), steht der Grund
+  beim Host, z. B. „Uhr des Agents geht 20 Min. vor“, statt nur „meldet sich nicht“ (Migration 0067).
+- **Agent bei Ausfall der Zentrale:** Die Ergebnisse der Sensoren schickt er mit wachsendem Abstand (bis 5 Minuten)
+  statt alle 5 Sekunden und warnt einmal, danach höchstens stündlich; nach dem Ausfall ein Hinweis „wieder gesendet“.
+- **Protokoll der Zentrale:** Schließt eine Gegenstelle die Verbindung vor dem TLS-Handshake (TCP-Sensor oder Scanner
+  auf den Port der Zentrale), steht das nur noch im Debug-Protokoll statt bei jedem Lauf als „TLS handshake error“.
+- **Datenbank:** Keine Funktion mit SECURITY DEFINER ist mehr für PUBLIC ausführbar (Migration 0068; betraf 21
+  Trigger-Funktionen, wirkungslos, aber unordentlich). Ein Test hält das fest.
 
 ## 1.0.14
 

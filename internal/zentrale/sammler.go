@@ -30,6 +30,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/netip"
+	"slices"
 	"strings"
 	"time"
 
@@ -122,6 +123,12 @@ func (s *Server) handleCollectorDevices(w http.ResponseWriter, r *http.Request) 
 		internalError(w, "collector_jobs", err)
 		return
 	}
+	if !in.OhneGrenze && len(jobs) > agentproto.MaxCollectorDevicesAlt {
+		// Sammler vor 1.0.16 lehnen längere Listen ganz ab.
+		slog.Warn("Sammler: Agent vor 1.0.16 bekommt nur einen Teil der Geräte, bitte aktualisieren",
+			"agent", ident.ID, "geraete", len(jobs), "geschickt", agentproto.MaxCollectorDevicesAlt)
+		jobs = jobs[:agentproto.MaxCollectorDevicesAlt]
+	}
 	out := agentproto.CollectorDevicesResponse{Devices: []agentproto.CollectorDevice{}, Due: []string{}}
 	ids := make([]string, len(jobs))
 	for i, j := range jobs {
@@ -143,6 +150,9 @@ func (s *Server) handleCollectorDevices(w http.ResponseWriter, r *http.Request) 
 			dev.ExtraText = append(dev.ExtraText, agentproto.CollectorTextNumber{OID: t.OID, N: t.N, Nach: t.Nach})
 		}
 		dev.ExtraShow = extraShow(oids[j.id])
+		if !in.OhneGrenze {
+			kuerzeFuerAlteSammler(&dev)
+		}
 		fail := ""
 		switch {
 		case j.secret == nil && j.version == snmp.V3:
@@ -184,6 +194,7 @@ func (s *Server) handleCollectorDevices(w http.ResponseWriter, r *http.Request) 
 	if in.State != "" && in.State == out.State {
 		out.Unchanged, out.Devices = true, nil
 	}
+	out.Auslesen = s.auslesen.fuerSammler(ident.ID, s.now())
 	writeJSON(w, http.StatusOK, out)
 }
 
@@ -275,7 +286,7 @@ func (s *Server) handleCollectorResult(w http.ResponseWriter, r *http.Request) {
 		}
 		// Gespeichert wird die geprüfte Struktur, nicht der Text des Agents.
 		var err error
-		if raw, err = json.Marshal(&snap); err != nil || len(raw) > 512<<10 {
+		if raw, err = json.Marshal(&snap); err != nil || len(raw) > maxSNMPSnapshot {
 			writeError(w, http.StatusRequestEntityTooLarge, ErrSnapshotTooLarge.Error())
 			return
 		}
@@ -385,4 +396,19 @@ func devicesText(n int) string {
 		return "1 Gerät"
 	}
 	return fmt.Sprintf("%d Geräte", n)
+}
+
+// kuerzeFuerAlteSammler: Sammler vor 1.0.16 lehnen ein Gerät mit mehr als
+// 32 eigenen OIDs oder Spalten ganz ab. Sie bekommen die ersten 32; die
+// übrigen Sensoren melden „OID nicht gelesen“, bis der Agent aktualisiert ist.
+func kuerzeFuerAlteSammler(d *agentproto.CollectorDevice) {
+	if len(d.Extra) > snmp.MaxExtraOIDsAlt {
+		d.Extra = d.Extra[:snmp.MaxExtraOIDsAlt]
+		keep := func(o string) bool { return !slices.Contains(d.Extra, o) }
+		d.ExtraShow = slices.DeleteFunc(d.ExtraShow, keep)
+		d.ExtraText = slices.DeleteFunc(d.ExtraText, func(t agentproto.CollectorTextNumber) bool { return keep(t.OID) })
+	}
+	if len(d.Columns) > snmp.MaxExtraOIDsAlt {
+		d.Columns = d.Columns[:snmp.MaxExtraOIDsAlt]
+	}
 }

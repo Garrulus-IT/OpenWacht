@@ -78,9 +78,6 @@ func (s *Server) parseSMS(in channelIn, p *parsedChannel) error {
 	switch in.SMSTarget {
 	case smsToUsers:
 		if in.Empfaenger != nil {
-			if len(*in.Empfaenger) > alarm.MaxSMSReceivers {
-				return badRequest(fmt.Sprintf("Höchstens %d Empfänger je SMS-Kanal.", alarm.MaxSMSReceivers))
-			}
 			for _, id := range *in.Empfaenger {
 				if !uuidPattern.MatchString(id) {
 					return badRequest("Ungültige Benutzer-ID.")

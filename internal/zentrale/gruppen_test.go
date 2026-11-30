@@ -5,6 +5,7 @@ package zentrale
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"sync"
 	"testing"
@@ -344,28 +345,24 @@ func TestGruppenBaum(t *testing.T) {
 	expectStatus(t, "Gerät in Lancom", assign(c, devs["Fertigung"]), 204)
 	expectStatus(t, "doppelte ID", assign(c, devs["Fertigung"], devs["Fertigung"]), 400)
 	expectStatus(t, "keine Geräte", assign(c), 400)
-	many := make([]string, maxAssign+1)
-	for i := range many {
-		many[i] = devs["Fertigung"]
-	}
-	expectStatus(t, "zu viele", assign(c, many...), 400)
-	// Viele Geräte auf einmal: Das Audit-Log teilt die Liste (8 KiB je Eintrag).
+	// Viele Geräte auf einmal (mehr als die frühere Grenze von 300): Das
+	// Audit-Log teilt die Liste (8 KiB je Eintrag).
 	ctx := context.Background()
-	bulk := make([]string, maxAssign)
+	bulk := make([]string, 350)
 	for i := range bulk {
 		if err := owner.QueryRow(ctx, `INSERT INTO openwacht.devices (tenant_id, name) VALUES ($1, $2) RETURNING id::text`,
-			ids["Fertigung"], "GB Massen "+string(rune('A'+i%26))).Scan(&bulk[i]); err != nil {
+			ids["Fertigung"], fmt.Sprintf("GB Massen %03d", i)).Scan(&bulk[i]); err != nil {
 			t.Fatal(err)
 		}
 	}
 	t.Cleanup(func() { owner.Exec(ctx, `DELETE FROM openwacht.devices WHERE id = ANY($1::uuid[])`, bulk) })
-	expectStatus(t, "300 auf einmal", assign(c, bulk...), 204)
+	expectStatus(t, "350 auf einmal", assign(c, bulk...), 204)
 	var nb int
 	owner.QueryRow(ctx, `SELECT count(*) FROM openwacht.devices WHERE id = ANY($1::uuid[]) AND group_id = $2`, bulk, c).Scan(&nb)
-	if nb != maxAssign {
-		t.Errorf("300 auf einmal: %d zugeordnet", nb)
+	if nb != len(bulk) {
+		t.Errorf("350 auf einmal: %d zugeordnet", nb)
 	}
-	expectStatus(t, "300 lösen", assign("", bulk...), 204)
+	expectStatus(t, "350 lösen", assign("", bulk...), 204)
 	r = as(t, "v_fw").do("DELETE", "/api/v1/gruppen/"+c, nil)
 	expectStatus(t, "Lancom löschen", r, 200)
 	if r.body["geraete"] != 1.0 || r.body["untergruppen"] != 1.0 {

@@ -86,14 +86,7 @@ func TestSMSKanal(t *testing.T) {
 		"Fingerabdruck":   {"fingerabdruck": "abc"},
 		"Gruppe":          {"gruppe": "a&to=0170"},
 		"Empfängerart":    {"empfaenger_art": "nummern"},
-		"zu viele": {"empfaenger_art": "benutzer", "empfaenger": func() []string {
-			var l []string
-			for i := 0; i < 21; i++ {
-				l = append(l, ids["v_fw"])
-			}
-			return l
-		}()},
-		"ohne Rolle": {"empfaenger_art": "benutzer", "empfaenger": []string{ids["v_lz"]}},
+		"ohne Rolle":      {"empfaenger_art": "benutzer", "empfaenger": []string{ids["v_lz"]}},
 	}
 	for name, extra := range bad {
 		b := smsBody(srv, extra)
@@ -436,6 +429,8 @@ func TestSMSVersand(t *testing.T) {
 	// Sammeln (1.0.1): Die SMS kommt erst nach dem Fenster.
 	owner.Exec(ctx, `UPDATE openwacht.alert_channels SET sms_pin = $2, token_enc = $3 WHERE id = $1`, id, gw.Pin,
 		mustSeal(t, s.boxKey, brevistest.Password, smsAAD(id, tid, gw.Gateway, brevistest.User, gw.Pin)))
+	// Die Wechsel oben liegen für den Flatter-Schutz (1.0.16) sonst innerhalb von 30 Minuten.
+	owner.Exec(ctx, `UPDATE openwacht.check_transitions SET ts = ts - interval '1 hour' WHERE check_id = $1`, check)
 	record("ok", "")
 	round("vor dem Sammeln")
 	f.Reset()

@@ -46,7 +46,9 @@ var navGruppen = []struct {
 		{"wartung", "Wartung", seiteWartung, "/wartung"},
 	}},
 	{"Verwaltung", []navPunkt{
-		{"verwaltung", "Benutzer und Mandanten", seiteVerwaltung, "/verwaltung"},
+		{"mandanten", "Mandanten", seiteVerwaltung, "/mandanten"},
+		{"zugaenge", "Benutzer und Zugänge", seiteZugaenge, "/benutzer"},
+		{"agents", "Agents", seiteAgents, "/agents"},
 	}},
 }
 

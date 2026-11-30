@@ -12,6 +12,11 @@ Fixed values are read (no MIB files): name, uptime (restart), CPU, memory, disks
 temperatures, toner, UPS and RAID on Synology. “Interface down” only alerts for ports marked as monitored. If a device
 does not answer for three intervals, it becomes “antwortet nicht” (not responding).
 
+**Traffic with 32-bit counters (from 1.0.16):** If a device has only 32-bit counters for a port (no `ifHCInOctets`),
+the counter may wrap several times between two polls on fast ports, every 34 seconds at 1 Gbit/s. The counters do not
+reveal how often. OpenWacht then shows the traffic as a lower bound with “≥”; it becomes exact with 64-bit counters
+(SNMP v2c or v3 instead of v1) or a shorter poll interval.
+
 **Port picture (from 1.0.10):** If a device has at least eight physical ports, a picture like the front panel appears
 above the interface table: two rows, odd ports at the top, even ports at the bottom, uplinks set apart on the right.
 The number counts the physical ports in the device’s order; the device’s own name for the port is in the details. Each
@@ -93,7 +98,7 @@ switch-og1;10.20.0.21;Hauptsitz/Keller;Switche Hauptsitz;
 nas-archiv;10.20.0.30;Hauptsitz;;std-ping
 ```
 
-- Header line required, only `name` must be in it; separator `;` or `,`; at most 500 lines, 256 KiB.
+- Header line required, only `name` must be in it; separator `;` or `,`; any number of lines, file up to 32 MiB.
 - If Excel saved every line as **one** field in quotes (happens when finished CSV lines were pasted into column A), the
   import recognises this and reads the content of the fields. Simpler: copy the text directly into the field “Text
   einfügen” (paste text) or save the file as UTF-8 in an editor.
@@ -101,11 +106,41 @@ nas-archiv;10.20.0.30;Hauptsitz;;std-ping
 - `profil` (profile): name of an SNMP profile (admins only). The central server then polls via SNMP on port 161 every
   60 s.
 - `vorlage` (template): name of a sensor template or ID of a built-in one (`std-ping`). No agent templates.
-- **Prüfen** (check) shows OK or the error per line. **Anlegen** (create) only works when everything is error-free, and
-  creates everything or nothing. Names that already exist in the tenant are rejected: a second import creates nothing
+- **Prüfen** (check) shows OK or the error per line. **Übernehmen** (apply) only works when everything is error-free,
+  and applies everything or nothing.
+- **Names that already exist in the tenant (from 1.0.16):** the preview asks per line in the column “Vorhanden”
+  (existing), or for all at once: **Überspringen** (skip; the device stays as it is), **Aktualisieren** (update address
+  and group from the file; empty fields keep the value, sensors and history stay; profile and template only apply to new
+  devices) or **Löschen und neu anlegen** (delete and recreate; the existing device is deleted with sensors, SNMP polling
+  and agent as with “Gerät löschen”). Without a choice the line is an error; a second import never creates anything
   twice.
+- **Wieder entfernen** (remove again): after applying, every line is listed with its result; newly created devices can
+  be removed again one by one or all together (with their sensors).
 
 ![Preview with an error (group missing)](../handbuch/bilder/import-vorschau.webp)
+
+## Reading OIDs
+
+Which OIDs does a model really know, for fans or temperatures, say? **OIDs auslesen …** (read OIDs; from 1.0.16, admins
+only) is in the SNMP part of a device. It reads a subtree, by default `1.3.6.1.4.1` (private OIDs of all vendors), for
+LANCOM `1.3.6.1.4.1.2356`, for the standard MIB `1.3.6.1.2.1`, and offers it as a text file in the format of
+`snmpwalk -On`, with system description and sysObjectID in the header.
+
+- Read-only (GETNEXT/GETBULK), at most 20,000 lines; with more, the file says “Gekürzt” (truncated).
+- If the central server polls the device, it reads right away. If a **collector** polls it, the collector picks up the
+  job at its next sync and reads with its own credentials and networks (agent from 1.0.16; otherwise the page reports
+  after ten minutes that the collector did not do the job).
+- The file can contain **confidential values** of the device. The central server does not store it in the database; it
+  stays in memory for one hour, only for the person who read it. Reading is recorded in the audit log
+  (`snmp.ausgelesen`).
+
+**Without the central server:** `tools/oidsauslesen` does the same as a separate program (for example for a model not
+yet in OpenWacht): `go build -o openwacht-oidsauslesen.exe ./tools/oidsauslesen`, start it, enter address and
+credentials (passwords are not shown). It reads system data, ENTITY-MIB, ENTITY-SENSOR-MIB, PoE and all private OIDs;
+the result is in `oids_<adresse>_<datum>.txt`.
+
+From the file you build your own sensors (type “SNMP eigene OID”, [chapter 7](07-sensoren-und-vorlagen.md)) or your own
+template set per model.
 
 ## Traps
 

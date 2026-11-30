@@ -9,7 +9,8 @@ import { ApiTokens } from "./ApiTokens";
 import { AgentUpdates } from "./AgentUpdates";
 import { vor } from "./zeit";
 import { AntraegeListe, AntragFormular } from "./Antraege";
-import { verwaltungsListe, type Ort, type VerwaltungsReiter } from "./navigation";
+import { gueltigerUnter, seitenTitel, unterListe, type Ort, type Reiter, type VerwaltungsReiter } from "./navigation";
+import { Downloads } from "./Downloads";
 import { Dialog } from "./Startseite";
 import { TonFelder } from "./Ton";
 import { mitBasis } from "./basis";
@@ -18,28 +19,34 @@ interface Props {
   ich: Ich;
   mandanten: Mandant[];
   bereich: Bereich;
+  // Seite: Mandanten, Benutzer und Zugänge oder Agents
+  reiter: Reiter;
   unter: VerwaltungsReiter;
   gehe: (o: Partial<Ort>) => void;
   onGeaendert: () => Promise<void>;
   melden: (e: unknown) => void;
 }
 
-export function Verwaltung({ ich, mandanten, bereich, unter, gehe, onGeaendert, melden }: Props) {
+export function Verwaltung({ ich, mandanten, bereich, reiter, unter: unterAdresse, gehe, onGeaendert, melden }: Props) {
   const mandant = bereich.mandant;
   const eltern = mandant.uebergeordnet_id ? bereich.nachId.get(mandant.uebergeordnet_id) : undefined;
   const hauptAdmin = mandanten.some((m) => m.uebergeordnet_id === null && m.rolle === "admin");
+  const unter = reiter === "mandanten" ? "mandanten" : gueltigerUnter(reiter, unterAdresse);
+  const liste = unterListe[reiter] ?? [];
   return (
     <section className="ansicht" aria-labelledby="verwaltung-titel">
       <h1 id="verwaltung-titel" className="sr-only">
-        Verwaltung
+        {seitenTitel[reiter]}
       </h1>
-      <div className="umschalter unterreiter" role="group" aria-label="Verwaltung">
-        {verwaltungsListe.map((v) => (
-          <button key={v.id} type="button" className="umschalter-knopf" aria-pressed={unter === v.id} onClick={() => gehe({ unter: v.id })}>
-            {v.text}
-          </button>
-        ))}
-      </div>
+      {liste.length > 1 && (
+        <div className="umschalter unterreiter" role="group" aria-label={seitenTitel[reiter]}>
+          {liste.map((v) => (
+            <button key={v.id} type="button" className="umschalter-knopf" aria-pressed={unter === v.id} onClick={() => gehe({ unter: v.id })}>
+              {v.text}
+            </button>
+          ))}
+        </div>
+      )}
       {unter === "mandanten" ? (
         <div className="mandanten-raster">
           <nav className="baum-spalte" aria-label="Mandanten">
@@ -72,6 +79,8 @@ export function Verwaltung({ ich, mandanten, bereich, unter, gehe, onGeaendert, 
         <ApiTokens key={mandant.id} mandant={mandant} melden={melden} />
       ) : unter === "anmeldung" ? (
         <Verzeichnisse key={mandant.id} mandant={mandant} mandanten={mandanten} melden={melden} />
+      ) : unter === "downloads" ? (
+        <Downloads />
       ) : (
         <TokenListe key={mandant.id} bereich={bereich} melden={melden} />
       )}

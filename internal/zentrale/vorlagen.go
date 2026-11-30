@@ -17,12 +17,12 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/garrulus-it/openwacht/internal/checks"
 )
@@ -43,6 +43,9 @@ type vorlageOut struct {
 	Kennfarbe *string `json:"kennfarbe_id,omitempty"`
 	// 1.0.6: Fehlversuche bis zum Alarm (nil = Standard), beim Anwenden übernommen
 	Fehlversuche *int `json:"fehlversuche"`
+	// 1.0.16: nur für diese Modelle (Teiltext der Systembeschreibung oder
+	// sysObjectID, ohne Groß/klein); leer = alle Geräte
+	Modelle []string `json:"modelle,omitempty"`
 }
 
 // builtinTemplates: die gängigsten Sensoren. IDs mit Präfix „std-“.
@@ -104,6 +107,8 @@ type vorlagenSatz struct {
 	Name     string       `json:"name"`
 	Notiz    string       `json:"notiz"`
 	Sensoren []vorlageOut `json:"sensoren"`
+	// 1.0.16: Modelle, für die der ganze Satz gilt (auch an jedem Eintrag)
+	Modelle []string `json:"modelle,omitempty"`
 }
 
 type satzEintrag struct {
@@ -119,6 +124,49 @@ func newSet(id, name, note string, list []satzEintrag) vorlagenSatz {
 			AmAgent: checks.IsAgentKind(t.kind), BrauchtAdresse: checks.UsesPlaceholder([]byte(t.target))})
 	}
 	return out
+}
+
+// newSetModelle (1.0.16): ein Satz nur für bestimmte Modelle.
+func newSetModelle(id, name, note string, modelle []string, list []satzEintrag) vorlagenSatz {
+	out := newSet(id, name, note, list)
+	out.Modelle = modelle
+	for i := range out.Sensoren {
+		out.Sensoren[i].Modelle = modelle
+	}
+	return out
+}
+
+// modellPasst (1.0.16): Ein Eintrag mit Modellen gilt nur, wenn einer der
+// Texte in der Systembeschreibung oder sysObjectID des Geräts steht.
+func modellPasst(modelle []string, system string) bool {
+	if len(modelle) == 0 {
+		return true
+	}
+	system = strings.ToLower(system)
+	for _, m := range modelle {
+		if m = strings.ToLower(strings.TrimSpace(m)); m != "" && strings.Contains(system, m) {
+			return true
+		}
+	}
+	return false
+}
+
+// parseModelle prüft die Liste „nur für Modelle“.
+func parseModelle(in []string) ([]string, error) {
+	var out []string
+	for _, m := range in {
+		m = strings.TrimSpace(m)
+		if m == "" {
+			continue
+		}
+		if utf8.RuneCountInString(m) > 60 || strings.ContainsFunc(m, func(r rune) bool { return r < 0x20 || r == 0x7f }) {
+			return nil, badRequest("Modell: höchstens 60 Zeichen, keine Steuerzeichen.")
+		}
+		if !slices.Contains(out, m) {
+			out = append(out, m)
+		}
+	}
+	return out, nil
 }
 
 // builtinSets: Namen der Dienste, Objekte und Indikatoren aus der Doku der
@@ -446,44 +494,22 @@ var builtinSets = []vorlagenSatz{
 				"Zertifikat der Verwaltungsadresse", 3600},
 		}),
 	// 1.0.8: LANCOM-Switche der Serie GS-3000 (gemessen an einem GS-3628XUP mit LCOS SX 4.30). Temperatur, Lüfter und CPU
-	// liefert diese Firmware als Text, deshalb „Zahl aus Text“.
+	// liefert diese Firmware als Text, deshalb „Zahl aus Text“. 1.0.16: Lüfter erst nach dem ersten Anlauf.
 	newSet("satz-lancom-3000", "LANCOM 3000", "LANCOM-Switche der Serie GS-3000 mit LCOS SX 4.x über SNMPv3: Temperaturen, Lüfter, CPU, PoE, LLDP-Nachbarn und Firmware. "+
 		"Die Schwellen der Temperaturen sind eine Vorbelegung; an die eigenen Geräte anpassen. Braucht eine SNMP-Abfrage am Gerät.",
-		[]satzEintrag{
-			{"LANCOM: Temperatur 1", "snmp_oid",
-				`{"oid":"1.3.6.1.4.1.2356.14.1.1.1.22.0","zahl_aus_text":"erste","einheit":"°C","warnung_ueber":80,"kritisch_ueber":90}`,
-				"lcsSystemInfoTemperature1; der wärmste Fühler, im Betrieb um 70 °C", 300},
-			{"LANCOM: Temperatur 2", "snmp_oid",
-				`{"oid":"1.3.6.1.4.1.2356.14.1.1.1.23.0","zahl_aus_text":"erste","einheit":"°C","warnung_ueber":60,"kritisch_ueber":70}`,
-				"lcsSystemInfoTemperature2", 300},
-			{"LANCOM: Temperatur 3", "snmp_oid",
-				`{"oid":"1.3.6.1.4.1.2356.14.1.1.1.34.0","zahl_aus_text":"erste","einheit":"°C","warnung_ueber":60,"kritisch_ueber":70}`,
-				"lcsSystemInfoTemperature3", 300},
-			{"LANCOM: Lüfter", "snmp_oid",
-				`{"oid":"1.3.6.1.4.1.2356.14.1.1.1.17.0","zahl_aus_text":"erste","einheit":"RPM","kritisch_unter":300}`,
-				"lcsSystemInfoFanSpeed („1500RPM“); kritisch, wenn der Lüfter steht; bei lüfterlosen Modellen löschen", 300},
-			{"LANCOM: CPU (10 s)", "snmp_oid",
-				`{"oid":"1.3.6.1.4.1.2356.14.1.1.1.24.0","zahl_aus_text":"nach","zahl_nach":"10s:","einheit":"%","warnung_ueber":85,"kritisch_ueber":95}`,
-				"lcsSystemInfoCPULoad, Mittel über 10 Sekunden", 60},
-			{"LANCOM: PoE-Leistung", "snmp_oid", `{"oid":"1.3.6.1.4.1.2356.14.1.1.1.204.0","faktor":0.1,"einheit":"W"}`,
-				"abgegebene PoE-Leistung (Wert des Geräts in 0,1 W); nur Anzeige, Schwelle je nach Budget selbst setzen", 300},
-			{"LANCOM: PoE-Budget", "snmp_oid", `{"oid":"1.3.6.1.2.1.105.1.3.1.1.2.1","einheit":"W"}`,
-				"pethMainPsePower: verfügbare PoE-Leistung (nur Anzeige)", 3600},
-			{"LANCOM: PoE-Versorgung", "snmp_oid", `{"oid":"1.3.6.1.2.1.105.1.3.1.1.3.1","gleich":"1"}`,
-				"pethMainPseOperStatus 1 = an (2 = aus, 3 = gestört); bei Modellen ohne PoE löschen", 300},
-			{"LANCOM: PoE-Ports im Fehler", "snmp_oid",
-				`{"oid":"1.3.6.1.2.1.105.1.1.1.6","zusammenfassung":"anzahl_gleich","vergleichswert":4,"warnung_ueber":0}`,
-				"pethPsePortDetectionStatus 4 = fault, gezählt über alle Ports", 300},
-			{"LANCOM: PoE-Ports mit Strom", "snmp_oid",
-				`{"oid":"1.3.6.1.2.1.105.1.1.1.6","zusammenfassung":"anzahl_gleich","vergleichswert":3}`,
-				"Ports, die gerade ein Gerät versorgen (nur Anzeige)", 300},
-			{"LANCOM: Firmware", "snmp_oid", `{"oid":"1.3.6.1.4.1.2356.14.1.1.1.10.0","text_zeigen":true}`,
-				"lcsSystemInfoFirmwareVersion: zeigt die Version als Text (nur Anzeige)", 3600},
-			{"LANCOM: LLDP-Nachbarn", "snmp_oid",
-				`{"oid":"1.0.8802.1.1.2.1.4.1.1.4","zusammenfassung":"anzahl","warnung_unter":1}`,
-				"lldpRemTable: Zahl der Nachbarn, die sich per LLDP melden; Warnung, wenn keiner mehr da ist. " +
-					"Die Schwelle auf die übliche Zahl des Geräts setzen, dann fällt ein fehlender Uplink auf", 300},
-		}),
+		lancomSX4()),
+	// 1.0.16: dieselben Sensoren je Modell, mit Modell-Filter: Auf eine Gruppe mit gemischten
+	// Modellen angewandt, legt jeder Satz nur an seinen Geräten an.
+	newSetModelle("satz-lancom-gs3510xp", "LANCOM GS-3510XP", lancomModellNotiz("GS-3510XP", "LCOS SX 4.x"),
+		[]string{"GS-3510XP"}, lancomSX4()),
+	newSetModelle("satz-lancom-gs3628xup", "LANCOM GS-3628XUP", lancomModellNotiz("GS-3628XUP", "LCOS SX 4.x; an diesem Modell gemessen"),
+		[]string{"GS-3628XUP"}, lancomSX4()),
+	newSetModelle("satz-lancom-gs3652xp", "LANCOM GS-3652XP", lancomModellNotiz("GS-3652XP", "LCOS SX 4.x"),
+		[]string{"GS-3652XP"}, lancomSX4()),
+	newSetModelle("satz-lancom-gs4530xp", "LANCOM GS-4530XP", lancomModellNotiz("GS-4530XP", "LCOS SX 5.x; OIDs nach LCOS-SX-GENERAL-MIB, am Gerät prüfen")+
+		" Mit PoE.", []string{"GS-4530XP"}, append(lancomSX5(), lancomPoE()...)),
+	newSetModelle("satz-lancom-xs6128qf", "LANCOM XS-6128QF", lancomModellNotiz("XS-6128QF", "LCOS SX 5.x; OIDs nach LCOS-SX-GENERAL-MIB, am Gerät prüfen"),
+		[]string{"XS-6128QF"}, lancomSX5()),
 	// 1.0.13: Aruba-Switche mit ArubaOS-Switch (früher ProCurve): 2530, 2930 und das
 	// Chassis 5400R. OIDs aus HP-ICF-CHASSIS, NETSWITCH-, STATISTICS- und POWERSUPPLY-MIB
 	// (Stand 28.11.2026), noch nicht an einem Gerät gemessen: „prüfen“.
@@ -557,6 +583,88 @@ func arubaTemperatur() satzEintrag {
 		"hpSystemAirCurrentTemp; Vorbelegung, an die eigenen Geräte anpassen", 300}
 }
 
+// lancomSX4: Sensoren für LANCOM-Switche mit LCOS SX 4.x (gemessen an einem
+// GS-3628XUP mit LCOS SX 4.30).
+func lancomSX4() []satzEintrag {
+	return []satzEintrag{
+		{"LANCOM: Temperatur 1", "snmp_oid",
+			`{"oid":"1.3.6.1.4.1.2356.14.1.1.1.22.0","zahl_aus_text":"erste","einheit":"°C","warnung_ueber":80,"kritisch_ueber":90}`,
+			"lcsSystemInfoTemperature1; der wärmste Fühler, im Betrieb um 70 °C", 300},
+		{"LANCOM: Temperatur 2", "snmp_oid",
+			`{"oid":"1.3.6.1.4.1.2356.14.1.1.1.23.0","zahl_aus_text":"erste","einheit":"°C","warnung_ueber":60,"kritisch_ueber":70}`,
+			"lcsSystemInfoTemperature2", 300},
+		{"LANCOM: Temperatur 3", "snmp_oid",
+			`{"oid":"1.3.6.1.4.1.2356.14.1.1.1.34.0","zahl_aus_text":"erste","einheit":"°C","warnung_ueber":60,"kritisch_ueber":70}`,
+			"lcsSystemInfoTemperature3", 300},
+		{"LANCOM: Lüfter", "snmp_oid",
+			`{"oid":"1.3.6.1.4.1.2356.14.1.1.1.17.0","zahl_aus_text":"erste","einheit":"RPM","kritisch_unter":300,"erst_nach_anlauf":true}`,
+			"lcsSystemInfoFanSpeed („1500RPM“); kritisch, wenn der Lüfter lief und steht; Modelle ohne Lüfter melden 0 und bleiben ohne Alarm", 300},
+		{"LANCOM: CPU (10 s)", "snmp_oid",
+			`{"oid":"1.3.6.1.4.1.2356.14.1.1.1.24.0","zahl_aus_text":"nach","zahl_nach":"10s:","einheit":"%","warnung_ueber":85,"kritisch_ueber":95}`,
+			"lcsSystemInfoCPULoad, Mittel über 10 Sekunden", 60},
+		{"LANCOM: PoE-Leistung", "snmp_oid", `{"oid":"1.3.6.1.4.1.2356.14.1.1.1.204.0","faktor":0.1,"einheit":"W"}`,
+			"abgegebene PoE-Leistung (Wert des Geräts in 0,1 W); nur Anzeige, Schwelle je nach Budget selbst setzen", 300},
+		{"LANCOM: PoE-Budget", "snmp_oid", `{"oid":"1.3.6.1.2.1.105.1.3.1.1.2.1","einheit":"W"}`,
+			"pethMainPsePower: verfügbare PoE-Leistung (nur Anzeige)", 3600},
+		{"LANCOM: PoE-Versorgung", "snmp_oid", `{"oid":"1.3.6.1.2.1.105.1.3.1.1.3.1","gleich":"1"}`,
+			"pethMainPseOperStatus 1 = an (2 = aus, 3 = gestört); bei Modellen ohne PoE löschen", 300},
+		{"LANCOM: PoE-Ports im Fehler", "snmp_oid",
+			`{"oid":"1.3.6.1.2.1.105.1.1.1.6","zusammenfassung":"anzahl_gleich","vergleichswert":4,"warnung_ueber":0}`,
+			"pethPsePortDetectionStatus 4 = fault, gezählt über alle Ports", 300},
+		{"LANCOM: PoE-Ports mit Strom", "snmp_oid",
+			`{"oid":"1.3.6.1.2.1.105.1.1.1.6","zusammenfassung":"anzahl_gleich","vergleichswert":3}`,
+			"Ports, die gerade ein Gerät versorgen (nur Anzeige)", 300},
+		{"LANCOM: Firmware", "snmp_oid", `{"oid":"1.3.6.1.4.1.2356.14.1.1.1.10.0","text_zeigen":true}`,
+			"lcsSystemInfoFirmwareVersion: zeigt die Version als Text (nur Anzeige)", 3600},
+		{"LANCOM: LLDP-Nachbarn", "snmp_oid",
+			`{"oid":"1.0.8802.1.1.2.1.4.1.1.4","zusammenfassung":"anzahl","warnung_unter":1}`,
+			"lldpRemTable: Zahl der Nachbarn, die sich per LLDP melden; Warnung, wenn keiner mehr da ist. " +
+				"Die Schwelle auf die übliche Zahl des Geräts setzen, dann fällt ein fehlender Uplink auf", 300},
+	}
+}
+
+// lancomPoE: PoE aus der POWER-ETHERNET-MIB (Standard, auch LCOS SX 5).
+func lancomPoE() []satzEintrag {
+	var out []satzEintrag
+	for _, e := range lancomSX4() {
+		if strings.Contains(e.target, "1.3.6.1.2.1.105.") {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+// lancomSX5 (1.0.16): LANCOM-Switche mit LCOS SX 5.x. Tabellen der
+// LCOS-SX-GENERAL-MIB (Temperaturen, Lüfter, Netzteile, je Einheit eines
+// Stacks); noch nicht an einem Gerät gemessen.
+func lancomSX5() []satzEintrag {
+	return []satzEintrag{
+		{"LANCOM: Temperatur (höchste)", "snmp_oid",
+			`{"oid":"1.3.6.1.4.1.2356.100.1.1.1.1.6","zusammenfassung":"maximum","einheit":"°C","warnung_ueber":70,"kritisch_ueber":80}`,
+			"lcsMonitoringTempSensorTemperature, höchster Wert aller Fühler; Schwellen sind eine Vorbelegung", 300},
+		{"LANCOM: Temperaturfühler kritisch", "snmp_oid",
+			`{"oid":"1.3.6.1.4.1.2356.100.1.1.1.1.5","zusammenfassung":"anzahl_gleich","vergleichswert":3,"kritisch_ueber":0}`,
+			"lcsMonitoringTempSensorState 3 = critical, gezählt über alle Fühler", 300},
+		{"LANCOM: Lüfter ausgefallen", "snmp_oid",
+			`{"oid":"1.3.6.1.4.1.2356.100.1.1.3.1.5","zusammenfassung":"anzahl_gleich","vergleichswert":3,"kritisch_ueber":0}`,
+			"lcsMonitoringFanState 3 = failed; Modelle ohne Lüfter haben keine Zeilen und bleiben bei 0", 300},
+		{"LANCOM: Lüfter (langsamster)", "snmp_oid",
+			`{"oid":"1.3.6.1.4.1.2356.100.1.1.3.1.6","zusammenfassung":"minimum","einheit":"RPM"}`,
+			"lcsMonitoringFanSpeed, niedrigste Drehzahl (nur Anzeige)", 300},
+		{"LANCOM: Netzteil ausgefallen", "snmp_oid",
+			`{"oid":"1.3.6.1.4.1.2356.100.1.1.4.1.5","zusammenfassung":"anzahl_gleich","vergleichswert":3,"kritisch_ueber":0}`,
+			"lcsMonitoringPSUState 3 = failed, gezählt über alle Netzteile", 300},
+		{"LANCOM: LLDP-Nachbarn", "snmp_oid",
+			`{"oid":"1.0.8802.1.1.2.1.4.1.1.4","zusammenfassung":"anzahl","warnung_unter":1}`,
+			"lldpRemTable: Zahl der Nachbarn; Schwelle auf die übliche Zahl des Geräts setzen", 300},
+	}
+}
+
+func lancomModellNotiz(modell, firmware string) string {
+	return "Nur für " + modell + " (" + firmware + "): legt Sensoren nur an Geräten an, deren Systembeschreibung oder sysObjectID „" +
+		modell + "“ enthält. Passt der Text nicht, „Als eigenen“ kopieren und das Modell anpassen. Braucht eine SNMP-Abfrage am Gerät."
+}
+
 func builtinSet(id string) (vorlagenSatz, bool) {
 	for _, t := range builtinSets {
 		if t.ID == id {
@@ -584,6 +692,8 @@ type vorlageIn struct {
 	Kennfarbe *string         `json:"kennfarbe_id"` // nur in eigenen Vorlagensätzen (1.0.1)
 	// 1.0.6: 1 bis 10, 0 oder leer = Standard der Zentrale
 	Fehlversuche *int `json:"fehlversuche"`
+	// 1.0.16: nur für diese Modelle (nur in Vorlagensätzen)
+	Modelle []string `json:"modelle"`
 }
 
 func parseTemplateIn(in vorlageIn) (vorlageIn, []byte, error) {
@@ -734,8 +844,6 @@ type uebersprungen struct {
 	Grund    string `json:"grund"`
 }
 
-const maxApply = 300
-
 // templateSensorName: der Name der Vorlage, wie „Ping“. Seit Etappe 18c sind
 // Namen je Gerät eindeutig, der Gerätename steht nicht mehr davor (Alarme und
 // Listen zeigen ihn ohnehin). Gibt es am Gerät den Namen schon, wird die
@@ -769,7 +877,7 @@ func (s *Server) loadTemplate(ctx context.Context, tx pgx.Tx, id string) (vorlag
 // angelegt. Rechte und Mandant setzt die Datenbank (RLS, Fremdschlüssel).
 func (s *Server) handleTemplateApply(w http.ResponseWriter, r *http.Request) {
 	var in anwendenIn
-	if !readJSON(w, r, &in) {
+	if !readJSONMax(w, r, &in, maxIDListe) {
 		return
 	}
 	s.handle(w, r, "vorlage anwenden", func(ctx context.Context, tx pgx.Tx) (int, any, error) {
@@ -815,13 +923,12 @@ func (s *Server) handleTemplateApply(w http.ResponseWriter, r *http.Request) {
 					SELECT c.id, g.depth + 1 FROM openwacht.device_groups c JOIN g ON c.parent_id = g.id WHERE $2 AND g.depth < 4)
 				SELECT d.id::text, d.tenant_id::text, d.name, coalesce(d.address, ''),
 					EXISTS (SELECT 1 FROM openwacht.agents a WHERE a.device_id = d.id AND a.revoked_at IS NULL),
-					EXISTS (SELECT 1 FROM openwacht.snmp_sources s WHERE s.device_id = d.id AND s.version IN ('1', '2c', '3'))
-				FROM openwacht.devices d WHERE d.group_id IN (SELECT id FROM g) ORDER BY lower(d.name) LIMIT $3`,
-				in.GruppeID, in.MitUntergruppe, maxApply+1)
+					EXISTS (SELECT 1 FROM openwacht.snmp_sources s WHERE s.device_id = d.id AND s.version IN ('1', '2c', '3')),
+					coalesce((SELECT concat_ws(' ', s.snapshot->'system'->>'beschreibung', s.snapshot->'system'->>'objekt_id')
+						FROM openwacht.snmp_sources s WHERE s.device_id = d.id), '')
+				FROM openwacht.devices d WHERE d.group_id IN (SELECT id FROM g) ORDER BY lower(d.name)`,
+				in.GruppeID, in.MitUntergruppe)
 		} else {
-			if len(in.Geraete) > maxApply {
-				return 0, nil, badRequest("Geräte: höchstens 300 auf einmal.")
-			}
 			for _, id := range in.Geraete {
 				if !uuidPattern.MatchString(id) {
 					return 0, nil, badRequest("Geräte: ungültige ID.")
@@ -829,7 +936,9 @@ func (s *Server) handleTemplateApply(w http.ResponseWriter, r *http.Request) {
 			}
 			rows, err = tx.Query(ctx, `SELECT d.id::text, d.tenant_id::text, d.name, coalesce(d.address, ''),
 					EXISTS (SELECT 1 FROM openwacht.agents a WHERE a.device_id = d.id AND a.revoked_at IS NULL),
-					EXISTS (SELECT 1 FROM openwacht.snmp_sources s WHERE s.device_id = d.id AND s.version IN ('1', '2c', '3'))
+					EXISTS (SELECT 1 FROM openwacht.snmp_sources s WHERE s.device_id = d.id AND s.version IN ('1', '2c', '3')),
+					coalesce((SELECT concat_ws(' ', s.snapshot->'system'->>'beschreibung', s.snapshot->'system'->>'objekt_id')
+						FROM openwacht.snmp_sources s WHERE s.device_id = d.id), '')
 				FROM openwacht.devices d WHERE d.id = ANY($1::uuid[]) ORDER BY lower(d.name)`, in.Geraete)
 		}
 		if err != nil {
@@ -838,17 +947,15 @@ func (s *Server) handleTemplateApply(w http.ResponseWriter, r *http.Request) {
 		type dev struct {
 			id, tenant, name, addr string
 			agent, snmp            bool
+			system                 string // Systembeschreibung und sysObjectID (Modell-Filter)
 		}
 		devs, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (dev, error) {
 			var d dev
-			err := row.Scan(&d.id, &d.tenant, &d.name, &d.addr, &d.agent, &d.snmp)
+			err := row.Scan(&d.id, &d.tenant, &d.name, &d.addr, &d.agent, &d.snmp, &d.system)
 			return d, err
 		})
 		if err != nil {
 			return 0, nil, err
-		}
-		if len(devs) > maxApply {
-			return 0, nil, badRequest("Gruppe: mehr als 300 Geräte, bitte eine kleinere Gruppe wählen.")
 		}
 		if len(devs) == 0 {
 			return 0, nil, badRequest("Keine Geräte gefunden.")
@@ -862,6 +969,14 @@ func (s *Server) handleTemplateApply(w http.ResponseWriter, r *http.Request) {
 					sensor = t.Name
 				}
 				skip := func(d dev, why string) { skipped = append(skipped, uebersprungen{d.id, d.name, sensor, why}) }
+				if len(t.Modelle) > 0 && strings.TrimSpace(d.system) == "" {
+					skip(d, "Modell unbekannt (noch keine SNMP-Abfrage mit Systemdaten)")
+					continue
+				}
+				if !modellPasst(t.Modelle, d.system) {
+					skip(d, "Modell passt nicht (nur für "+strings.Join(t.Modelle, ", ")+")")
+					continue
+				}
 				raw := []byte(t.Ziel)
 				if checks.UsesPlaceholder(raw) {
 					if d.addr == "" {
@@ -906,15 +1021,10 @@ func (s *Server) handleTemplateApply(w http.ResponseWriter, r *http.Request) {
 					CASE WHEN openwacht.kennfarbe_allowed($7::uuid, $8::uuid) THEN $7::uuid END, $9::smallint)
 				ON CONFLICT DO NOTHING RETURNING id::text`,
 					d.id, templateSensorName(t.Name), t.Typ, target, t.Intervall, origin, t.Kennfarbe, d.tenant, t.Fehlversuche).Scan(&id)
-				var pe *pgconn.PgError
 				switch {
 				case errors.Is(err, pgx.ErrNoRows):
 					skip(d, "Name „"+templateSensorName(t.Name)+"“ ist schon vergeben")
 					continue
-				case errors.As(err, &pe) && pe.Code == "23514" && strings.Contains(pe.Message, "500"):
-					return 0, nil, &apiError{http.StatusConflict, "Höchstens 500 Sensoren je Mandant; nichts angelegt."}
-				case errors.As(err, &pe) && pe.Code == "23514" && strings.Contains(pe.Message, "32 SNMP"):
-					return 0, nil, &apiError{http.StatusConflict, "Höchstens 32 SNMP-Sensoren je Gerät; nichts angelegt."}
 				case err != nil:
 					return 0, nil, err // Leser: 42501 → 403, nichts angelegt
 				}

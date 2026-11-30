@@ -3,8 +3,9 @@
 package zentrale
 
 // CSV-Import von Geräten (Etappe 27): Spalten name;adresse;gruppe;profil;vorlage,
-// Kopfzeile Pflicht, Trennzeichen ; oder , (aus der Kopfzeile erkannt),
-// höchstens 500 Zeilen.
+// Kopfzeile Pflicht, Trennzeichen ; oder , (aus der Kopfzeile erkannt).
+// Keine Grenze für die Zahl der Zeilen; nur die Datei darf nicht größer als
+// 32 MiB sein (Schutz des Speichers der Zentrale).
 //
 // Vorschau und Anlegen laufen durch denselben Code in einer Transaktion: Jede
 // Zeile bekommt einen Sicherungspunkt, damit ein Fehler die übrigen Zeilen
@@ -40,8 +41,7 @@ import (
 )
 
 const (
-	maxImportRows  = 500
-	maxImportBytes = 256 << 10
+	maxImportBytes = 32 << 20
 )
 
 var importColumns = []string{"name", "adresse", "gruppe", "profil", "vorlage"}
@@ -49,17 +49,33 @@ var importColumns = []string{"name", "adresse", "gruppe", "profil", "vorlage"}
 type importIn struct {
 	CSV        string `json:"csv"`
 	NurPruefen bool   `json:"nur_pruefen"`
+	// Vorhanden: was mit Zeilen geschieht, deren Name es im Mandanten schon
+	// gibt (Schlüssel: Name klein geschrieben). Ohne Auswahl ist die Zeile
+	// ein Fehler, und die Vorschau bietet die Auswahl an (1.0.16).
+	Vorhanden map[string]string `json:"vorhanden"`
 }
 
+// Auswahl für vorhandene Geräte.
+const (
+	vorhandenUeberspringen = "ueberspringen" // Zeile auslassen
+	vorhandenAktualisieren = "aktualisieren" // Adresse und Gruppe übernehmen, Sensoren bleiben
+	vorhandenNeu           = "neu"           // vorhandenes Gerät mit Inhalt löschen, neu anlegen
+)
+
 type importRowOut struct {
-	Zeile   int     `json:"zeile"` // Zeilennummer in der Datei (Kopfzeile = 1)
-	Name    string  `json:"name"`
-	OK      bool    `json:"ok"`
-	Fehler  string  `json:"fehler,omitempty"`
-	ID      *string `json:"id,omitempty"` // nur beim Anlegen
-	Gruppe  string  `json:"gruppe,omitempty"`
-	Profil  string  `json:"profil,omitempty"`
-	Vorlage string  `json:"vorlage,omitempty"`
+	Zeile  int    `json:"zeile"` // Zeilennummer in der Datei (Kopfzeile = 1)
+	Name   string `json:"name"`
+	OK     bool   `json:"ok"`
+	Fehler string `json:"fehler,omitempty"`
+	// Vorhanden: Den Namen gibt es im Mandanten schon; Aktion sagt, was mit
+	// der Zeile geschieht: angelegt, uebersprungen, aktualisiert oder neu.
+	Vorhanden bool    `json:"vorhanden,omitempty"`
+	Aktion    string  `json:"aktion,omitempty"`
+	Hinweis   string  `json:"hinweis,omitempty"`
+	ID        *string `json:"id,omitempty"` // nur beim Anlegen
+	Gruppe    string  `json:"gruppe,omitempty"`
+	Profil    string  `json:"profil,omitempty"`
+	Vorlage   string  `json:"vorlage,omitempty"`
 }
 
 type importRow struct {
@@ -100,7 +116,7 @@ func unwrapExcelLines(text string) (string, bool) {
 // Größe, Zeilenzahl) brechen ab; Fehler einzelner Felder prüft der Aufrufer.
 func parseImportCSV(text string) ([]importRow, error) {
 	if len(text) > maxImportBytes {
-		return nil, badRequest(fmt.Sprintf("Die Datei ist zu groß (höchstens %d KiB).", maxImportBytes>>10))
+		return nil, badRequest(fmt.Sprintf("Die Datei ist zu groß (höchstens %d MiB).", maxImportBytes>>20))
 	}
 	if !utf8.ValidString(text) {
 		return nil, badRequest("Die Datei ist nicht UTF-8 (bitte als „CSV UTF-8“ speichern).")
@@ -174,9 +190,6 @@ func parseImportCSV(text string) ([]importRow, error) {
 		if empty {
 			continue
 		}
-		if len(rows) == maxImportRows {
-			return nil, badRequest(fmt.Sprintf("Höchstens %d Geräte je Import.", maxImportRows))
-		}
 		rows = append(rows, importRow{line: line, name: field(rec, "name"), addr: field(rec, "adresse"), group: field(rec, "gruppe"),
 			profile: field(rec, "profil"), template: field(rec, "vorlage")})
 	}
@@ -206,7 +219,7 @@ func (s *Server) handleDeviceImport(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	sess := sessionFrom(ctx)
 	var out []importRowOut
-	failed, created := 0, 0
+	failed, created, updated, skipped := 0, 0, 0, 0
 	err = s.withUser(ctx, sess.UserID, func(tx pgx.Tx) error {
 		var visible, writable bool
 		if err := tx.QueryRow(ctx, `SELECT $1::uuid IN (SELECT openwacht.visible_tenants()), $1::uuid IN (SELECT openwacht.operator_tenants())`,
@@ -223,23 +236,35 @@ func (s *Server) handleDeviceImport(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
+		imp.choice = in.Vorhanden
 		var ids []string
 		for _, row := range rows {
 			o := importRowOut{Zeile: row.line, Name: row.name, Gruppe: row.group, Profil: row.profile, Vorlage: row.template}
-			id, err := imp.row(ctx, tx, row)
+			res, err := imp.row(ctx, tx, row)
 			if err != nil && !rowError(err) {
 				return err
 			}
+			o.Vorhanden = res.existing
 			if err != nil {
 				failed++
 				o.Fehler = importErrorText(err)
 			} else {
 				o.OK = true
-				created++
-				if !in.NurPruefen {
-					o.ID = &id
+				o.Aktion, o.Hinweis = res.action, res.note
+				switch res.action {
+				case "angelegt", vorhandenNeu:
+					created++
+				case vorhandenAktualisieren:
+					updated++
+				default:
+					skipped++
 				}
-				ids = append(ids, id)
+				if res.id != "" {
+					if !in.NurPruefen {
+						o.ID = &res.id
+					}
+					ids = append(ids, res.id)
+				}
 			}
 			out = append(out, o)
 		}
@@ -247,13 +272,15 @@ func (s *Server) handleDeviceImport(w http.ResponseWriter, r *http.Request) {
 			return errImportRollback
 		}
 		return audit(ctx, tx, &tid, "geraete.importiert", map[string]any{"anzahl": len(ids), "geraete": ids[:min(len(ids), 100)],
-			"mit_profil": imp.withProfile, "mit_vorlage": imp.withTemplate})
+			"mit_profil": imp.withProfile, "mit_vorlage": imp.withTemplate,
+			"aktualisiert": updated, "ersetzt": imp.replaced, "uebersprungen": skipped})
 	})
 	if err != nil && !errors.Is(err, errImportRollback) {
 		writeDBError(w, "import", err)
 		return
 	}
-	body := map[string]any{"zeilen": out, "fehlerhaft": failed, "nur_pruefen": in.NurPruefen}
+	body := map[string]any{"zeilen": out, "fehlerhaft": failed, "nur_pruefen": in.NurPruefen,
+		"aktualisiert": 0, "uebersprungen": skipped}
 	switch {
 	case failed > 0:
 		body["angelegt"] = 0
@@ -268,6 +295,7 @@ func (s *Server) handleDeviceImport(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, body)
 	default:
 		body["angelegt"] = created
+		body["aktualisiert"] = updated
 		writeJSON(w, http.StatusCreated, body)
 	}
 }
@@ -278,16 +306,28 @@ type importer struct {
 	groups       map[string]string // Pfad (klein) → ID
 	profiles     map[string]string // Name (klein) → ID, nächster Mandant
 	templates    map[string]vorlageOut
-	existing     map[string]bool // Gerätenamen im Mandanten (klein)
-	seen         map[string]int  // Namen in der Datei → Zeile
+	existing     map[string][]vorhandenesGeraet // Gerätenamen im Mandanten (klein)
+	seen         map[string]int                 // Namen in der Datei → Zeile
+	choice       map[string]string              // Auswahl für vorhandene Namen
 	withProfile  int
 	withTemplate int
+	replaced     int
+}
+
+type vorhandenesGeraet struct{ id, name string }
+
+// rowResult: was mit einer Zeile geschehen ist.
+type rowResult struct {
+	id       string // angelegtes oder aktualisiertes Gerät; leer beim Überspringen
+	action   string // angelegt, ueberspringen, aktualisieren, neu
+	note     string
+	existing bool
 }
 
 func (s *Server) newImporter(ctx context.Context, tx pgx.Tx, tenant string) (*importer, error) {
 	imp := &importer{s: s, tenant: tenant, groups: map[string]string{}, profiles: map[string]string{},
-		templates: map[string]vorlageOut{}, existing: map[string]bool{}, seen: map[string]int{}}
-	// Gruppenpfade des Mandanten (höchstens 4 Ebenen, 1000 Gruppen).
+		templates: map[string]vorlageOut{}, existing: map[string][]vorhandenesGeraet{}, seen: map[string]int{}}
+	// Gruppenpfade des Mandanten (höchstens 4 Ebenen).
 	rows, err := tx.Query(ctx, `WITH RECURSIVE g AS (
 			SELECT id, name::text AS path, 1 AS depth FROM openwacht.device_groups WHERE tenant_id = $1 AND parent_id IS NULL
 			UNION ALL
@@ -343,16 +383,21 @@ func (s *Server) newImporter(ctx context.Context, tx pgx.Tx, tenant string) (*im
 	for _, t := range custom {
 		imp.templates[strings.ToLower(t.Name)] = t
 	}
-	rows, err = tx.Query(ctx, `SELECT DISTINCT lower(name) FROM openwacht.devices WHERE tenant_id = $1`, tenant)
+	rows, err = tx.Query(ctx, `SELECT id::text, name FROM openwacht.devices WHERE tenant_id = $1 ORDER BY id`, tenant)
 	if err != nil {
 		return nil, err
 	}
-	names, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	devs, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (vorhandenesGeraet, error) {
+		var d vorhandenesGeraet
+		err := row.Scan(&d.id, &d.name)
+		return d, err
+	})
 	if err != nil {
 		return nil, err
 	}
-	for _, n := range names {
-		imp.existing[n] = true
+	for _, d := range devs {
+		k := strings.ToLower(d.name)
+		imp.existing[k] = append(imp.existing[k], d)
 	}
 	return imp, nil
 }
@@ -370,22 +415,38 @@ func collectPairs(rows pgx.Rows, into map[string]string) error {
 }
 
 // row prüft und legt eine Zeile in einem eigenen Sicherungspunkt an.
-func (imp *importer) row(ctx context.Context, tx pgx.Tx, row importRow) (string, error) {
+func (imp *importer) row(ctx context.Context, tx pgx.Tx, row importRow) (rowResult, error) {
+	res := rowResult{action: "angelegt"}
 	name, err := cleanName(row.name)
 	if err != nil {
-		return "", err
+		return res, err
 	}
 	key := strings.ToLower(name)
 	if l, dup := imp.seen[key]; dup {
-		return "", badRequest(fmt.Sprintf("Name kommt schon in Zeile %d vor.", l))
+		return res, badRequest(fmt.Sprintf("Name kommt schon in Zeile %d vor.", l))
 	}
 	imp.seen[key] = row.line
-	if imp.existing[key] {
-		return "", badRequest("Ein Gerät mit diesem Namen gibt es im Mandanten schon.")
+	var old []vorhandenesGeraet
+	if old = imp.existing[key]; len(old) > 0 {
+		res.existing = true
+		switch imp.choice[key] {
+		case vorhandenUeberspringen:
+			res.action = vorhandenUeberspringen
+			return res, nil
+		case vorhandenAktualisieren, vorhandenNeu:
+			res.action = imp.choice[key]
+			if len(old) > 1 {
+				return res, badRequest(fmt.Sprintf("Diesen Namen gibt es im Mandanten %d-mal; bitte das Gerät von Hand wählen.", len(old)))
+			}
+		case "":
+			return res, badRequest("Ein Gerät mit diesem Namen gibt es im Mandanten schon. Bitte wählen: überspringen, aktualisieren oder löschen und neu anlegen.")
+		default:
+			return res, badRequest("Unbekannte Auswahl für vorhandenes Gerät.")
+		}
 	}
 	addr, err := cleanAddress(row.addr)
 	if err != nil {
-		return "", err
+		return res, err
 	}
 	var group *string
 	if row.group != "" {
@@ -395,7 +456,7 @@ func (imp *importer) row(ctx context.Context, tx pgx.Tx, row importRow) (string,
 		}
 		id, ok := imp.groups[strings.ToLower(strings.Join(parts, "/"))]
 		if !ok {
-			return "", badRequest("Gruppe „" + clipRunes(row.group, 120) + "“ gibt es im Mandanten nicht.")
+			return res, badRequest("Gruppe „" + clipRunes(row.group, 120) + "“ gibt es im Mandanten nicht.")
 		}
 		group = &id
 	}
@@ -403,46 +464,80 @@ func (imp *importer) row(ctx context.Context, tx pgx.Tx, row importRow) (string,
 	if row.profile != "" {
 		var ok bool
 		if profile, ok = imp.profiles[strings.ToLower(row.profile)]; !ok {
-			return "", badRequest("Profil „" + clipRunes(row.profile, 60) + "“ nicht gefunden (Profile sehen und zuordnen nur Admins).")
+			return res, badRequest("Profil „" + clipRunes(row.profile, 60) + "“ nicht gefunden (Profile sehen und zuordnen nur Admins).")
 		}
 		if addr == nil {
-			return "", badRequest("Mit Profil braucht das Gerät eine Adresse.")
+			return res, badRequest("Mit Profil braucht das Gerät eine Adresse.")
 		}
 		if err := imp.s.checkZentraleAddr(*addr); err != nil {
-			return "", err
+			return res, err
 		}
 	}
 	var tmpl *vorlageOut
 	if row.template != "" {
 		t, ok := imp.templates[strings.ToLower(row.template)]
 		if !ok {
-			return "", badRequest("Vorlage „" + clipRunes(row.template, 60) + "“ nicht gefunden.")
+			return res, badRequest("Vorlage „" + clipRunes(row.template, 60) + "“ nicht gefunden.")
 		}
 		if checks.IsAgentKind(t.Typ) {
-			return "", badRequest("Vorlage „" + t.Name + "“ braucht einen Agent; neue Geräte haben noch keinen.")
+			return res, badRequest("Vorlage „" + t.Name + "“ braucht einen Agent; neue Geräte haben noch keinen.")
 		}
 		if checks.IsSNMPKind(t.Typ) && profile == "" {
-			return "", badRequest("Vorlage „" + t.Name + "“ braucht SNMP: bitte ein Profil angeben.")
+			return res, badRequest("Vorlage „" + t.Name + "“ braucht SNMP: bitte ein Profil angeben.")
 		}
 		if checks.UsesPlaceholder(t.Ziel) && addr == nil {
-			return "", badRequest("Vorlage „" + t.Name + "“ braucht die Adresse des Geräts.")
+			return res, badRequest("Vorlage „" + t.Name + "“ braucht die Adresse des Geräts.")
 		}
 		tmpl = &t
 	}
 
+	if res.action == vorhandenAktualisieren {
+		// Nur Adresse und Gruppe; leere Felder lassen den Wert, wie er ist.
+		// Profil und Vorlage gelten nur für neue Geräte.
+		if profile != "" || tmpl != nil {
+			res.note = "Profil und Vorlage gelten nur für neue Geräte und wurden nicht angewendet."
+		}
+		res.id = old[0].id
+		sp, err := tx.Begin(ctx)
+		if err != nil {
+			return res, err
+		}
+		if _, err := sp.Exec(ctx, `UPDATE openwacht.devices SET address = coalesce($2, address), group_id = coalesce($3, group_id)
+			WHERE id = $1`, res.id, addr, group); err != nil {
+			if rbErr := sp.Rollback(ctx); rbErr != nil {
+				return res, rbErr
+			}
+			return res, groupError(err)
+		}
+		return res, sp.Commit(ctx)
+	}
+
 	sp, err := tx.Begin(ctx) // Sicherungspunkt
 	if err != nil {
-		return "", err
+		return res, err
+	}
+	if res.action == vorhandenNeu {
+		// Das vorhandene Gerät mit Sensoren, SNMP-Quelle und Agent löschen
+		// (wie „Gerät löschen“ mit bestätigtem Namen).
+		if _, err := sp.Exec(ctx, `SELECT openwacht.device_delete_all($1, $2, true)`, old[0].id, old[0].name); err != nil {
+			if rbErr := sp.Rollback(ctx); rbErr != nil {
+				return res, rbErr
+			}
+			if errors.Is(err, errNotFound) || errors.Is(deleteAllError(err), errNotFound) {
+				return res, badRequest("Das vorhandene Gerät ist nicht mehr da.")
+			}
+			return res, deleteAllError(err)
+		}
 	}
 	id, err := imp.create(ctx, sp, name, addr, group, profile, tmpl)
 	if err != nil {
 		if rbErr := sp.Rollback(ctx); rbErr != nil {
-			return "", rbErr
+			return res, rbErr
 		}
-		return "", err
+		return res, err
 	}
 	if err := sp.Commit(ctx); err != nil {
-		return "", err
+		return res, err
 	}
 	if profile != "" {
 		imp.withProfile++
@@ -450,7 +545,11 @@ func (imp *importer) row(ctx context.Context, tx pgx.Tx, row importRow) (string,
 	if tmpl != nil {
 		imp.withTemplate++
 	}
-	return id, nil
+	if res.action == vorhandenNeu {
+		imp.replaced++
+	}
+	res.id = id
+	return res, nil
 }
 
 func (imp *importer) create(ctx context.Context, tx pgx.Tx, name string, addr, group *string, profile string, tmpl *vorlageOut) (string, error) {

@@ -3,6 +3,10 @@
 package main
 
 // Text in die Zwischenablage (z. B. Link einer Wandanzeige, neues Passwort).
+// 1.0.16 (Befund H1): Der Text landet nicht im Verlauf der Zwischenablage
+// (Win+V), nicht in der Cloud-Zwischenablage und nicht bei Programmen, die
+// die Zwischenablage mitlesen; dafür setzt die App die von Windows
+// vorgesehenen Formate dazu.
 
 import (
 	"errors"
@@ -22,7 +26,36 @@ var (
 	pGlobalUnlock     = kernel32.NewProc("GlobalUnlock")
 	pGlobalFree       = kernel32.NewProc("GlobalFree")
 	pRtlMoveMemory    = kernel32.NewProc("RtlMoveMemory")
+
+	pRegisterClipboardFormatW = user32.NewProc("RegisterClipboardFormatW")
 )
+
+// ohneVerlauf: Formate, die Windows anweisen, den Inhalt nicht zu behalten.
+// Wert 0 (DWORD) bei den beiden „Can…“-Formaten, beliebiger Inhalt beim
+// Ausschluss aus der Überwachung.
+var ohneVerlauf = []struct {
+	name string
+	wert uint32
+}{
+	{"ExcludeClipboardContentFromMonitorProcessing", 0},
+	{"CanIncludeInClipboardHistory", 0},
+	{"CanUploadToCloudClipboard", 0},
+}
+
+func globalDaten(b []byte) (uintptr, error) {
+	h, _, _ := pGlobalAlloc.Call(gmemMoveable, uintptr(len(b)))
+	if h == 0 {
+		return 0, errors.New("kein Speicher für die Zwischenablage")
+	}
+	p, _, _ := pGlobalLock.Call(h)
+	if p == 0 {
+		pGlobalFree.Call(h)
+		return 0, errors.New("Zwischenablage nicht beschreibbar")
+	}
+	pRtlMoveMemory.Call(p, uintptr(unsafe.Pointer(&b[0])), uintptr(len(b)))
+	pGlobalUnlock.Call(h)
+	return h, nil
+}
 
 const (
 	cfUnicodeText = 13
@@ -54,6 +87,20 @@ func zwischenablage(owner syscall.Handle, text string) error {
 	if r, _, _ := pSetClipboardData.Call(cfUnicodeText, h); r == 0 {
 		pGlobalFree.Call(h)
 		return errors.New("Zwischenablage nicht beschreibbar")
+	}
+	for _, f := range ohneVerlauf {
+		id, _, _ := pRegisterClipboardFormatW.Call(uintptr(unsafe.Pointer(utf16(f.name))))
+		if id == 0 {
+			continue
+		}
+		d := []byte{byte(f.wert), byte(f.wert >> 8), byte(f.wert >> 16), byte(f.wert >> 24)}
+		g, err := globalDaten(d)
+		if err != nil {
+			continue
+		}
+		if r, _, _ := pSetClipboardData.Call(id, g); r == 0 {
+			pGlobalFree.Call(g)
+		}
 	}
 	return nil
 }

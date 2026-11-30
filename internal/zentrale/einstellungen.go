@@ -572,9 +572,6 @@ type settingsIn struct {
 }
 
 func parseNets(in []string) ([]netip.Prefix, error) {
-	if len(in) > 64 {
-		return nil, badRequest("Höchstens 64 Netze.")
-	}
 	seen := map[netip.Prefix]bool{}
 	out := []netip.Prefix{}
 	for _, raw := range in {
@@ -782,10 +779,6 @@ func (s *Server) handleSettingsPut(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if in.Alarmziele != nil {
-		if len(*in.Alarmziele) > 32 {
-			fail(badRequest("Höchstens 32 Alarmziele."))
-			return
-		}
 		if targets, err = alarm.ParseTargets(strings.Join(*in.Alarmziele, ",")); err != nil {
 			fail(badRequest("Alarmziele: " + err.Error() + "."))
 			return

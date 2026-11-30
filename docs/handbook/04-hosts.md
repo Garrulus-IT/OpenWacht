@@ -49,6 +49,11 @@ filter by name, address or group and “alle” (all). The bar at the bottom act
 - **Wartung …** (maintenance): set maintenance with duration and reason; **Wartung beenden** (end maintenance) for all
   marked devices in maintenance.
 - **Gruppe …** (group): assign to a group or remove from it; only works for devices of one tenant.
+- **Sensor entfernen …** (remove sensor; from 1.0.16): delete a sensor by name on all marked devices, for example
+  “LANCOM: Lüfter”. The list suggests the names of the sensors on the marked devices, with the number of critical ones.
+  With **“Nur dort, wo er gerade kritisch ist”** (only where it is critical right now) the sensors stay on devices where
+  they fit. “Prüfen” (check) first states the number, then it is deleted (with history and state, in the audit log as
+  `check.name_geloescht`).
 
 Each action runs per device with your rights. Whatever fails is listed afterwards with the reason; the rest is done.
 
@@ -105,6 +110,10 @@ LLDP only has to be switched on at the switches.
 
 - Every device appears as a card with its state; a click opens it under Hosts. The device with the most connections is
   at the top, the others in levels below it.
+- From 1.0.16 the picture adapts to the width and never scrolls sideways: a level with more devices than fit side by
+  side wraps into further rows; lines across a row run through a lane at the edge. Above the picture, **− / +** change
+  the size of the cards (**100 %** resets, the browser remembers the choice), **Vollbild** (full screen) uses the whole
+  screen.
 - Every line is a reported connection, with the port at both ends. A thick line stands for several connections between
   the same devices (for example a bundle).
 - A neighbour is assigned to a device if its LLDP name matches the device's name in OpenWacht or the name the device
@@ -151,8 +160,8 @@ From 1.0.7 it can be freely adjusted. “✎ Anpassen” (customise) switches to
 - **Order:** drag at ⠿ or ▲▼. The grid fills gaps by itself with the next fitting widgets.
 - **⚙ Settings:** own title, size, page, fixed tenant and the content (graph: value, period, device).
 - **⧉ duplicate, ✕ remove, “+ Widget hinzufügen” (add widget):** every kind can be used any number of times, for
-  example “Zustand” once per site with a fixed tenant. At most 60 widgets.
-- **Pages:** up to eight named pages (for example “Leitstand”, “Auslastung”) as tabs above the grid; “+ Seite”,
+  example “Zustand” once per site with a fixed tenant. Widgets are not limited.
+- **Pages:** any number of named pages (for example “Leitstand”, “Auslastung”) as tabs above the grid; “+ Seite”,
   “Umbenennen” and “Seite löschen” (add, rename, delete page) are on the right next to the tabs in editing mode.
 - **Standard wiederherstellen** (restore default) discards all pages and widgets.
 
@@ -200,13 +209,28 @@ In the list of wall displays (admins of the tenant only):
 
 ![Wall display](../handbuch/bilder/wandanzeige.webp)
 
+The overview is built to be read from a distance:
+
+- **Only problems are loud.** Devices in Warnung, Kritisch, Bestätigt or Unbekannt stand alone, wide, with name and
+  state shape, and stick out over the rim. Devices that are OK or in maintenance appear per group as one dark field
+  with their number (“44 OK”, “5 Wartung”).
+- **Width follows importance, not the number of devices.** A group with problems grows; 4000 healthy devices crowd
+  out nothing.
+- **With very many problems**, devices of the same group in the same state merge into one field (“37 Kritisch”); if
+  there is trouble everywhere, one field per group remains (“12 Probleme”) in the colour of the worst state. The names
+  are then in the list “Aktuell”. This keeps the display readable with several thousand devices.
+- **Type and spacing grow with the screen:** on a screen with 2160 lines everything is twice as large as with 1080
+  lines. The sun uses the full height, the rest of the width belongs to the side bar.
+
 On the right next to it (below on a portrait screen):
 
 - **Clock** with seconds, plus “Stand” (as of) of the last data. If the seconds stop, the page is frozen (browser hangs);
   if the connection to the central server is missing, a red notice appears, after two minutes the chart turns grey.
-- **Numbers per state**; states without devices recede.
+- **Numbers per state**; states without devices recede; Kritisch and Warnung are full colour fields.
 - **Aktuell** (current): the devices that are not OK, worst first, with tenant and group and, where applicable, the name
-  of the identifier colour; at most twelve, the rest as a number.
+  of the identifier colour. The list fills the side bar, in several columns on wide screens. If not everything fits,
+  devices of the same group in the same state merge into one line (“12 Geräte”), first for Unbekannt, last for
+  Kritisch; the rest is shown as a number.
 - **Identifier colours:** all identifier colours the display knows, with the number of devices currently in this
   colour. As before, the display only shows names and colours, no sensors and no messages.
 

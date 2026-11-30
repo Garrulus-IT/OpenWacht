@@ -105,9 +105,6 @@ func (s *session) columns(snap *Snapshot, oids []string) error {
 
 // CheckColumns prüft eine Liste eigener Spalten (Zentrale und Sammler).
 func CheckColumns(oids []string) error {
-	if len(oids) > MaxExtraOIDs {
-		return fmt.Errorf("eigene Spalten: höchstens %d", MaxExtraOIDs)
-	}
 	for i, o := range oids {
 		if o == "" || len(o) > 200 || !validOID(o) || slices.Contains(oids[:i], o) {
 			return errors.New("eigene Spalten: ungültig oder doppelt")
@@ -119,9 +116,6 @@ func CheckColumns(oids []string) error {
 func finite(p *float64) bool { return p != nil && !math.IsNaN(*p) && *p <= 1e300 && *p >= -1e300 }
 
 func validateColumns(list []ColumnValue) error {
-	if len(list) > MaxExtraOIDs {
-		return fmt.Errorf("spalten: höchstens %d", MaxExtraOIDs)
-	}
 	var seen []string
 	for i, c := range list {
 		f := fmt.Sprintf("spalten[%d]", i)

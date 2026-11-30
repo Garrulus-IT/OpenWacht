@@ -44,6 +44,12 @@ sensors remain. History and alerts of the deleted sensors are lost; the audit lo
 
 ![Remove set from device](../handbuch/bilder/host-sensoren-loeschen.webp)
 
+**History of the measurement (from 1.0.16):** if a sensor's measurement is a number with a unit (for example “47 °C”,
+“1500 RPM”, “31,6 %”, a duration such as “3 Std. 14 Min.”), the sensor's history shows a graph “Messwert” (measurement)
+with mean, minimum and maximum per step, over 1 hour to 30 days like the other histories. This applies to all kinds,
+also to sensors on older agents; measurements without exactly one number (“healthy”, “13/24”) have no graph. Values
+below 0 (for example dBm) are shown as 0.
+
 ### Automatic Windows services
 
 One sensor for all services instead of one per service: error as soon as a service with start type “Automatic” is
@@ -113,6 +119,11 @@ is multiplied by the factor and shown with the unit (°C, %, W, V, A, RPM, MB, G
 reports PoE power in tenths of a watt; with factor 0.1 and unit W it shows “81 W”. **Thresholds apply to the converted
 value**, here in watts.
 
+**“Below” thresholds only after the first start** (from 1.0.16, tick on the SNMP OID sensor): the “below” thresholds only
+apply once the value has been above 0. Meant for fans: a model without a fan reports 0 all the time and stays without
+alert (“Noch nie angelaufen”, never started); a fan that ran and stops alerts as usual. The central server remembers the
+first start per sensor. A fan that already stands still when the sensor is created is therefore not noticed.
+
 - Reading is read-only (GETNEXT/GETBULK), at most 2000 rows per column; with more, “nur die ersten 2000 Zeilen” (only the
   first 2000 rows) appears in the message.
 - Only the key figures are reported and stored, **never the row indices** (they often contain names) and never texts.
@@ -126,7 +137,7 @@ Windows services, Docker, backup file, vzdump, Synology status and temperature, 
 
 ![Sensor templates](../handbuch/bilder/sensor-vorlagen.webp)
 
-**Anwenden** (apply) creates a **copy** on selected devices or a whole group (optionally with subgroups, up to 300
+**Anwenden** (apply) creates a **copy** on selected devices or a whole group (optionally with subgroups, any number of
 devices). `{adresse}` stands for the device’s address. Skipped are devices without address or without agent, targets not
 allowed and names already taken. Later changes to the template do not change existing sensors. “Als eigene” (as own)
 turns a built-in template into your own for adjusting.
@@ -159,7 +170,9 @@ device, without going via the Sensor templates page. For several devices at once
 | **Citrix Cloud Connector** | services Agent System, WatchDog, Agent Discovery, AD Provider, Credential Provider, WebRelay, Message Broker, Remote Broker Provider (`XaXdCloudProxy`), STA, Config Synchronizer, High Availability (Local Host Cache), Remote HCL, Cloud Gateway, Monitor; VDA registration on port 80 | `-arten dienst` |
 | **Citrix Provisioning** | services Stream Service, SOAP Server, API, TFTP, PXE, Two-Stage Boot; SOAP port 54321 | `-arten dienst` |
 | **NetScaler** | via SNMP: CPU (80 %/95 %), memory (80 %/90 %), HA state, virtual servers down (critical from 1), services down (warning from 1), **shortest remaining validity of all certificates** (warning 30, critical 14 days), number of certificates; management certificate | none; SNMPv3 on the device ([chapter 6](06-snmp.md)) |
-| **LANCOM 3000** (from 1.0.8) | via SNMP, for switches of the GS-3000 series with LCOS SX 4.x: temperature 1 (80/90 °C), temperatures 2 and 3 (60/70 °C), fan (critical below 300 RPM), CPU over 10 s (85 %/95 %), PoE power in W, PoE budget, PoE supply on, PoE ports in error (warning from 1), PoE ports with power, from 1.0.10 LLDP neighbours (warning when none is left; set the threshold to the usual number) and the firmware version as text. The temperature thresholds are a default: look at your own values first, then adjust | none; SNMPv3 on the device ([chapter 6](06-snmp.md)) |
+| **LANCOM 3000** (from 1.0.8) | via SNMP, for switches of the GS-3000 series with LCOS SX 4.x: temperature 1 (80/90 °C), temperatures 2 and 3 (60/70 °C), fan (critical below 300 RPM, from 1.0.16 only after the first start), CPU over 10 s (85 %/95 %), PoE power in W, PoE budget, PoE supply on, PoE ports in error (warning from 1), PoE ports with power, from 1.0.10 LLDP neighbours (warning when none is left; set the threshold to the usual number) and the firmware version as text. The temperature thresholds are a default: look at your own values first, then adjust | none; SNMPv3 on the device ([chapter 6](06-snmp.md)) |
+| **LANCOM GS-3510XP**, **GS-3628XUP**, **GS-3652XP** (from 1.0.16) | the same sensors as “LANCOM 3000”, but only for the respective model (model filter): applied to a group with mixed models, each set only creates sensors on its devices. Measured on the GS-3628XUP | none; SNMPv3 on the device |
+| **LANCOM GS-4530XP**, **XS-6128QF** (from 1.0.16) | via SNMP, for LCOS SX 5.x (LCOS-SX-GENERAL-MIB): highest temperature (70/80 °C, default), temperature sensors critical, fan failed, slowest fan (display), power supply failed, LLDP neighbours; the GS-4530XP also PoE. Models without fans have no rows and stay at 0. **Not yet measured on a device**: check with “OIDs auslesen” ([chapter 6](06-snmp.md)) | none; SNMPv3 on the device |
 | **Aruba 2530**, **Aruba 2930**, **Aruba 5400R** (from 1.0.13) | via SNMP, for switches with ArubaOS-Switch: CPU (85 %/95 %), free memory in MB, hardware faulty (fan, power supply, over-temperature; critical from 1) and with warning, PoE power and PoE budget across all modules or stack members, PoE supply faulty, PoE ports in error and with power, LLDP neighbours and the firmware version as text. 2930 and 5400R also the temperature (50/60 °C, default); the 2530 has no sensor. 5400R also power supplies delivering power (critical below 2; set to the number installed) and power supply failed. The OIDs come from HPE's documentation and have not yet been measured on every model | none; SNMP on the device ([chapter 6](06-snmp.md)) |
 
 ![Swyx sensors on a device](../handbuch/bilder/host-sensoren-swyx.webp)
@@ -213,8 +226,8 @@ Notes:
 
 Under **Einrichten → Sensor-Vorlagen → Vorlagensätze** (Setup → Sensor templates → Template sets), “+ Vorlagensatz”
 creates your own set for the selected tenant, for example “Standard-Windows-Server”. Entries come from your own templates,
-built-in templates and the sensors of the built-in sets; “Als eigenen” copies a built-in set for adjusting. At most 50
-sensors per set and 50 sets per tenant.
+built-in templates and the sensors of the built-in sets; “Als eigenen” copies a built-in set for adjusting. Sensors per
+set and sets per tenant are not limited.
 
 ![Own template set](../handbuch/bilder/vorlagensatz-eigen.webp)
 
@@ -224,6 +237,11 @@ sensors per set and 50 sets per tenant.
   admins create, change and delete. Subtenants do not see their parents’ sets.
 - To change an entry (for example a service name), adjust the template as your own template, remove the old entry from
   the set and add your own template.
+- **Only for models (from 1.0.16):** every entry has a field “alle Modelle” (all models). If it holds texts (separated by
+  commas, for example `GS-3628XUP, GS-3652XP`), “Anwenden” creates the sensor only on devices whose system description
+  or sysObjectID contains one of them (case-insensitive). Other devices are listed as skipped with “Modell passt nicht”
+  (model does not match), devices without SNMP system data with “Modell unbekannt” (model unknown). This way a set can be
+  applied to a group with mixed models. The system description is shown in the SNMP part of the device.
 
 ## Marker colours
 
@@ -259,3 +277,14 @@ under alerts, in the signal of device and group, in the dashboard and on the wal
 Disk and memory: warning from 90 %, critical from 95 %; CPU (average over 15 minutes): 90 % and 98 %; all-clear 2
 points below each. The thresholds can be changed for the whole installation (Einstellungen, settings), per tenant and per
 device (action menu “Schwellen …”, thresholds).
+
+**Hysteresis for sensors (from 1.0.16):** sensors with “above” or “below” thresholds (SNMP custom OID, HTTP JSON,
+performance counter) have a field **Hysterese** (hysteresis): a distance in the unit of the measurement. A sensor in
+warning or critical only becomes milder again when the value has left the violated threshold by this distance. Example:
+critical above 70 °C with hysteresis 3 stays critical until 67 °C or less is measured. The central server evaluates this,
+also for sensors on older agents.
+
+**Flapping (from 1.0.16, for all sensors):** if a sensor changes its state four times or more within 30 minutes, it only
+becomes OK again after three good results in a row; the message then reads “Flattert …, jetzt n von 3” (flapping, now n
+of 3). Alerts follow the state and therefore do not report anew at every change. “Fehlversuche bis zum Alarm” (failed
+attempts until alert) dampens the other direction. The history still shows every result as it came.

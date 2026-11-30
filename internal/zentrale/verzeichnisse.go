@@ -391,9 +391,6 @@ func (in *dirIn) validate() error {
 	if len(in.Passwort) > 1000 {
 		return badRequest("Passwort zu lang.")
 	}
-	if len(in.Gruppen) > 200 {
-		return badRequest("Höchstens 200 Gruppen.")
-	}
 	for i := range in.Gruppen {
 		g := &in.Gruppen[i]
 		if in.Art == "oidc" {

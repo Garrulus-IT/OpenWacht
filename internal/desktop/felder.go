@@ -60,6 +60,7 @@ var (
 		{Schluessel: "kritisch_ueber", Beschriftung: "Kritisch über", Art: FeldZahl},
 		{Schluessel: "warnung_unter", Beschriftung: "Warnung unter", Art: FeldZahl},
 		{Schluessel: "kritisch_unter", Beschriftung: "Kritisch unter", Art: FeldZahl},
+		{Schluessel: "hysterese", Beschriftung: "Hysterese", Art: FeldZahl, Hinweis: "Abstand, bevor der Zustand wieder milder wird"},
 	}
 	fGleich = Feld{Schluessel: "gleich", Beschriftung: "Erwarteter Wert (gleich)", Art: FeldText, Hinweis: "statt Grenzen"}
 )
@@ -134,6 +135,8 @@ var Typen = []Typ{
 			Optionen: []string{"", "°C", "%", "W", "V", "A", "RPM", "MB", "GB", "s", "ms", "bit/s", "dBm"}},
 		// 1.0.10: Text des Geräts als Messwert (z. B. Firmware-Version)
 		Feld{Schluessel: "text_zeigen", Beschriftung: "Text des Geräts anzeigen", Art: FeldJaNein},
+		// 1.0.16: „Unter“-Schwellen erst nach dem ersten Anlauf (Lüfter)
+		Feld{Schluessel: "erst_nach_anlauf", Beschriftung: "„Unter“ erst nach dem ersten Anlauf", Art: FeldJaNein, Hinweis: "z. B. Lüfter: ohne Lüfter kein Alarm"},
 		fGrenzen, fGleich)},
 	{Schluessel: "dienst", Name: "Dienst läuft", AmAgent: true, Felder: felder(
 		Feld{Schluessel: "name", Beschriftung: "Dienstname", Art: FeldText, Hinweis: "Windows-Dienst oder systemd-Unit"})},

@@ -110,6 +110,12 @@ Alle Werte stehen in [`tokens.css`](tokens.css). Kontrast in Klammern, gemessen 
   - Keine Zustandsfarbe als Reihe: kein Grün, Gelb, Orange, Rot, Violett. Orange ist bewusst ausgelassen, weil es in Monitoring-Oberflächen als Warnung gelesen wird.
   - Die Farbe gehört zur Reihe (Host, Wert), nicht zum Rang. Filtern färbt die verbleibenden Reihen nicht um.
 - Wandanzeige (immer dunkel) und Mail (immer hell): Werte siehe `tokens.css`.
+- Wandanzeige, Farbhierarchie: Laut ist nur, was ein Problem hat. Warnung, Kritisch und Bestätigt stehen in voller
+  Farbe; OK und Wartung als dunkle Fläche (`--wand-ok-leise`, `--wand-wartung-leise`) mit heller Schrift
+  (`--wand-text-ok` 6,3:1, `--wand-text-wartung` 6,5:1); Unbekannt nur am Gerät grau, in den Ringen gedämpft
+  (`--wand-unbek-leise`, Schrift 9,4:1).
+- Wandanzeige, Maß: Schriftskala und Abstände gelten bei 1080 Zeilen unverändert und wachsen darüber mit dem
+  Bildschirm (`--wand-em`), damit die Anzeige aus derselben Entfernung lesbar bleibt.
 
 ## 4. Schrift
 

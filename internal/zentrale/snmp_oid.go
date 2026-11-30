@@ -48,9 +48,7 @@ func (s *Server) oidChecks(ctx context.Context, sources []string) (map[string][]
 			slog.Warn("SNMP-OID: gespeichertes Ziel ungültig", "sensor", c.id, "fehler", err)
 			continue
 		}
-		if len(out[c.source]) < snmp.MaxExtraOIDs {
-			out[c.source] = append(out[c.source], c)
-		}
+		out[c.source] = append(out[c.source], c) // keine Grenze je Gerät (1.0.16)
 	}
 	return out, rows.Err()
 }
@@ -240,7 +238,10 @@ func dauerText(sec float64) string {
 
 // evalOID bewertet einen OID-Sensor. record=false: noch keine Aussage
 // möglich (OID nicht gelesen, Rate ohne vorigen Wert, Neustart des Geräts).
-func evalOID(sp checks.Spec, cur, prev *snmp.Snapshot, rebooted bool) (res checks.Result, record bool) {
+//
+// anlauf (1.0.16) merkt sich bei „erst nach Anlauf“, ob der Wert schon einmal
+// über 0 lag, und meldet das; nil = nie angelaufen.
+func evalOID(sp checks.Spec, cur, prev *snmp.Snapshot, rebooted bool, anlauf func(laeuft bool) bool) (res checks.Result, record bool) {
 	if sp.Aggregate != "" {
 		return evalColumn(sp, cur)
 	}
@@ -359,6 +360,12 @@ func evalOID(sp checks.Spec, cur, prev *snmp.Snapshot, rebooted bool) (res check
 	if num == nil {
 		return checks.Result{Status: checks.Unknown, Message: "Wert ist keine Zahl"}, true
 	}
+	if sp.ErstNachAnlauf && !sp.Rate {
+		lief := anlauf != nil && anlauf(*num > 0)
+		if !lief && *num <= 0 {
+			return checks.Result{Status: checks.OK, Message: "Noch nie angelaufen (kein Lüfter?), keine Schwelle", Metric: metric}, true
+		}
+	}
 	if sc := durationScale(sp); sc != 0 {
 		// „Laufzeit“ nur für die Laufzeit des Systems, sonst allgemein „Dauer“
 		label := "Dauer"
@@ -397,7 +404,18 @@ func judgeWith(sp checks.Spec, x float64, metric, label string, text func(float6
 // recordOIDs speichert die Ergebnisse der OID-Sensoren einer Quelle.
 func (s *Server) recordOIDs(ctx context.Context, list []oidCheck, cur, prev *snmp.Snapshot, rebooted bool) {
 	for _, c := range list {
-		res, ok := evalOID(c.spec, cur, prev, rebooted)
+		var anlauf func(bool) bool
+		if c.spec.ErstNachAnlauf {
+			anlauf = func(laeuft bool) bool {
+				var lief bool
+				if err := s.pool.QueryRow(context.WithoutCancel(ctx), `SELECT openwacht.check_anlauf($1, $2)`, c.id, laeuft).Scan(&lief); err != nil {
+					slog.Warn("SNMP-OID: Anlauf nicht gelesen", "sensor", c.id, "fehler", fmt.Sprint(err))
+					return true // im Zweifel die Schwellen prüfen
+				}
+				return lief
+			}
+		}
+		res, ok := evalOID(c.spec, cur, prev, rebooted, anlauf)
 		if !ok {
 			continue
 		}

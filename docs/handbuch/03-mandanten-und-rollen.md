@@ -8,7 +8,7 @@ Geschwister oder Eltern: Ein Admin der Fertigung verwaltet nur die Fertigung, de
 
 ![Mandanten](bilder/mandanten.webp)
 
-**Benutzer und Mandanten → Mandanten:** „Untermandant anlegen“ und „Umbenennen“. Links oben in der Seitenleiste wählt
+**Mandanten:** „Untermandant anlegen“ und „Umbenennen“. Links oben in der Seitenleiste wählt
 man, welchen Mandanten man gerade ansieht; „mit Untermandanten“ blendet deren Geräte und Alarme mit ein.
 
 ## Rollen
@@ -25,7 +25,7 @@ Niemand kann Rechte vergeben, die er selbst nicht hat. Die Trennung prüft die A
 
 ![Benutzer](bilder/benutzer.webp)
 
-**Benutzer und Mandanten → Benutzer:** „Benutzer anlegen“ (E-Mail, Name, Startpasswort), danach die Rolle je Mandant
+**Benutzer und Zugänge → Benutzer:** „Benutzer anlegen“ (E-Mail, Name, Startpasswort), danach die Rolle je Mandant
 setzen. Konten aus AD oder SSO entstehen von selbst beim ersten Anmelden ([Kapitel 10](10-ad-und-sso.md)).
 
 Der Betreiber wird per Shell festgelegt (Eigentümer der Datenbank):
@@ -102,7 +102,7 @@ begonnene, noch nicht bestätigte Einrichtung der Zwei-Faktor-Anmeldung wird ver
 
 ## Konten sperren und löschen
 
-**Sperren** (Benutzer und Mandanten → Benutzer → „Deaktivieren“) beendet die Anmeldung sofort; Rollen und Einstellungen
+**Sperren** (Benutzer und Zugänge → Benutzer → „Deaktivieren“) beendet die Anmeldung sofort; Rollen und Einstellungen
 bleiben, „Aktivieren“ holt das Konto zurück.
 
 **Löschen (ab 1.0.6):** Ein gesperrtes Konto löscht OpenWacht **90 Tage nach dem Sperren** von selbst; die Liste zeigt
@@ -150,7 +150,7 @@ sudo -u svc_openwacht_db env OPENWACHT_DB_EIGENTUEMER="host=/run/postgresql user
 ```
 
 **Passwort vergessen (ab 1.0.6):** Ein lokales Konto bekommt in der Oberfläche ein neues Passwort von einem Admin, der es
-verwaltet (Benutzer und Mandanten → Benutzer → in der Zeile des Kontos „Passwort neu setzen“). Gibt es keinen solchen
+verwaltet (Benutzer und Zugänge → Benutzer → in der Zeile des Kontos „Passwort neu setzen“). Gibt es keinen solchen
 Admin mehr, etwa weil das einzige Admin-Passwort verloren ist, setzt der Eigentümer der Datenbank es auf der Zentrale neu
 (am Terminal verdeckt, zweimal):
 

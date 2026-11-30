@@ -80,6 +80,17 @@ at the next start). Removing only removes the parts for all users; each person k
 entry. To get rid of them, run `openwacht-desktop entfernen` **before** removing; afterwards use Credential Manager
 (“OpenWacht Desktop”) and Task Manager → Startup.
 
+**Update via the central server (from 1.0.16):** after sign-in the app quietly checks whether a newer setup of the
+desktop app is on the central server (page “Downloads”) and reports it in the notification area. **Nach Update suchen …**
+(check for update) in the menu downloads it after asking, starts the setup and exits. It only downloads if the central
+server's checksums (`SHA256SUMS`) are signed with one of the offline update keys (`SHA256SUMS.sig`, as with agent
+updates, [chapter 15](15-signieren-und-verteilen.md)) and the setup matches its checksum; otherwise please install by
+hand.
+
+**Clipboard (from 1.0.16):** what the app copies (link of a wall display, new password) does not end up in the clipboard
+history (Win+V) or the cloud clipboard. The app does not open **CSV files** (for example the recertification) with Excel
+but shows them selected in Explorer: Excel would otherwise execute formulas in a CSV file.
+
 **Moving from the copied exe:** if you placed the app into `%LOCALAPPDATA%\Programs\OpenWacht` yourself up to 1.0.14:
 install the setup, start the new app once (if “Mit Windows starten” is on, the entry then points to the new file), exit
 the old app and delete the old folder. If autostart was on, check under Task Manager → Startup that only one “OpenWacht”
@@ -98,7 +109,7 @@ like the web interface so that nobody has to learn two interfaces: the same side
 
 - **Sidebar on the left** as in the browser: wordmark, **tenant** with “mit Untermandanten” (with subtenants), below it
   Monitor, Setup and Administration. **All items** (Dashboard, Hosts, Topology, Certificates, Alerts, Reports, Sensor
-  templates, SNMP profiles, Wall displays, Maintenance, Users and tenants) are pages of the app as on the web; “Im
+  templates, SNMP profiles, Wall displays, Maintenance, Tenants, Users and access, Agents) are pages of the app as on the web; “Im
   Browser öffnen” (open in browser) at the top right shows the same page for the same tenant in the browser. At the
   bottom: account or token and role, central server, connection with status, **appearance** (like system, light, dark)
   and **sign out**. The app remembers tenant, switch and appearance.
@@ -146,12 +157,13 @@ like the web interface so that nobody has to learn two interfaces: the same side
   templates and apply template or set to ticked devices or all devices of a group (with a list of those skipped). Below
   it the **marker colours** with create, change (contrast of 3:1 each on light and dark is checked) and delete. The
   marker colour of a new entry in a set is chosen in the browser.
-- **Users and tenants** (only when signed in with an account) with the web’s tabs for the tenant selected on the left:
-  **tenants** (create or request a subtenant, rename, recertification as PDF or CSV into the Downloads folder, delete;
-  approve or reject requests), **users** (create with start password, change role, reset and copy password, deactivate,
-  activate, delete), **agent tokens** (revoke), **agent updates** (automatic, release for ticked agents, as operator
-  upload and delete packages), **API tokens** (create with code from the app, the token appears once for copying;
-  revoke) and **sign-in (AD, SSO)** (connect and edit in two steps, test, delete; save and delete with code). The tenant
+- **Tenants, Users and access, Agents** (only when signed in with an account), split as on the web, each for the
+  tenant selected on the left: **tenants** (create or request a subtenant, rename, recertification as PDF or CSV into
+  the Downloads folder, delete; approve or reject requests); **users and access** with the tabs **users** (create with
+  start password, change role, reset and copy password, deactivate, activate, delete), **API tokens** (create with code
+  from the app, the token appears once for copying; revoke) and **sign-in (AD, SSO)** (connect and edit in two steps,
+  test, delete; save and delete with code); **agents** with the tabs **tokens** (revoke) and **updates** (automatic,
+  release for ticked agents, as operator upload and delete packages). Downloads are shown on the web only. The tenant
   is chosen at the top left.
 - **Device or selection:** at the top name, address, group, agent and maintenance with badges per state (“nur ansehen
   (Rolle Leser)”, view only (role reader), where the role may only read), below it the commands “+ Sensor”, “Jetzt
@@ -181,7 +193,7 @@ the address of the central server (as in the browser, not port 8444) and the cho
   and SSO only work in the browser; an account that still has to set up two-factor sign-in sets it up in the browser
   first.
 - **API token:** for a computer that only watches in the notification area and should keep reporting after restarts
-  without signing in. The token is created under **Benutzer und Mandanten › API-Tokens** (Users and tenants › API
+  without signing in. The token is created under **Benutzer und Zugänge › API-Tokens** (Users and access › API
   tokens), role **operator** for maintaining or **reader** only for viewing ([chapter 11](11-api-tokens.md)); a token
   never gets admin rights. An operator token is as powerful as an operator account without a second factor: only on your
   own computer and with a short validity. It is kept in the **Windows Credential Manager** (entry “OpenWacht Desktop”),
@@ -267,7 +279,7 @@ to the HTTP API). OpenWacht rejects the user `admin`. For groups as recipients, 
 2. *Alarme → Kanäle → Kanal anlegen → SMS (brevis.one)*: choose the gateway, enter API user and password, **fetch
    fingerprint** (TLS connection without request and without credentials). Compare the fingerprint shown with the
    certificate in the gateway’s interface.
-3. Choose recipients: **users** with a role in this tenant (at most 20) or a **group** on the gateway. Free text with
+3. Choose recipients: **users** with a role in this tenant or a **group** on the gateway. Free text with
    phone numbers deliberately does not exist.
 4. Optionally **“Bei neuen kritischen Problemen zusätzlich anrufen”** (additionally call on new critical problems;
    parameter `ring`; according to the vendor only devices from 2021 and only with a SIM card with voice) and **“Gateway

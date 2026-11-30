@@ -182,6 +182,14 @@
   --wand-unbek: #6c7682;
   --wand-wartung: #9a7fd0;
   --wand-scheibe: #102238; /* Mitte der Sonne: Nachtblau des Corporate Designs */
+  /* Leise Flächen der Wandanzeige: Was kein Problem ist, tritt zurück, damit
+     Warnung und Alarm aus der Entfernung auffallen. Schrift darauf hell,
+     gemessen 6,3:1 (OK), 6,5:1 (Wartung) und 9,4:1 (Unbekannt, --wand-tinte). */
+  --wand-ok-leise: #184034;
+  --wand-text-ok: #7fd0a6;
+  --wand-wartung-leise: #3b3558;
+  --wand-text-wartung: #cdbcee;
+  --wand-unbek-leise: #313942;
 }
 
 /* Als Widget im Dashboard: Fugen und Mitte passend zur Fläche. */

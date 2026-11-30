@@ -8,7 +8,7 @@ siblings or parents: an admin of production only manages production, the main te
 
 ![Tenants](../handbuch/bilder/mandanten.webp)
 
-**Benutzer und Mandanten → Mandanten** (Users and tenants → Tenants): “Untermandant anlegen” (create sub-tenant) and
+**Mandanten** (Tenants): “Untermandant anlegen” (create sub-tenant) and
 “Umbenennen” (rename). At the top left of the sidebar you choose which tenant you are currently viewing; “mit
 Untermandanten” (with sub-tenants) includes their devices and alerts.
 
@@ -26,7 +26,7 @@ the database (row-level security): even an error in the application shows no for
 
 ![Users](../handbuch/bilder/benutzer.webp)
 
-**Benutzer und Mandanten → Benutzer** (Users): “Benutzer anlegen” (create user: e-mail, name, initial password), then
+**Benutzer und Zugänge → Benutzer** (Users and access → Users): “Benutzer anlegen” (create user: e-mail, name, initial password), then
 set the role per tenant. Accounts from AD or SSO are created automatically at the first sign-in
 ([chapter 10](10-ad-und-sso.md)).
 
@@ -105,7 +105,7 @@ all sessions of the account end and a started, not yet confirmed two-factor setu
 
 ## Locking and deleting accounts
 
-**Locking** (Benutzer und Mandanten → Benutzer → “Deaktivieren”) ends the sign-in immediately; roles and settings
+**Locking** (Benutzer und Zugänge → Benutzer → “Deaktivieren”) ends the sign-in immediately; roles and settings
 remain, “Aktivieren” brings the account back.
 
 **Deleting (from 1.0.6):** OpenWacht deletes a locked account automatically **90 days after locking**; the list shows the
@@ -153,7 +153,7 @@ sudo -u svc_openwacht_db env OPENWACHT_DB_EIGENTUEMER="host=/run/postgresql user
 ```
 
 **Forgotten password (from 1.0.6):** A local account gets a new password in the interface from an admin who manages it
-(Benutzer und Mandanten → Benutzer → in the account’s row “Passwort neu setzen”, set new password). If there is no such
+(Benutzer und Zugänge → Benutzer → in the account’s row “Passwort neu setzen”, set new password). If there is no such
 admin any more, for example because the only admin password is lost, the owner of the database sets it anew on the
 central server (hidden at the terminal, twice):
 

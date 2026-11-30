@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"image/png"
 	"io"
 	"mime"
@@ -507,5 +508,25 @@ func TestMailMitAnhang(t *testing.T) {
 		if _, err := alarm.BuildMIME("openwacht@example.de", m, now); err == nil {
 			t.Errorf("Name %q angenommen", bad)
 		}
+	}
+}
+
+// 1.0.16: keine Grenze für Empfänger; über 100 gehen in mehreren Sendungen.
+func TestMailViele(t *testing.T) {
+	s := smtptest.Start(t, false, "relay", "geheim")
+	var to []string
+	for i := range 250 {
+		to = append(to, fmt.Sprintf("e%03d@example.de", i))
+	}
+	rej, err := alarm.NewMailer("test").Send(context.Background(), smtpCfg(s, "starttls"), to, alarm.TestMail("IT", "x"))
+	if err != nil || len(rej) != 0 {
+		t.Fatal(rej, err)
+	}
+	got, n := s.Messages(), 0
+	for _, m := range got {
+		n += len(m.To)
+	}
+	if len(got) != 3 || n != 250 {
+		t.Errorf("%d Sendungen, %d Empfänger", len(got), n)
 	}
 }

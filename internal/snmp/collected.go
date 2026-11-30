@@ -22,6 +22,7 @@ import (
 func ApplyRates(snap, prev *Snapshot) {
 	for i := range snap.Interfaces {
 		snap.Interfaces[i].InBps, snap.Interfaces[i].OutBps, snap.Interfaces[i].NewErrors = nil, nil, nil
+		snap.Interfaces[i].Untergrenze = false
 	}
 	rates(snap, prev)
 }

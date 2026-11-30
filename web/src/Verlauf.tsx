@@ -38,6 +38,10 @@ interface CheckPunkt {
   ms: number | null;
   ms_min: number | null;
   ms_max: number | null;
+  // 1.0.16: Zahl aus dem Messwert
+  wert?: number | null;
+  wert_min?: number | null;
+  wert_max?: number | null;
 }
 
 interface CheckVerlaufAntwort {
@@ -512,13 +516,22 @@ export function SnmpVerlauf({ snmpId, schnittstellen }: { snmpId: string; schnit
 
 const statusText: Record<CheckStatus, string> = { ok: "OK", warn: "Warnung", crit: "Kritisch", unknown: "Unbekannt" };
 
-export function CheckVerlauf({ checkId, misstZeit }: { checkId: string; misstZeit: boolean }) {
+// einheitAus: Einheit hinter der Zahl des letzten Messwerts („47 °C“ → „°C“).
+export function einheitAus(messwert: string | null | undefined): string {
+  const m = /^\s*-?[0-9]+(?:[.,][0-9]+)?\s*([^0-9.,][^0-9]*)?$/.exec(messwert ?? "");
+  return m?.[1]?.trim() ?? "";
+}
+
+export function CheckVerlauf({ checkId, misstZeit, einheit }: { checkId: string; misstZeit: boolean; einheit?: string }) {
   const { zeitraum, setZeitraum, daten, fehler } = useVerlauf<CheckVerlaufAntwort>(`/api/v1/checks/${checkId}/verlauf`);
   const titelId = useId();
   const punkte = daten?.punkte ?? [];
   const n = punkte.reduce((s, p) => s + p.n, 0);
   const ok = punkte.reduce((s, p) => s + p.ok, 0);
   const ms: Punkt[] = punkte.filter((p) => p.ms !== null).map((p) => [p.t, p.ms!, p.ms_min!, p.ms_max!]);
+  const werte: Punkt[] = punkte
+    .filter((p) => p.wert != null)
+    .map((p) => [p.t, p.wert!, p.wert_min ?? p.wert!, p.wert_max ?? p.wert!]);
   const bis = Date.now() / 1000;
   return (
     <section className="verlauf" aria-labelledby={titelId}>
@@ -566,6 +579,16 @@ export function CheckVerlauf({ checkId, misstZeit }: { checkId: string; misstZei
               </svg>
             )}
           </figure>
+          {werte.length > 0 && (
+            <Graph
+              titel="Messwert"
+              linien={[{ name: "Messwert", punkte: werte }]}
+              spanne={daten.spanne_s}
+              schritt={daten.schritt_s}
+              einheit={einheit ?? ""}
+              bis={bis}
+            />
+          )}
           {misstZeit && (
             <Graph
               titel="Antwortzeit"

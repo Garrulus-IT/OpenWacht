@@ -24,8 +24,9 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// Höchstens so viele Geräte je Zuordnung (passt in die 16-KiB-Grenze für JSON).
-const maxAssign = 300
+// Größte Anfrage für Listen von IDs (Zuordnen, Vorlagen anwenden, Ordnen):
+// reicht für weit über 50 000 IDs.
+const maxIDListe = 4 << 20
 
 type gruppeOut struct {
 	ID        string    `json:"id"`
@@ -76,8 +77,6 @@ func groupError(err error) error {
 		return badRequest("Eine Gruppe kann nicht in sich selbst oder in eine ihrer Untergruppen verschoben werden.")
 	case pe.ConstraintName == "device_groups_depth":
 		return badRequest("Höchstens 4 Ebenen (auch mit allen Untergruppen der verschobenen Gruppe).")
-	case pe.ConstraintName == "device_groups_limit":
-		return badRequest("Höchstens 1000 Gruppen je Mandant.")
 	case pe.Code == "23505" && pe.ConstraintName == "device_groups_sibling_name":
 		return &apiError{http.StatusConflict, "Auf dieser Ebene gibt es schon eine Gruppe mit diesem Namen."}
 	case pe.Code == "23503":
@@ -401,12 +400,12 @@ type zuordnungIn struct {
 // ändert sich nichts.
 func (s *Server) handleDeviceGroupAssign(w http.ResponseWriter, r *http.Request) {
 	var in zuordnungIn
-	if !readJSON(w, r, &in) {
+	if !readJSONMax(w, r, &in, maxIDListe) {
 		return
 	}
 	s.handle(w, r, "geräte zuordnen", func(ctx context.Context, tx pgx.Tx) (int, any, error) {
-		if len(in.Geraete) == 0 || len(in.Geraete) > maxAssign {
-			return 0, nil, badRequest("Geräte: 1 bis 300 auf einmal.")
+		if len(in.Geraete) == 0 {
+			return 0, nil, badRequest("Bitte mindestens ein Gerät angeben.")
 		}
 		seen := map[string]bool{}
 		for _, id := range in.Geraete {

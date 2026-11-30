@@ -218,21 +218,23 @@ WITH w AS (
       FROM openwacht.metrics_watermarks()
 ), src AS (
     SELECT r.ts AS t, 1::bigint AS n, (r.status = 'ok')::int::bigint AS n_ok, r.status AS worst,
-           (r.ms IS NOT NULL)::int::bigint AS ms_n, r.ms AS ms_avg, r.ms AS ms_min, r.ms AS ms_max
+           (r.ms IS NOT NULL)::int::bigint AS ms_n, r.ms AS ms_avg, r.ms AS ms_min, r.ms AS ms_max,
+           (r.wert IS NOT NULL)::int::bigint AS wert_n, r.wert AS wert_avg, r.wert AS wert_min, r.wert AS wert_max
       FROM openwacht.metrics_check_raw r, w
      WHERE r.check_id = $1 AND r.ts >= greatest(w.von, w.wm)
     UNION ALL
-    SELECT m.bucket, m.n, m.n_ok, m.worst, m.ms_n, m.ms_avg, m.ms_min, m.ms_max
+    SELECT m.bucket, m.n, m.n_ok, m.worst, m.ms_n, m.ms_avg, m.ms_min, m.ms_max, m.wert_n, m.wert_avg, m.wert_min, m.wert_max
       FROM openwacht.metrics_check_5m m, w
      WHERE $3 = '5m' AND m.check_id = $1 AND m.bucket >= w.von AND m.bucket < w.wm
     UNION ALL
-    SELECT m.bucket, m.n, m.n_ok, m.worst, m.ms_n, m.ms_avg, m.ms_min, m.ms_max
+    SELECT m.bucket, m.n, m.n_ok, m.worst, m.ms_n, m.ms_avg, m.ms_min, m.ms_max, m.wert_n, m.wert_avg, m.wert_min, m.wert_max
       FROM openwacht.metrics_check_1h m, w
      WHERE $3 = '1h' AND m.check_id = $1 AND m.bucket >= w.von AND m.bucket < w.wm
 )
 SELECT extract(epoch FROM date_bin($4::interval, t, timestamptz 'epoch'))::double precision,
        sum(n), sum(n_ok), (array_agg(worst ORDER BY openwacht.status_rank(worst) DESC))[1],
-       sum(ms_avg * ms_n) / nullif(sum(ms_n), 0), min(ms_min), max(ms_max)
+       sum(ms_avg * ms_n) / nullif(sum(ms_n), 0), min(ms_min), max(ms_max),
+       sum(wert_avg * wert_n) / nullif(sum(wert_n), 0), min(wert_min), max(wert_max)
   FROM src GROUP BY 1 ORDER BY 1 LIMIT 5000`
 
 type checkPointOut struct {
@@ -243,6 +245,10 @@ type checkPointOut struct {
 	MsMittel   *float64 `json:"ms"`
 	MsMin      *float64 `json:"ms_min"`
 	MsMax      *float64 `json:"ms_max"`
+	// 1.0.16: Zahl aus dem Messwert (Mittel, Minimum, Maximum je Schritt)
+	Wert    *float64 `json:"wert"`
+	WertMin *float64 `json:"wert_min"`
+	WertMax *float64 `json:"wert_max"`
 }
 
 type transitionOut struct {

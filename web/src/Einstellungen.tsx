@@ -99,7 +99,7 @@ function ZweiFaktorPanel() {
   return (
     <Panel id="einst-zweifaktor" titel="Zwei-Faktor-Anmeldung">
       <p className="klein">
-        Gilt für lokale Konten. Für Konten aus dem AD entscheidet die jeweilige Anbindung (Verwaltung › Anmeldung über AD). Ohne zweiten
+        Gilt für lokale Konten. Für Konten aus dem AD entscheidet die jeweilige Anbindung (Benutzer und Zugänge › Anmeldung). Ohne zweiten
         Faktor reicht ein erbeutetes Passwort für die Anmeldung. Der Betreiber braucht die Zwei-Faktor-Anmeldung immer.
       </p>
       {wert && (

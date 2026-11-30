@@ -72,6 +72,21 @@ function groesse(b: number | null) {
   return `${(b / 1024 / 1024).toFixed(1)} MB`;
 }
 
+// PlatzZeile (1.0.16): freier Platz für die Sicherungen und wie viele weitere
+// in der Größe der letzten noch passen; Warnung ab 90 % oder unter drei.
+function PlatzZeile({ platz, letzte }: { platz: { frei: number; belegt_prozent: number }; letzte: number | null }) {
+  const gb = (b: number) => `${(b / 1024 ** 3).toLocaleString("de-DE", { maximumFractionDigits: 1 })} GB`;
+  const weitere = letzte && letzte > 0 ? Math.floor(platz.frei / letzte) : null;
+  const knapp = platz.belegt_prozent >= 90 || (weitere !== null && weitere < 3);
+  return (
+    <p className={knapp ? "klein text-warn" : "klein"}>
+      Frei auf der Platte der Sicherungen: {gb(platz.frei)} ({Math.round(platz.belegt_prozent)} % belegt)
+      {weitere !== null && `, reicht für etwa ${weitere} weitere in der Größe der letzten`}
+      {knapp && ". Platz schaffen oder weniger Tage aufbewahren (Bearbeiten)."}
+    </p>
+  );
+}
+
 function datum(s?: string) {
   return s ? new Date(s).toLocaleDateString("de-DE") : "–";
 }
@@ -98,6 +113,8 @@ export function InstallationPanels(props: {
   const [adrZert, setAdrZert] = useState("");
   const [adrSchl, setAdrSchl] = useState("");
   const [sicherungen, setSicherungen] = useState<Sicherung[] | null>(null);
+  const [alleSicherungen, setAlleSicherungen] = useState(false);
+  const [platz, setPlatz] = useState<{ frei: number; belegt_prozent: number } | null>(null);
   const [auditTage, setAuditTage] = useState<number | null>(null);
   const [audit, setAudit] = useState<AuditZustand | null>(null);
   const [agentCA, setAgentCA] = useState<AgentCAZustand | null>(null);
@@ -105,7 +122,9 @@ export function InstallationPanels(props: {
   const laden = useCallback(async () => {
     try {
       setD(await api<Installation>("GET", "/api/v1/einstellungen/installation"));
-      setSicherungen((await api<{ sicherungen: Sicherung[] }>("GET", "/api/v1/einstellungen/sicherungen")).sicherungen);
+      const sich = await api<{ sicherungen: Sicherung[]; platz?: { frei: number; belegt_prozent: number } }>("GET", "/api/v1/einstellungen/sicherungen");
+      setSicherungen(sich.sicherungen);
+      setPlatz(sich.platz ?? null);
       setAudit(await api<AuditZustand>("GET", "/api/v1/einstellungen/audit"));
       setAgentCA(await api<AgentCAZustand>("GET", "/api/v1/einstellungen/agent-ca"));
     } catch (e) {
@@ -320,7 +339,7 @@ export function InstallationPanels(props: {
               </tr>
             </thead>
             <tbody>
-              {sicherungen.slice(0, 20).map((b) => (
+              {sicherungen.slice(0, alleSicherungen ? 30 : 3).map((b) => (
                 <tr key={b.beginn}>
                   <td>{new Date(b.beginn).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })}</td>
                   <td className="abdruck">{b.datei ?? "–"}</td>
@@ -340,6 +359,15 @@ export function InstallationPanels(props: {
               ))}
             </tbody>
           </table>
+        )}
+        {platz && <PlatzZeile platz={platz} letzte={sicherungen?.find((b) => b.ok && !b.geloescht)?.groesse ?? null} />}
+        {sicherungen !== null && sicherungen.length > 3 && (
+          <p className="klein">
+            <button type="button" className="knopf-text" aria-expanded={alleSicherungen} onClick={() => setAlleSicherungen(!alleSicherungen)}>
+              {alleSicherungen ? "Nur die letzten 3 zeigen" : `Ältere anzeigen (${Math.min(sicherungen.length, 30) - 3})`}
+            </button>
+            {" · "}vorhanden zusammen {groesse(sicherungen.filter((b) => b.ok && !b.geloescht).reduce((s, b) => s + (b.groesse ?? 0), 0))}
+          </p>
         )}
       </Panel>
       {audit && <AuditPanel Panel={Panel} a={audit} />}

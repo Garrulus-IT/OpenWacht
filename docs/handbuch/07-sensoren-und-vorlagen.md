@@ -43,6 +43,12 @@ Alarme der gelöschten Sensoren gehen verloren; das Audit-Log nennt Satz, Zahl u
 
 ![Satz vom Gerät entfernen](bilder/host-sensoren-loeschen.webp)
 
+**Verlauf des Messwerts (ab 1.0.16):** Ist der Messwert eines Sensors eine Zahl mit Einheit (z. B. „47 °C“,
+„1500 RPM“, „31,6 %“, eine Dauer wie „3 Std. 14 Min.“), zeigt der Verlauf des Sensors einen Graphen „Messwert“ mit
+Mittel, Minimum und Maximum je Schritt, über 1 Stunde bis 30 Tage wie die übrigen Verläufe. Das gilt für alle Arten,
+auch für Sensoren auf älteren Agents; Messwerte ohne genau eine Zahl („healthy“, „13/24“) haben keinen Graphen.
+Werte unter 0 (z. B. dBm) zeigt der Graph als 0.
+
 ### Automatische Windows-Dienste
 
 Ein Sensor für alle Dienste statt einem je Dienst: Fehler, sobald ein Dienst mit Starttyp „Automatisch“ steht. Die
@@ -111,6 +117,11 @@ Spalte: Der Wert wird mit dem Faktor malgenommen und mit der Einheit gezeigt (°
 dBm). Beispiel: Ein Switch meldet die PoE-Leistung in Zehntel-Watt, mit Faktor 0,1 und Einheit W steht dort „81 W“.
 **Schwellen gelten auf den umgerechneten Wert**, hier also in Watt.
 
+**„Unter“-Schwellen erst nach dem ersten Anlauf** (ab 1.0.16, Haken am SNMP-OID-Sensor): Die Schwellen „unter“ gelten
+erst, wenn der Wert einmal über 0 lag. Gedacht für Lüfter: Ein Modell ohne Lüfter meldet dauerhaft 0 und bleibt ohne
+Alarm („Noch nie angelaufen“); ein Lüfter, der lief und steht, alarmiert wie gewohnt. Die Zentrale merkt sich den ersten
+Anlauf je Sensor. Ein Lüfter, der schon beim Anlegen des Sensors steht, fällt damit nicht auf.
+
 - Gelesen wird nur lesend (GETNEXT/GETBULK), höchstens 2000 Zeilen je Spalte; bei mehr steht „nur die ersten 2000
   Zeilen“ in der Meldung.
 - Gemeldet und gespeichert werden nur die Kennzahlen, **nie die Indizes der Zeilen** (darin stehen oft Namen) und nie
@@ -125,7 +136,7 @@ Synology-Status und -Temperatur, Hyper-V-VM) und eigene.
 
 ![Sensor-Vorlagen](bilder/sensor-vorlagen.webp)
 
-**Anwenden** legt auf ausgewählten Geräten oder einer ganzen Gruppe (optional mit Untergruppen, bis 300 Geräte) eine
+**Anwenden** legt auf ausgewählten Geräten oder einer ganzen Gruppe (optional mit Untergruppen, beliebig viele Geräte) eine
 **Kopie** an. `{adresse}` steht für die Adresse des Geräts. Übersprungen werden Geräte ohne Adresse bzw. ohne Agent,
 nicht freigegebene Ziele und schon vergebene Namen. Spätere Änderungen an der Vorlage ändern bestehende Sensoren
 nicht. „Als eigene“ macht aus einer eingebauten Vorlage eine eigene zum Anpassen.
@@ -158,7 +169,9 @@ an, ohne Umweg über die Seite Sensor-Vorlagen. Für mehrere Geräte auf einmal:
 | **Citrix Cloud Connector** | Dienste Agent System, WatchDog, Agent Discovery, AD Provider, Credential Provider, WebRelay, Message Broker, Remote Broker Provider (`XaXdCloudProxy`), STA, Config Synchronizer, High Availability (Local Host Cache), Remote HCL, Cloud Gateway, Monitor; VDA-Anmeldung auf Port 80 | `-arten dienst` |
 | **Citrix Provisioning** | Dienste Stream Service, SOAP Server, API, TFTP, PXE, Two-Stage Boot; SOAP-Port 54321 | `-arten dienst` |
 | **NetScaler** | über SNMP: CPU (80 %/95 %), Speicher (80 %/90 %), HA-Zustand, virtuelle Server down (ab 1 kritisch), Dienste down (Warnung ab 1), **kürzeste Restlaufzeit aller Zertifikate** (Warnung 30, kritisch 14 Tage), Zahl der Zertifikate; Zertifikat der Verwaltung | keine; SNMPv3 am Gerät ([Kapitel 6](06-snmp.md)) |
-| **LANCOM 3000** (ab 1.0.8) | über SNMP, für Switche der Serie GS-3000 mit LCOS SX 4.x: Temperatur 1 (80/90 °C), Temperatur 2 und 3 (60/70 °C), Lüfter (kritisch unter 300 RPM), CPU über 10 s (85 %/95 %), PoE-Leistung in W, PoE-Budget, PoE-Versorgung an, PoE-Ports im Fehler (Warnung ab 1), PoE-Ports mit Strom, ab 1.0.10 LLDP-Nachbarn (Warnung, wenn keiner mehr da ist; Schwelle auf die übliche Zahl setzen) und die Firmware-Version als Text. Die Schwellen der Temperaturen sind eine Vorbelegung: erst die eigenen Werte ansehen, dann anpassen | keine; SNMPv3 am Gerät ([Kapitel 6](06-snmp.md)) |
+| **LANCOM 3000** (ab 1.0.8) | über SNMP, für Switche der Serie GS-3000 mit LCOS SX 4.x: Temperatur 1 (80/90 °C), Temperatur 2 und 3 (60/70 °C), Lüfter (kritisch unter 300 RPM, ab 1.0.16 erst nach dem ersten Anlauf), CPU über 10 s (85 %/95 %), PoE-Leistung in W, PoE-Budget, PoE-Versorgung an, PoE-Ports im Fehler (Warnung ab 1), PoE-Ports mit Strom, ab 1.0.10 LLDP-Nachbarn (Warnung, wenn keiner mehr da ist; Schwelle auf die übliche Zahl setzen) und die Firmware-Version als Text. Die Schwellen der Temperaturen sind eine Vorbelegung: erst die eigenen Werte ansehen, dann anpassen | keine; SNMPv3 am Gerät ([Kapitel 6](06-snmp.md)) |
+| **LANCOM GS-3510XP**, **GS-3628XUP**, **GS-3652XP** (ab 1.0.16) | dieselben Sensoren wie „LANCOM 3000“, aber nur für das jeweilige Modell (Modell-Filter): Auf eine Gruppe mit gemischten Modellen angewandt, legt jeder Satz nur an seinen Geräten an. Gemessen ist der GS-3628XUP | keine; SNMPv3 am Gerät |
+| **LANCOM GS-4530XP**, **XS-6128QF** (ab 1.0.16) | über SNMP, für LCOS SX 5.x (LCOS-SX-GENERAL-MIB): höchste Temperatur (70/80 °C, Vorbelegung), Temperaturfühler kritisch, Lüfter ausgefallen, langsamster Lüfter (Anzeige), Netzteil ausgefallen, LLDP-Nachbarn; der GS-4530XP dazu PoE. Modelle ohne Lüfter haben keine Zeilen und bleiben bei 0. **Noch nicht an einem Gerät gemessen**: mit „OIDs auslesen“ ([Kapitel 6](06-snmp.md)) prüfen | keine; SNMPv3 am Gerät |
 | **Aruba 2530**, **Aruba 2930**, **Aruba 5400R** (ab 1.0.13) | über SNMP, für Switche mit ArubaOS-Switch: CPU (85 %/95 %), freier Speicher in MB, Hardware gestört (Lüfter, Netzteil, Übertemperatur; ab 1 kritisch) und mit Warnung, PoE-Leistung und PoE-Budget über alle Karten oder Stack-Mitglieder, PoE-Versorgung gestört, PoE-Ports im Fehler und mit Strom, LLDP-Nachbarn und die Firmware-Version als Text. 2930 und 5400R zusätzlich die Temperatur (50/60 °C, Vorbelegung); die 2530 hat keinen Fühler. 5400R zusätzlich Netzteile mit Strom (kritisch unter 2; auf die Zahl der eingebauten setzen) und Netzteil ausgefallen. Die OIDs stammen aus der Doku von HPE und sind noch nicht an jedem Modell gemessen | keine; SNMP am Gerät ([Kapitel 6](06-snmp.md)) |
 
 ![Swyx-Sensoren an einem Gerät](bilder/host-sensoren-swyx.webp)
@@ -213,8 +226,8 @@ Hinweise:
 
 Unter **Einrichten → Sensor-Vorlagen → Vorlagensätze** legt „+ Vorlagensatz“ einen eigenen Satz für den gewählten
 Mandanten an, z. B. „Standard-Windows-Server“. Einträge kommen aus eigenen Vorlagen, eingebauten Vorlagen und den
-Sensoren der eingebauten Sätze; „Als eigenen“ kopiert einen eingebauten Satz zum Anpassen. Höchstens 50 Sensoren je Satz
-und 50 Sätze je Mandant.
+Sensoren der eingebauten Sätze; „Als eigenen“ kopiert einen eingebauten Satz zum Anpassen. Sensoren je Satz und Sätze je
+Mandant sind nicht begrenzt.
 
 ![Eigener Vorlagensatz](bilder/vorlagensatz-eigen.webp)
 
@@ -224,6 +237,11 @@ und 50 Sätze je Mandant.
   anlegen, ändern und löschen Operatoren und Admins. Untermandanten sehen die Sätze ihrer Eltern nicht.
 - Um einen Eintrag zu ändern (z. B. einen Dienstnamen), die Vorlage als eigene Vorlage anpassen, den alten Eintrag im
   Satz entfernen und die eigene Vorlage hinzufügen.
+- **Nur für Modelle (ab 1.0.16):** Jeder Eintrag hat ein Feld „alle Modelle“. Stehen dort Texte (mit Komma getrennt,
+  z. B. `GS-3628XUP, GS-3652XP`), legt „Anwenden“ den Sensor nur an Geräten an, deren Systembeschreibung oder
+  sysObjectID einen davon enthält (ohne Groß/klein). Andere Geräte stehen mit „Modell passt nicht“ in der Liste der
+  übersprungenen, Geräte ohne SNMP-Systemdaten mit „Modell unbekannt“. So lässt sich ein Satz auf eine Gruppe mit
+  gemischten Modellen anwenden. Die Systembeschreibung steht im SNMP-Teil des Geräts.
 
 ## Kennfarben
 
@@ -258,3 +276,14 @@ Gerät und Gruppe, im Dashboard und auf der Wandanzeige.
 Platte und Arbeitsspeicher: Warnung ab 90 %, kritisch ab 95 %; CPU (Mittel über 15 Minuten): 90 % und 98 %;
 Entwarnung jeweils 2 Punkte darunter. Ändern lassen sich die Schwellen für die ganze Installation (Einstellungen), je
 Mandant und je Gerät (Aktionsmenü „Schwellen …“).
+
+**Hysterese für Sensoren (ab 1.0.16):** Sensoren mit Schwellen „über“ oder „unter“ (SNMP eigene OID, HTTP-JSON,
+Leistungsindikator) haben ein Feld **Hysterese**: ein Abstand in der Einheit des Messwerts. Ein Sensor in Warnung oder
+kritisch wird erst wieder milder, wenn der Wert die verletzte Schwelle um diesen Abstand hinter sich lässt. Beispiel:
+kritisch über 70 °C mit Hysterese 3 bleibt kritisch, bis 67 °C oder weniger gemessen werden. Die Zentrale wertet das aus,
+auch für Sensoren auf älteren Agents.
+
+**Flattern (ab 1.0.16, für alle Sensoren):** Wechselt ein Sensor in 30 Minuten viermal oder öfter den Zustand, wird er
+erst nach drei guten Ergebnissen in Folge wieder OK; die Meldung lautet dann „Flattert …, jetzt n von 3“. Alarme folgen
+dem Zustand und melden deshalb nicht bei jedem Wechsel neu. „Fehlversuche bis zum Alarm“ dämpft die andere Richtung.
+Der Verlauf zeigt weiter jedes Ergebnis, wie es kam.

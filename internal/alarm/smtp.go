@@ -28,6 +28,7 @@ import (
 	"net/mail"
 	"net/smtp"
 	"net/textproto"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -44,7 +45,10 @@ type SMTPConfig struct {
 	CA   string // PEM, optional
 }
 
-// MaxRecipients: so viele Empfänger hat eine Mail höchstens (wie in der DB).
+// MaxRecipients: so viele Empfänger stehen höchstens im Umschlag einer
+// Sendung (viele Relays nehmen nicht mehr als 100 RCPT an). Mehr Empfänger
+// gehen in mehreren Sendungen hinaus; eine Grenze je Kanal gibt es nicht
+// (1.0.16).
 const MaxRecipients = 100
 
 // ValidateSMTP prüft die Einstellung ohne Verbindung.
@@ -131,9 +135,28 @@ func (m *Mailer) Send(ctx context.Context, c SMTPConfig, rcpts []string, msg Mai
 	if len(rcpts) == 0 {
 		return nil, errors.New("keine Empfänger")
 	}
-	if len(rcpts) > MaxRecipients {
-		rcpts = rcpts[:MaxRecipients]
+	// In Sendungen zu höchstens MaxRecipients Empfängern. Ein Fehler ist es
+	// erst, wenn keine Sendung angenommen wurde.
+	sent := false
+	for chunk := range slices.Chunk(rcpts, MaxRecipients) {
+		rej, err := m.sendOnce(ctx, c, chunk, msg)
+		if err != nil {
+			if len(rcpts) <= MaxRecipients {
+				return rej, err
+			}
+			rejected = append(rejected, chunk...)
+			continue
+		}
+		sent = true
+		rejected = append(rejected, rej...)
 	}
+	if !sent {
+		return rejected, errors.New("keine Sendung angenommen")
+	}
+	return rejected, nil
+}
+
+func (m *Mailer) sendOnce(ctx context.Context, c SMTPConfig, rcpts []string, msg Mail) (rejected []string, err error) {
 	from, _ := parseFrom(c.From)
 	now := time.Now
 	if m.now != nil {

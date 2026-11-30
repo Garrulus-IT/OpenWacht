@@ -4,9 +4,12 @@
 // zusammen eine Vorlage oder einen Vorlagensatz anwenden, eine Wartung setzen
 // oder beenden oder sie einer Gruppe zuordnen. Jede Aktion läuft je Gerät mit
 // den Rechten des Benutzers; was scheitert, steht danach mit Grund da.
+// 1.0.16: „Sensor entfernen“ löscht einen Sensor nach Namen an allen
+// markierten Geräten, wahlweise nur dort, wo er kritisch ist.
 
 import { useMemo, useState, type FormEvent } from "react";
-import { api, type Geraet, type Gruppe } from "./api";
+import { api, type Check, type Geraet, type Gruppe } from "./api";
+import { useQuelle } from "./quelle";
 import { darfPflegen, mandantName, type Bereich } from "./bereich";
 import { bestaetigen, stumm } from "./Rueckmeldung";
 import { AnwendenAuf } from "./SensorVorlagen";
@@ -27,7 +30,7 @@ const dauern: [number, string][] = [
   [4320, "3 Tage"],
 ];
 
-type Aktion = "" | "vorlage" | "wartung" | "gruppe";
+type Aktion = "" | "vorlage" | "wartung" | "gruppe" | "sensor";
 type Fehlschlag = { name: string; grund: string };
 
 export function Mehrfach(props: {
@@ -264,6 +267,18 @@ export function Mehrfach(props: {
         </div>
       )}
 
+      {aktion === "sensor" && markiert.length > 0 && (
+        <SensorEntfernen
+          geraete={markiert}
+          onFertig={(n) => {
+            setAktion("");
+            if (n > 0) bestaetigen(n === 1 ? "1 Sensor entfernt" : `${n} Sensoren entfernt`);
+            props.onGeaendert();
+          }}
+          melden={props.melden}
+        />
+      )}
+
       {fehlschlaege.length > 0 && (
         <div className="meldung meldung-fehler" role="alert">
           <p>Nicht bei allen Geräten geklappt:</p>
@@ -291,6 +306,9 @@ export function Mehrfach(props: {
         <button className="knopf" disabled={markiert.length === 0 || arbeitet} onClick={() => setAktion("gruppe")}>
           Gruppe …
         </button>
+        <button className="knopf" disabled={markiert.length === 0 || arbeitet} onClick={() => setAktion("sensor")}>
+          Sensor entfernen …
+        </button>
         <span className="mehrfach-rechts">
           {markiert.length > 0 && (
             <button className="knopf-text" onClick={() => setWahl(new Set())}>
@@ -302,6 +320,112 @@ export function Mehrfach(props: {
           </button>
         </span>
       </div>
+    </div>
+  );
+}
+
+// SensorEntfernen: einen Sensor nach Namen an allen markierten Geräten löschen.
+function SensorEntfernen(props: { geraete: Geraet[]; onFertig: (n: number) => void; melden: (e: unknown) => void }) {
+  const q = useQuelle<{ checks: Check[] }>("/api/v1/checks", 60_000);
+  const [name, setName] = useState("");
+  const [nurKritisch, setNurKritisch] = useState(true);
+  const [anzahl, setAnzahl] = useState<number | null>(null);
+  const [arbeitet, setArbeitet] = useState(false);
+  const ids = useMemo(() => new Set(props.geraete.map((g) => g.id)), [props.geraete]);
+  // Namen der Sensoren an den markierten Geräten, mit Zahl (kritisch/gesamt)
+  const namen = useMemo(() => {
+    const m = new Map<string, { name: string; alle: number; krit: number }>();
+    for (const c of q.daten?.checks ?? []) {
+      if (!ids.has(c.geraet_id)) continue;
+      const k = c.name.toLowerCase();
+      const e = m.get(k) ?? { name: c.name, alle: 0, krit: 0 };
+      e.alle++;
+      if (c.status === "crit") e.krit++;
+      m.set(k, e);
+    }
+    return [...m.values()].sort((a, b) => b.krit - a.krit || a.name.localeCompare(b.name, "de"));
+  }, [q.daten, ids]);
+  const body = { geraete: props.geraete.map((g) => g.id), name: name.trim(), nur_kritisch: nurKritisch };
+
+  const zaehlen = async (e: FormEvent) => {
+    e.preventDefault();
+    setArbeitet(true);
+    try {
+      const r = await api<{ anzahl: number }>("POST", "/api/v1/checks/nach-name-loeschen", { ...body, nur_zaehlen: true });
+      setAnzahl(r.anzahl);
+    } catch (err) {
+      props.melden(err);
+    } finally {
+      setArbeitet(false);
+    }
+  };
+  const loeschen = async () => {
+    setArbeitet(true);
+    try {
+      const r = await stumm(() => api<{ geloescht: number }>("POST", "/api/v1/checks/nach-name-loeschen", body));
+      props.onFertig(r.geloescht);
+    } catch (err) {
+      props.melden(err);
+      setArbeitet(false);
+    }
+  };
+
+  return (
+    <div className="einschub">
+      <form className="formular formular-flach" onSubmit={(e) => void zaehlen(e)}>
+        <h3 className="einschub-titel">Sensor an {props.geraete.length === 1 ? "1 Gerät" : `${props.geraete.length} Geräten`} entfernen</h3>
+        <label className="feld formular-voll">
+          <span>Name des Sensors</span>
+          <input
+            list="mehrfach-sensornamen"
+            value={name}
+            placeholder="z. B. LANCOM: Lüfter"
+            onChange={(e) => {
+              setName(e.target.value);
+              setAnzahl(null);
+            }}
+          />
+          <datalist id="mehrfach-sensornamen">
+            {namen.map((n) => (
+              <option key={n.name} value={n.name}>
+                {n.krit > 0 ? `${n.krit} kritisch von ${n.alle}` : `an ${n.alle} Geräten`}
+              </option>
+            ))}
+          </datalist>
+        </label>
+        <label className="haken formular-voll">
+          <input
+            type="checkbox"
+            checked={nurKritisch}
+            onChange={(e) => {
+              setNurKritisch(e.target.checked);
+              setAnzahl(null);
+            }}
+          />
+          <span>Nur dort, wo er gerade kritisch ist (z. B. Lüfter an Modellen ohne Lüfter)</span>
+        </label>
+        {anzahl !== null && (
+          <p className={anzahl > 0 ? "meldung meldung-warnung formular-voll" : "meldung formular-voll"} role="status">
+            {anzahl === 0
+              ? "Kein passender Sensor an den markierten Geräten."
+              : `${anzahl} ${anzahl === 1 ? "Sensor wird" : "Sensoren werden"} mit Verlauf und Zustand gelöscht.`}
+          </p>
+        )}
+        <div className="aktionen">
+          {anzahl === null || anzahl === 0 ? (
+            <button className="knopf knopf-haupt" disabled={arbeitet || !name.trim()}>
+              Prüfen
+            </button>
+          ) : (
+            <button type="button" className="knopf knopf-gefahr" disabled={arbeitet} onClick={() => void loeschen()}>
+              {anzahl === 1 ? "1 Sensor entfernen" : `${anzahl} Sensoren entfernen`}
+            </button>
+          )}
+          <button type="button" className="knopf" onClick={() => props.onFertig(0)}>
+            Abbrechen
+          </button>
+        </div>
+      </form>
     </div>
   );
 }

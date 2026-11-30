@@ -14,6 +14,7 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
+	"math"
 	"net/netip"
 	"net/url"
 	"regexp"
@@ -111,6 +112,16 @@ type Spec struct {
 	// Text gespeichert wird; gilt nur für Sensoren, an denen es jemand
 	// ausdrücklich einschaltet. Gespeichert wird der letzte Text, gekürzt.
 	TextShow bool `json:"text_zeigen,omitempty"`
+	// 1.0.16, SNMP-OID: „Unter“-Schwellen erst nach dem ersten Anlauf, also
+	// wenn der Wert einmal über 0 lag (Lüfter: Modelle ohne Lüfter melden
+	// dauerhaft 0 und bleiben ohne Alarm; ein Lüfter, der lief und steht,
+	// alarmiert).
+	ErstNachAnlauf bool `json:"erst_nach_anlauf,omitempty"`
+	// 1.0.16: Hysterese für Schwellen (Abstand in der Einheit des Messwerts):
+	// Ein Sensor in Warnung oder kritisch wird erst wieder milder, wenn der
+	// Wert die Schwelle um diesen Abstand hinter sich lässt. Die Zentrale
+	// wertet das aus (check_record); Agents bekommen das Feld nicht.
+	Hysterese *float64 `json:"hysterese,omitempty"`
 	// 1.0.8, SNMP-OID: Faktor (0 = 1) und Einheit für die Anzeige. Schwellen
 	// gelten auf den umgerechneten Wert.
 	Factor float64 `json:"faktor,omitempty"`
@@ -170,7 +181,20 @@ func Parse(kind string, raw []byte) (Spec, error) {
 	if dec.More() {
 		return s, errors.New("Ziel enthält mehr als ein JSON-Objekt")
 	}
-	return s, s.normalize(kind)
+	if err := s.normalize(kind); err != nil {
+		return s, err
+	}
+	if h := s.Hysterese; h != nil {
+		switch {
+		case math.IsNaN(*h) || *h < 0 || *h > 1e12:
+			return s, errors.New("Hysterese: Zahl ab 0")
+		case *h == 0:
+			s.Hysterese = nil
+		case s.WarnAbove == nil && s.CritAbove == nil && s.WarnBelow == nil && s.CritBelow == nil:
+			return s, errors.New("Hysterese braucht eine Schwelle „über“ oder „unter“")
+		}
+	}
+	return s, nil
 }
 
 // allowedFields je Typ (Namen wie im JSON).
@@ -181,18 +205,19 @@ var allowedFields = map[string][]string{
 	"tls":  {"host", "port", "verbinde", "warnung_tage", "kritisch_tage", "timeout_s", "ca_pem"},
 	"dns":  {"name", "server", "eintrag", "erwartet", "timeout_s"},
 	"http_json": {"url", "erwarte_status", "json_pfad", "warnung_ueber", "kritisch_ueber", "warnung_unter", "kritisch_unter",
-		"gleich", "timeout_s", "ca_pem"},
+		"gleich", "timeout_s", "ca_pem", "hysterese"},
 	"tcp_banner": {"host", "port", "tls", "enthaelt", "timeout_s", "ca_pem"},
 	"ntp":        {"host", "port", "abweichung_warnung_ms", "abweichung_kritisch_ms", "timeout_s"},
 	"snmp_oid": {"oid", "rate", "warnung_ueber", "kritisch_ueber", "warnung_unter", "kritisch_unter", "gleich",
-		"zusammenfassung", "vergleichswert", "zahl_aus_text", "zahl_nr", "zahl_nach", "faktor", "einheit", "text_zeigen"},
+		"zusammenfassung", "vergleichswert", "zahl_aus_text", "zahl_nr", "zahl_nach", "faktor", "einheit", "text_zeigen",
+		"erst_nach_anlauf", "hysterese"},
 	"dienst":  {"name"},
 	"prozess": {"name", "mindestens", "hoechstens"},
 	"datei":   {"pfad", "ordner", "warnung_stunden", "kritisch_stunden", "mindestgroesse"},
 	"docker":  {"name"},
 	"hyperv":  {"name"},
 	"leistungsindikator": {"objekt", "indikator", "instanz", "zusammenfassung", "bezug",
-		"warnung_ueber", "kritisch_ueber", "warnung_unter", "kritisch_unter"},
+		"warnung_ueber", "kritisch_ueber", "warnung_unter", "kritisch_unter", "hysterese"},
 	"autodienste": {"ausnahmen"},
 }
 
@@ -250,6 +275,8 @@ func (s *Spec) setFields() []string {
 	add(s.TextIndex != 0, "zahl_nr")
 	add(s.TextAfter != "", "zahl_nach")
 	add(s.TextShow, "text_zeigen")
+	add(s.ErstNachAnlauf, "erst_nach_anlauf")
+	add(s.Hysterese != nil, "hysterese")
 	add(s.Factor != 0, "faktor")
 	add(s.Unit != "", "einheit")
 	add(len(s.Exceptions) > 0, "ausnahmen")

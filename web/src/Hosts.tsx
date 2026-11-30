@@ -136,9 +136,11 @@ interface Props {
   // Name des gewählten Geräts für die Brotkrumen
   onKrume: (name: string | null) => void;
   melden: (e: unknown) => void;
+  // Version der Zentrale: ältere Agents bekommen einen Hinweis
+  zentraleVersion?: string;
 }
 
-export function Hosts({ bereich, geraet, ansicht, onOeffnen, onAnsicht, onKrume, melden }: Props) {
+export function Hosts({ bereich, geraet, ansicht, onOeffnen, onAnsicht, onKrume, melden, zentraleVersion }: Props) {
   const mandant = bereich.mandant;
   const darf = darfPflegen(bereich, mandant.id);
   const [daten, setDaten] = useState<{
@@ -416,6 +418,7 @@ export function Hosts({ bereich, geraet, ansicht, onOeffnen, onAnsicht, onKrume,
                   netze={netze}
                   sammler={sammler}
                   zentrale={zentrale}
+                  zentraleVersion={zentraleVersion}
                   darf={darfPflegen(bereich, s.g.mandant_id)}
                   darfAdmin={rolleIn(bereich, s.g.mandant_id) === "admin"}
                   mandanten={[...bereich.nachId.values()]}
@@ -442,6 +445,7 @@ export function Hosts({ bereich, geraet, ansicht, onOeffnen, onAnsicht, onKrume,
               netze={netze}
               sammler={sammler}
               zentrale={zentrale}
+              zentraleVersion={zentraleVersion}
               darf={darfPflegen(bereich, gewaehlt.g.mandant_id)}
               darfAdmin={rolleIn(bereich, gewaehlt.g.mandant_id) === "admin"}
               mandanten={[...bereich.nachId.values()]}
@@ -575,6 +579,17 @@ function HostBaum(props: {
   );
 }
 
+// aelterAls: Ist die Version v älter als die der Zentrale? Nur bei sauberen
+// Versionen (1.2.3), sonst kein Hinweis.
+export function aelterAls(v: string | undefined, zentrale: string | undefined) {
+  const teile = (x?: string) => (x && /^\d+\.\d+\.\d+$/.test(x) ? x.split(".").map(Number) : null);
+  const a = teile(v);
+  const b = teile(zentrale);
+  if (!a || !b) return false;
+  for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i]! < b[i]!;
+  return false;
+}
+
 function GeraetZeile(props: {
   s: Sicht;
   alle: Sicht[];
@@ -583,6 +598,7 @@ function GeraetZeile(props: {
   netze: string[];
   sammler: Sammler[];
   zentrale: string;
+  zentraleVersion?: string;
   offen: boolean;
   onUmschalten: () => void;
   // Zeile des gewählten Geräts in der Liste
@@ -639,7 +655,7 @@ function GeraetZeile(props: {
   const checks = s.checks.slice().sort((x, y) => checkRang[anzeige(x)] - checkRang[anzeige(y)] || x.name.localeCompare(y.name, "de"));
   const art = [
     // Das Alter steht bei veralteten Werten rechts in der Kopfzeile, nicht doppelt.
-    a && z ? `Agent ${zustandText[z]}${a.zuletzt_gesehen && z !== "online" && !mAlt ? `, zuletzt ${vor(a.zuletzt_gesehen, jetzt)}` : ""}` : "",
+    a && z ? `Agent${m?.agent ? ` ${m.agent}${aelterAls(m.agent, props.zentraleVersion) ? " (älter)" : ""}` : ""} ${zustandText[z]}${a.zuletzt_gesehen && z !== "online" && !mAlt ? `, zuletzt ${vor(a.zuletzt_gesehen, jetzt)}` : ""}` : "",
     !a && s.gesperrt.length > 0 ? "Agent gesperrt" : "",
     !a && g.adresse ? g.adresse : "",
     q ? (istPve ? proxmoxKurz(q) : istFritz ? fritzKurz(q) : istNetApp ? netappKurz(q) : istXen ? xenKurz(q) : istCitrix ? citrixKurz(q) : snmpKurz(q)) : "",
@@ -660,6 +676,7 @@ function GeraetZeile(props: {
         <span className="klein">
           {props.mandant && <span className="mandant-marke">{props.mandant}</span>}
           {art.join(" · ")}
+          {a?.abgelehnt && <span className="text-warn"> · Meldung abgelehnt: {a.abgelehnt.grund}</span>}
           {g.wartung && (
             <>
               {" "}
@@ -745,7 +762,7 @@ function GeraetZeile(props: {
 
       <GeraetSensoren sensoren={s.sensoren} d={spark} misstZeit={(id) => s.checks.find((c) => c.id === id)?.typ !== "tls"} />
 
-      {a && <AgentTeil a={a} darf={props.darf} prognose={props.prognose} onGeaendert={props.onGeaendert} melden={props.melden} />}
+      {a && <AgentTeil a={a} zentraleVersion={props.zentraleVersion} darf={props.darf} prognose={props.prognose} onGeaendert={props.onGeaendert} melden={props.melden} />}
       {s.gesperrt.map((x) => (
         <GesperrterAgent key={x.id} a={x} darf={props.darf} onGeaendert={props.onGeaendert} melden={props.melden} />
       ))}
@@ -1285,6 +1302,7 @@ function Vorschlag(props: {
 
 function AgentTeil(props: {
   a: Agent;
+  zentraleVersion?: string;
   darf: boolean;
   prognose: Map<string, PlattenPrognose>;
   onGeaendert: () => void;
@@ -1295,6 +1313,12 @@ function AgentTeil(props: {
   const [bestaetigen, setBestaetigen] = useState(false);
   return (
     <div className="geraet-agent">
+      {a.abgelehnt && (
+        <p className="meldung meldung-warnung" role="status">
+          Die Zentrale hat die letzte Meldung dieses Agents abgelehnt ({new Date(a.abgelehnt.am).toLocaleString("de-DE")}):{" "}
+          {a.abgelehnt.grund}
+        </p>
+      )}
       {m && (
         <dl className="eckdaten">
           <div>
@@ -1335,7 +1359,9 @@ function AgentTeil(props: {
           <div>
             <dt>Agent</dt>
             <dd>
-              {a.hostname}, Version {m.agent}, Zertifikat bis {new Date(a.zertifikat_bis).toLocaleDateString("de-DE")}
+              {a.hostname}, Version {m.agent}
+              {aelterAls(m.agent, props.zentraleVersion) && <span className="marke"> älter als die Zentrale ({props.zentraleVersion})</span>}, Zertifikat bis{" "}
+              {new Date(a.zertifikat_bis).toLocaleDateString("de-DE")}
               {a.adresse ? `, meldet sich von ${a.adresse}` : ""}
             </dd>
           </div>

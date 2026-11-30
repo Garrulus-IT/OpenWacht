@@ -105,6 +105,17 @@ test("Ben Bonn sieht nur den Standort Bonn", async () => {
   assert.deepEqual(await geraeteNamen(), ["drucker-bonn", "fw-bonn", "pc-lager", "srv-bonn01", "sw-bonn01"]);
 });
 
+test("Hostliste nennt die Version des Agents, ältere mit Hinweis", async () => {
+  await alsPerson("Ben Bonn");
+  await p.goto(BASE + "/hosts");
+  await p.waitForSelector(".host-name", { timeout: 30000 });
+  const zeile = await p.locator(".host-name", { hasText: "srv-bonn01" }).first().innerText();
+  assert.match(zeile, /Agent \d+\.\d+\.\d+( \(älter\))? meldet sich/, zeile);
+  const ich = await json("/api/v1/ich");
+  const v = /Agent (\d+\.\d+\.\d+)/.exec(zeile)[1];
+  assert.equal(zeile.includes("(älter)"), v !== ich.version, `${zeile} – Zentrale ${ich.version}`);
+});
+
 test("Alex Admin: zweiter Faktor, Agents melden, Alarme entstehen, Verlauf von Tagen", async () => {
   await alsPerson("Alex Admin");
   const ich = await json("/api/v1/ich");
@@ -156,6 +167,23 @@ test("Jede Seite lässt sich direkt aufrufen", async () => {
     // Genau eine Hauptüberschrift je Seite (Screenreader springen dorthin).
     await p.waitForSelector("main h1", { state: "attached", timeout: 10000 }).catch(() => {});
     assert.equal(await p.locator("main h1").count(), 1, `Hauptüberschrift auf ${pfad}`);
+  }
+});
+
+test("Alte Adressen der Verwaltung führen auf die neuen Seiten", async () => {
+  for (const [alt, neu, titel] of [
+    ["/verwaltung", "/mandanten", "Mandanten"],
+    ["/verwaltung/benutzer", "/benutzer", "Benutzer und Zugänge"],
+    ["/verwaltung/api", "/benutzer/api", "Benutzer und Zugänge"],
+    ["/verwaltung/tokens", "/agents", "Agents"],
+    ["/verwaltung/updates", "/agents/updates", "Agents"],
+    ["/downloads", "/agents/downloads", "Agents"],
+  ]) {
+    await p.goto(BASE + alt);
+    await p.waitForSelector(".app", { timeout: 30000 });
+    await p.waitForFunction((t) => document.title === `${t} – OpenWacht`, titel, { timeout: 10000 }).catch(() => {});
+    assert.equal(new URL(p.url()).pathname, BASIS + neu, alt);
+    assert.equal(await p.title(), `${titel} – OpenWacht`, alt);
   }
 });
 

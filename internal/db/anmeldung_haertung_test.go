@@ -87,6 +87,10 @@ func TestWiederherstellungscodes(t *testing.T) {
 	if _, err := env.app.Exec(ctx, `SELECT openwacht.auth_2fa_reset('fw_leser@test.invalid')`); sqlState(err) != "42501" {
 		t.Errorf("App setzt 2FA zurück: %v", err)
 	}
+	// vorher zählen: mit -count=N läuft der Test mehrfach auf derselben Datenbank
+	var auditVorher int
+	env.owner.QueryRow(ctx, `SELECT count(*) FROM openwacht.audit_log WHERE action = 'zweifaktor.zurueckgesetzt' AND details->>'benutzer' = $1`,
+		uid).Scan(&auditVorher)
 	var had *bool
 	if err := env.owner.QueryRow(ctx, `SELECT openwacht.auth_2fa_reset('fw_leser@test.invalid')`).Scan(&had); err != nil || had == nil || !*had {
 		t.Fatalf("zurücksetzen: %v %v", had, err)
@@ -100,8 +104,8 @@ func TestWiederherstellungscodes(t *testing.T) {
 	}
 	var audit int
 	env.owner.QueryRow(ctx, `SELECT count(*) FROM openwacht.audit_log WHERE action = 'zweifaktor.zurueckgesetzt' AND details->>'benutzer' = $1`, uid).Scan(&audit)
-	if audit != 1 {
-		t.Errorf("Audit-Einträge: %d", audit)
+	if audit != auditVorher+1 {
+		t.Errorf("Audit-Einträge: %d (vorher %d)", audit, auditVorher)
 	}
 }
 

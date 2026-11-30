@@ -37,8 +37,6 @@ import (
 )
 
 const (
-	maxWidgets     = 60
-	maxPages       = 8
 	maxWidgetTitle = 60
 	maxWidgetText  = 500
 	maxPageName    = 40
@@ -98,9 +96,6 @@ func sauber(s string, zeilen bool) bool {
 
 // validatePages prüft die Namen der Seiten.
 func validatePages(ps []string) error {
-	if len(ps) > maxPages {
-		return badRequest("Höchstens 8 Seiten.")
-	}
 	for _, p := range ps {
 		if n := utf8.RuneCountInString(p); n < 1 || n > maxPageName || !sauber(p, false) || strings.TrimSpace(p) != p {
 			return badRequest("Name der Seite: 1 bis 40 Zeichen.")
@@ -121,9 +116,6 @@ func leer(p *string) *string {
 func validateWidgets(ws []widget, pages int) error {
 	if ws == nil {
 		return badRequest("Widgets fehlen.")
-	}
-	if len(ws) > maxWidgets {
-		return badRequest("Höchstens 60 Widgets.")
 	}
 	ids := map[string]bool{}
 	for i := range ws {
@@ -264,7 +256,7 @@ func (s *Server) handleLayoutGet(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleLayoutPut(w http.ResponseWriter, r *http.Request) {
 	var in layoutIn
-	if !readJSON(w, r, &in) {
+	if !readJSONMax(w, r, &in, maxIDListe) {
 		return
 	}
 	s.handle(w, r, "dashboard-layout speichern", func(ctx context.Context, tx pgx.Tx) (int, any, error) {

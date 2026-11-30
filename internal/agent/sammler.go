@@ -118,6 +118,8 @@ type snmpCollector struct {
 	client *snmp.Client
 	state  string
 	jobs   map[string]*collectorJob
+	// auslesen: Aufträge „OIDs auslesen“, die schon laufen oder liefen
+	auslesen map[string]bool
 	// poll: Abfrage, in Tests ersetzbar
 	poll func(ctx context.Context, c *snmp.Client, cfg snmp.Config) (*snmp.Snapshot, error)
 }
@@ -205,7 +207,7 @@ func (c *snmpCollector) sync(ctx context.Context) error {
 
 	var resp agentproto.CollectorDevicesResponse
 	status, err := postJSONLimit(ctx, c.r.client, c.r.zentrale.String()+agentproto.PathCollectorDevices,
-		agentproto.CollectorDevicesRequest{State: state}, &resp, 2<<20)
+		agentproto.CollectorDevicesRequest{State: state, OhneGrenze: true}, &resp, maxListeAntwort)
 	if err != nil {
 		if status == http.StatusUnauthorized {
 			c.clear()
@@ -216,9 +218,6 @@ func (c *snmpCollector) sync(ctx context.Context) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if !resp.Unchanged {
-		if len(resp.Devices) > agentproto.MaxCollectorDevices {
-			return fmt.Errorf("Zentrale schickt %d Geräte, höchstens %d", len(resp.Devices), agentproto.MaxCollectorDevices)
-		}
 		jobs := make(map[string]*collectorJob, len(resp.Devices))
 		// neue Geräte gestreut, je Gerät 100 ms, höchstens über 15 s
 		spread := min(15*time.Second, time.Duration(len(resp.Devices))*100*time.Millisecond)
@@ -247,7 +246,51 @@ func (c *snmpCollector) sync(ctx context.Context) error {
 			j.next = now
 		}
 	}
+	c.starteAuslesen(ctx, resp.Auslesen)
 	return nil
+}
+
+// starteAuslesen (1.0.16): Aufträge „OIDs auslesen“ der Zentrale, nur für
+// Geräte, die dieser Sammler abfragt, mit dessen Zugangsdaten und Netzen.
+// Aufruf mit gehaltenem c.mu; gelesen wird im Hintergrund.
+func (c *snmpCollector) starteAuslesen(ctx context.Context, list []agentproto.CollectorAuslesen) {
+	if c.auslesen == nil {
+		c.auslesen = map[string]bool{}
+	}
+	for _, a := range list {
+		j := c.jobs[a.Quelle]
+		if c.auslesen[a.ID] || !validID(a.ID) || j == nil || c.client == nil {
+			continue
+		}
+		c.auslesen[a.ID] = true
+		go c.auslesenEins(ctx, c.client, j.cfg, a)
+	}
+}
+
+func (c *snmpCollector) auslesenEins(ctx context.Context, client *snmp.Client, cfg snmp.Config, a agentproto.CollectorAuslesen) {
+	res := agentproto.CollectorAuslesenErgebnis{ID: a.ID, Quelle: a.Quelle}
+	if sys, err := client.Probe(ctx, cfg); err == nil {
+		res.System = &agentproto.CollectorSystem{Descr: sys.Descr, ObjectID: sys.ObjectID}
+	}
+	zeilen, gekuerzt, err := client.Auslesen(ctx, cfg, a.Basis)
+	if ctx.Err() != nil {
+		return
+	}
+	if err != nil {
+		c.mu.Lock()
+		nets := c.nets
+		c.mu.Unlock()
+		res.Fehler = collectorError(err, nets)
+	}
+	res.Gekuerzt = gekuerzt
+	for _, z := range zeilen {
+		res.Zeilen = append(res.Zeilen, agentproto.CollectorAuslesenZeile{OID: z.OID, Typ: z.Typ, Wert: z.Wert})
+	}
+	if _, err := postJSON(ctx, c.r.client, c.r.zentrale.String()+agentproto.PathCollectorAuslesen, res, nil); err != nil && ctx.Err() == nil {
+		slog.Warn("Sammler: Ergebnis von „OIDs auslesen“ nicht gesendet", "quelle", a.Quelle, "fehler", err)
+	} else if err == nil {
+		slog.Info("Sammler: OIDs ausgelesen", "quelle", a.Quelle, "zeilen", len(zeilen))
+	}
 }
 
 func (c *snmpCollector) clear() {

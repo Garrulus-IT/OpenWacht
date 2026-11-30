@@ -165,7 +165,7 @@ func deviceSuggestions(ctx context.Context, tx pgx.Tx) ([]suggestion, error) {
 		            (SELECT count(*) FROM openwacht.agents y
 		              WHERE y.tenant_id = a.tenant_id AND y.revoked_at IS NULL AND y.last_addr = a.last_addr) = 1))
 		 ORDER BY d.id, o.id
-		 LIMIT 5000`)
+		`)
 	if err != nil {
 		return nil, err
 	}

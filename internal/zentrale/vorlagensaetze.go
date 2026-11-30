@@ -22,8 +22,7 @@ import (
 )
 
 const (
-	maxSetItems = 50
-	maxSetNote  = 500 // wie in der Datenbank; eingebaute Sätze passen hinein („Als eigenen“)
+	maxSetNote = 500 // wie in der Datenbank; eingebaute Sätze passen hinein („Als eigenen“)
 )
 
 // satzEintragDB: so steht ein Eintrag in sensor_template_sets.items.
@@ -36,6 +35,8 @@ type satzEintragDB struct {
 	Kennfarbe string          `json:"kennfarbe,omitempty"` // 1.0.1
 	// 1.0.6: Fehlversuche bis zum Alarm; 0 = Standard
 	Fehlversuche int `json:"fehlversuche,omitempty"`
+	// 1.0.16: nur für diese Modelle
+	Modelle []string `json:"modelle,omitempty"`
 }
 
 type eigenerSatzOut struct {
@@ -66,8 +67,8 @@ func parseSetIn(in satzIn) (satzIn, []byte, error) {
 	if utf8.RuneCountInString(in.Notiz) > maxSetNote || !noControl(in.Notiz) {
 		return in, nil, badRequest("Notiz: höchstens 500 Zeichen, keine Steuerzeichen.")
 	}
-	if len(in.Sensoren) == 0 || len(in.Sensoren) > maxSetItems {
-		return in, nil, badRequest("Sensoren: 1 bis 50 je Satz.")
+	if len(in.Sensoren) == 0 {
+		return in, nil, badRequest("Sensoren: mindestens einer je Satz.")
 	}
 	seen := map[string]bool{}
 	items := make([]satzEintragDB, 0, len(in.Sensoren))
@@ -95,8 +96,12 @@ func parseSetIn(in satzIn) (satzIn, []byte, error) {
 		if v.Fehlversuche != nil {
 			fails = *v.Fehlversuche
 		}
+		modelle, err := parseModelle(v.Modelle)
+		if err != nil {
+			return in, nil, badRequest("Sensor " + itoa(i+1) + ": " + err.Error())
+		}
 		items = append(items, satzEintragDB{Name: v.Name, Typ: v.Typ, Ziel: target, Intervall: v.Intervall, Notiz: v.Notiz, Kennfarbe: color,
-			Fehlversuche: fails})
+			Fehlversuche: fails, Modelle: modelle})
 	}
 	raw, err := json.Marshal(items)
 	return in, raw, err
@@ -134,7 +139,7 @@ func setItemsOut(id string, raw []byte) ([]vorlageOut, error) {
 	out := make([]vorlageOut, len(items))
 	for i, t := range items {
 		out[i] = vorlageOut{ID: id + "-" + itoa(i+1), Name: t.Name, Typ: t.Typ, Ziel: t.Ziel, Intervall: t.Intervall, Notiz: t.Notiz,
-			AmAgent: checks.IsAgentKind(t.Typ), BrauchtAdresse: checks.UsesPlaceholder(t.Ziel)}
+			AmAgent: checks.IsAgentKind(t.Typ), BrauchtAdresse: checks.UsesPlaceholder(t.Ziel), Modelle: t.Modelle}
 		if t.Kennfarbe != "" {
 			k := t.Kennfarbe
 			out[i].Kennfarbe = &k
@@ -190,7 +195,7 @@ func (s *Server) handleSetCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in satzIn
-	if !readJSON(w, r, &in) {
+	if !readJSONMax(w, r, &in, maxIDListe) {
 		return
 	}
 	s.handle(w, r, "vorlagensatz anlegen", func(ctx context.Context, tx pgx.Tx) (int, any, error) {
@@ -219,7 +224,7 @@ func (s *Server) handleSetUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in satzIn
-	if !readJSON(w, r, &in) {
+	if !readJSONMax(w, r, &in, maxIDListe) {
 		return
 	}
 	s.handle(w, r, "vorlagensatz ändern", func(ctx context.Context, tx pgx.Tx) (int, any, error) {
