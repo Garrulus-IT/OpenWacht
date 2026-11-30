@@ -245,7 +245,7 @@ export interface CheckZiel {
   // 1.0.10, snmp_oid: den Text des Geräts selbst als Messwert anzeigen
   text_zeigen?: boolean;
   erst_nach_anlauf?: boolean;
-  // 1.0.17, snmp_oid: fehlt die OID am Gerät, ist das OK
+  // 1.0.16, snmp_oid: fehlt die OID am Gerät, ist das OK
   fehlt_ok?: boolean;
   // 1.0.5: automatische Windows-Dienste, die nicht zählen
   ausnahmen?: string[];

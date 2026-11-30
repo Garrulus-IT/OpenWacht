@@ -542,7 +542,7 @@ export function CheckFormular(props: {
   const [textZeigen, setTextZeigen] = useState(z.text_zeigen ?? false);
   // 1.0.16: „Unter“-Schwellen erst nach dem ersten Anlauf (Lüfter)
   const [anlauf, setAnlauf] = useState(z.erst_nach_anlauf ?? false);
-  // 1.0.17: fehlt die OID am Gerät, ist das OK (Modelle mit einem Fühler weniger)
+  // 1.0.16: fehlt die OID am Gerät, ist das OK (Modelle mit einem Fühler weniger)
   const [fehltOk, setFehltOk] = useState(z.fehlt_ok ?? false);
   const [objekt, setObjekt] = useState(z.objekt ?? "");
   const [indikator, setIndikator] = useState(z.indikator ?? "");
