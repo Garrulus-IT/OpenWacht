@@ -86,6 +86,8 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
   beim Host, z. B. „Uhr des Agents geht 20 Min. vor“, statt nur „meldet sich nicht“ (Migration 0067).
 - **Agent bei Ausfall der Zentrale:** Die Ergebnisse der Sensoren schickt er mit wachsendem Abstand (bis 5 Minuten)
   statt alle 5 Sekunden und warnt einmal, danach höchstens stündlich; nach dem Ausfall ein Hinweis „wieder gesendet“.
+- **Protokoll der Zentrale:** Schließt eine Gegenstelle die Verbindung vor dem TLS-Handshake (TCP-Sensor oder Scanner
+  auf den Port der Zentrale), steht das nur noch im Debug-Protokoll statt bei jedem Lauf als „TLS handshake error“.
 
 ## 1.0.14
 

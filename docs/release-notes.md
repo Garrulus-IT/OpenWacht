@@ -87,6 +87,8 @@ in German with a translation in brackets. Links point to the [English handbook](
   (migration 0067).
 - **Agent when the central server is down:** it sends the sensor results with a growing interval (up to 5 minutes)
   instead of every 5 seconds and warns once, then at most hourly; after the outage a note “wieder gesendet” (sent again).
+- **Central server log:** if a peer closes the connection before the TLS handshake (TCP sensor or scanner on the central
+  server’s port), this only goes to the debug log instead of a “TLS handshake error” on every run.
 
 ## 1.0.14
 

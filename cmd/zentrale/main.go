@@ -841,7 +841,7 @@ func cmdServe(ctx context.Context, args []string) error {
 		IdleTimeout:       120 * time.Second,
 		MaxHeaderBytes:    16 << 10,
 		TLSConfig:         &tls.Config{MinVersion: tls.VersionTLS12},
-		ErrorLog:          slog.NewLogLogger(slog.Default().Handler(), slog.LevelWarn),
+		ErrorLog:          zentrale.ServerFehlerLog(slog.Default().Handler()),
 	}
 	errc := make(chan error, 2)
 	var as *http.Server
@@ -857,7 +857,7 @@ func cmdServe(ctx context.Context, args []string) error {
 			WriteTimeout:      30 * time.Second,
 			IdleTimeout:       120 * time.Second,
 			MaxHeaderBytes:    16 << 10,
-			ErrorLog:          slog.NewLogLogger(slog.Default().Handler(), slog.LevelWarn),
+			ErrorLog:          zentrale.ServerFehlerLog(slog.Default().Handler()),
 		}
 		go func() {
 			slog.Info("Agent-Port gestartet", "adresse", *agentAddr, "namen", names)
@@ -1036,7 +1036,7 @@ func runSetup(ctx context.Context, pool *pgxpool.Pool, key []byte, q *connQueue,
 		WriteTimeout:      60 * time.Second,
 		IdleTimeout:       60 * time.Second,
 		MaxHeaderBytes:    16 << 10,
-		ErrorLog:          slog.NewLogLogger(slog.Default().Handler(), slog.LevelWarn),
+		ErrorLog:          zentrale.ServerFehlerLog(slog.Default().Handler()),
 	}
 	errc := make(chan error, 1)
 	switch {
