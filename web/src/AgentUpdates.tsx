@@ -7,6 +7,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { api, type Gruppe, type Ich, type Mandant } from "./api";
+import { mitBasis } from "./basis";
 import type { Bereich } from "./bereich";
 import { vor } from "./zeit";
 
@@ -251,6 +252,15 @@ export function AgentUpdates(props: { ich: Ich; mandant: Mandant; bereich: Berei
     <>
       <div className="abschnitt-kopf">
         <h2 className="abschnitt">Agent-Updates</h2>
+        {/* 1.0.17: Liste aller sichtbaren Agents für Tabellenprogramme */}
+        <a
+          className="knopf"
+          href={mitBasis(`/api/v1/agents/csv${props.bereich.mehrere ? "" : `?mandant=${props.mandant.id}`}`)}
+          download
+          title={props.bereich.mehrere ? "Alle Agents, die du siehst" : `Agents von ${props.mandant.name}`}
+        >
+          Agent-Liste als CSV
+        </a>
       </div>
       <p className="klein">
         Agents installieren nur Versionen, die mit dem Offline-Schlüssel signiert sind, und nur nach Freigabe hier.{" "}

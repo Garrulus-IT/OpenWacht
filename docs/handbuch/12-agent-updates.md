@@ -76,6 +76,14 @@ nicht. Änderungen an der Regel stehen im Audit-Log (`agent_update.automatik`).
 
 Voraussetzung ist wie immer ein mit dem Offline-Schlüssel signiertes Paket, das der Betreiber hochgeladen hat.
 
+## Agent-Liste als CSV (ab 1.0.17)
+
+**Agent-Liste als CSV** oben auf der Seite lädt alle Agents, die du siehst, als Datei für Excel oder LibreOffice:
+Rechner, Mandant, Betriebssystem, Version, Adresse der letzten Meldung, zuletzt gemeldet und ob er gesperrt ist
+(Semikolon als Trenner, UTF-8). Mit einem gewählten Mandanten ohne „mit Untermandanten“ enthält sie nur dessen Agents.
+Für Skripte gibt es dieselbe Liste unter `GET /api/v1/agents/csv` (API-Token mit Rolle Leser genügt, optional
+`?mandant=<id>`).
+
 ## Schlüssel wechseln oder widerrufen
 
 - **Geplanter Wechsel:** neuen Schlüssel erzeugen, in `schluessel.pub` den bisherigen auf `auslaufend` und den neuen

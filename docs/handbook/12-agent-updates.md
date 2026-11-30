@@ -76,6 +76,14 @@ to the rule are recorded in the audit log (`agent_update.automatik`).
 
 As always, the prerequisite is a package signed with the offline key that the operator has uploaded.
 
+## Agent list as CSV (from 1.0.17)
+
+**Agent-Liste als CSV** at the top of the page downloads all agents you can see as a file for Excel or LibreOffice:
+computer, tenant, operating system, version, address of the last report, last reported and whether it is blocked
+(semicolon as separator, UTF-8). With a single tenant selected without “mit Untermandanten” it only contains that
+tenant's agents. For scripts the same list is available at `GET /api/v1/agents/csv` (an API token with the reader role
+is enough, optionally `?mandant=<id>`).
+
 ## Changing or revoking keys
 
 - **Planned change:** create a new key, set the previous one to `auslaufend` and the new one to `aktiv` in
