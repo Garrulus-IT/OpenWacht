@@ -18,7 +18,6 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -513,9 +512,9 @@ var builtinSets = []vorlagenSatz{
 	newSetModelle("satz-lancom-gs3652xp", "LANCOM GS-3652XP", lancomModellNotiz("GS-3652XP", "LCOS SX 4.x; an diesem Modell gemessen"),
 		[]string{"GS-3652XP"}, lancomSX4()),
 	newSetModelle("satz-lancom-gs4530xp", "LANCOM GS-4530XP", lancomModellNotiz("GS-4530XP", "LCOS SX 5.x; an diesem Modell gemessen")+
-		" Mit PoE (zwei Versorgungseinheiten). Lüfter und Netzteile fehlen noch (nicht ausgelesen).", []string{"GS-4530XP"},
+		" Mit PoE (zwei Versorgungseinheiten); Temperaturen, Lüfter und Netzteile je Einheit eines Stacks.", []string{"GS-4530XP"},
 		append(lancomSX5(), lancomPoESX5()...)),
-	newSetModelle("satz-lancom-xs6128qf", "LANCOM XS-6128QF", lancomModellNotiz("XS-6128QF", "LCOS SX 5.x; wie GS-4530XP angenommen, am XS-6128QF noch nicht ausgelesen"),
+	newSetModelle("satz-lancom-xs6128qf", "LANCOM XS-6128QF", lancomModellNotiz("XS-6128QF", "LCOS SX 5.x, LCOS-SX-GENERAL-MIB wie am GS-4530XP; am XS-6128QF noch nicht ausgelesen"),
 		[]string{"XS-6128QF"}, lancomSX5()),
 	// 1.0.13: Aruba-Switche mit ArubaOS-Switch (früher ProCurve): 2530, 2930 und das
 	// Chassis 5400R. OIDs aus HP-ICF-CHASSIS, NETSWITCH-, STATISTICS- und POWERSUPPLY-MIB
@@ -631,24 +630,35 @@ func lancomSX4() []satzEintrag {
 }
 
 // lancomSX5 (1.0.17): LANCOM-Switche mit LCOS SX 5.x, gemessen an einem
-// GS-4530XP mit 5.20. Die Systemdaten stehen unter 2356.16.1.1.1.1 (nicht in
-// der 2356.14 von LCOS SX 4.x); die Temperaturen als Text („57.6 C“).
+// GS-4530XP (Stack aus zwei Einheiten) mit 5.20. Tabellen der
+// LCOS-SX-GENERAL-MIB (2356.100) je Einheit des Stacks: Temperaturen als Zahl,
+// Lüfter, Netzteile. Zustände nach MonitoringModuleStatus (1 notpresent,
+// 2 operational, 3 failed, 4 powering, 5 nopower …) und dem Zustand der
+// Temperaturfühler (1 normal, 2 warning, 3 critical). Fehlende Lüfter oder
+// Netzteile haben keine Zeile oder „notpresent“ und bleiben ohne Alarm.
 func lancomSX5() []satzEintrag {
-	// Fühler 2 bis 4 „fehlt: OK“: Geräte einer Serie haben nicht alle gleich viele.
-	t := func(nr, oid string, warn, krit int, notiz string) satzEintrag {
-		fehlt := ""
-		if nr != "1" {
-			fehlt = `,"fehlt_ok":true`
-		}
-		return satzEintrag{"LANCOM: Temperatur " + nr, "snmp_oid",
-			`{"oid":"1.3.6.1.4.1.2356.16.1.1.1.1.` + oid + `.0","zahl_aus_text":"erste","einheit":"°C","warnung_ueber":` +
-				strconv.Itoa(warn) + `,"kritisch_ueber":` + strconv.Itoa(krit) + fehlt + `}`, notiz, 300}
-	}
 	return []satzEintrag{
-		t("1", "15", 80, 90, "erster Fühler, der wärmste (im Betrieb um 58 °C); Schwellen sind eine Vorbelegung"),
-		t("2", "16", 60, 70, "zweiter Fühler (im Betrieb um 45 °C)"),
-		t("3", "17", 60, 70, "dritter Fühler (im Betrieb um 35 °C)"),
-		t("4", "18", 60, 70, "vierter Fühler (im Betrieb um 32 °C)"),
+		{"LANCOM: Temperatur (höchste)", "snmp_oid",
+			`{"oid":"1.3.6.1.4.1.2356.100.1.1.1.1.6","zusammenfassung":"maximum","einheit":"°C","warnung_ueber":70,"kritisch_ueber":80}`,
+			"lcsMonitoringTempSensorTemperature, höchster Wert aller Fühler aller Einheiten (im Betrieb um 60 °C); Schwellen sind eine Vorbelegung", 300},
+		{"LANCOM: Temperaturfühler Warnung", "snmp_oid",
+			`{"oid":"1.3.6.1.4.1.2356.100.1.1.1.1.5","zusammenfassung":"anzahl_gleich","vergleichswert":2,"warnung_ueber":0}`,
+			"lcsMonitoringTempSensorState 2 = warning, gezählt über alle Fühler (Schwelle des Geräts)", 300},
+		{"LANCOM: Temperaturfühler kritisch", "snmp_oid",
+			`{"oid":"1.3.6.1.4.1.2356.100.1.1.1.1.5","zusammenfassung":"anzahl_gleich","vergleichswert":3,"kritisch_ueber":0}`,
+			"lcsMonitoringTempSensorState 3 = critical, gezählt über alle Fühler", 300},
+		{"LANCOM: Lüfter ausgefallen", "snmp_oid",
+			`{"oid":"1.3.6.1.4.1.2356.100.1.1.3.1.5","zusammenfassung":"anzahl_gleich","vergleichswert":3,"kritisch_ueber":0}`,
+			"lcsMonitoringFanState 3 = failed; Geräte ohne Lüfter haben keine Zeilen und bleiben bei 0", 300},
+		{"LANCOM: Lüfter (langsamster)", "snmp_oid",
+			`{"oid":"1.3.6.1.4.1.2356.100.1.1.3.1.6","zusammenfassung":"minimum","einheit":"RPM"}`,
+			"lcsMonitoringFanSpeed, niedrigste Drehzahl aller Lüfter (im Betrieb um 5200 RPM; nur Anzeige)", 300},
+		{"LANCOM: Netzteil ausgefallen", "snmp_oid",
+			`{"oid":"1.3.6.1.4.1.2356.100.1.1.4.1.5","zusammenfassung":"anzahl_gleich","vergleichswert":3,"kritisch_ueber":0}`,
+			"lcsMonitoringPSUState 3 = failed, gezählt über alle Netzteile; leere Schächte (1 = notpresent) zählen nicht", 300},
+		{"LANCOM: Netzteil ohne Strom", "snmp_oid",
+			`{"oid":"1.3.6.1.4.1.2356.100.1.1.4.1.5","zusammenfassung":"anzahl_gleich","vergleichswert":5,"warnung_ueber":0}`,
+			"lcsMonitoringPSUState 5 = nopower: eingestecktes Netzteil ohne Strom (Kabel, Sicherung)", 300},
 		{"LANCOM: Firmware", "snmp_oid", `{"oid":"1.3.6.1.4.1.2356.16.1.1.1.1.13.0","text_zeigen":true}`,
 			"Firmware-Version als Text (nur Anzeige)", 3600},
 		{"LANCOM: LLDP-Nachbarn", "snmp_oid",

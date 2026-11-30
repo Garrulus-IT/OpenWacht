@@ -29,10 +29,10 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 - **Lüfter und Modelle.** Vorlagensätze kennen „nur für Modelle“: Ein Eintrag wird nur an Geräten angelegt, deren
   Systembeschreibung oder sysObjectID passt. Neue eingebaute Sätze je LANCOM-Modell, an je einem Gerät ausgelesen:
   GS-3510XP, GS-3628XUP, GS-3652XP (LCOS SX 4.30) und GS-4530XP (LCOS SX
-  5.20: vier Temperaturen, Firmware, PoE über beide Versorgungseinheiten, LLDP; Lüfter und Netzteile noch nicht
-  ausgelesen); XS-6128QF wie GS-4530XP angenommen, noch nicht ausgelesen. Neuer Haken am SNMP-OID-Sensor „Fehlt die
+  5.20, LCOS-SX-GENERAL-MIB je Einheit eines Stacks: Temperaturen, Lüfter, Netzteile, dazu Firmware, PoE über beide
+  Versorgungseinheiten, LLDP); XS-6128QF wie GS-4530XP angenommen, noch nicht ausgelesen. Neuer Haken am SNMP-OID-Sensor „Fehlt die
   OID am Gerät: OK“: Geräte desselben Modells mit einem Temperaturfühler oder Lüfter weniger bleiben ohne Alarm, ein Satz
-  passt für alle (in den LANCOM-Sätzen gesetzt für Temperatur 3, Lüfter und bei LCOS SX 5 Fühler 2 bis 4). SNMP-OID-Sensoren können
+  passt für alle (in den LANCOM-Sätzen für LCOS SX 4 gesetzt für Temperatur 3 und Lüfter). SNMP-OID-Sensoren können
   „Unter“-Schwellen erst nach dem ersten Anlauf prüfen: Modelle ohne Lüfter melden 0 und bleiben ohne Alarm; der Lüfter
   im Satz „LANCOM 3000“ tut das jetzt (Migration 0070). Bereits angelegte Lüfter-Sensoren bleiben, wie sie sind.
 - **Sensor entfernen für mehrere Geräte.** In „Mehrere bearbeiten“ einen Sensor nach Namen an allen markierten Geräten

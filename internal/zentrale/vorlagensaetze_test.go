@@ -245,8 +245,8 @@ func TestLeistungsindikatorAPI(t *testing.T) {
 
 // LANCOM-Sätze nach dem Auslesen je Modell (30.11.2026): Geräte desselben
 // Modells haben mal einen Lüfter, mal keinen, mal einen Fühler weniger: Lüfter
-// erst nach Anlauf, Temperatur 3 „fehlt: OK“. LCOS SX 5 (GS-4530XP) liefert die
-// Systemdaten unter 2356.16, nicht unter 2356.14 oder 2356.100.
+// erst nach Anlauf, Temperatur 3 „fehlt: OK“. LCOS SX 5 (GS-4530XP) hat die
+// Tabellen der LCOS-SX-GENERAL-MIB (2356.100), nicht die 2356.14 von LCOS SX 4.
 func TestLancomSaetzeGemessen(t *testing.T) {
 	inhalt := func(id string) (namen []string, ziele string) {
 		set, ok := builtinSet(id)
@@ -269,7 +269,8 @@ func TestLancomSaetzeGemessen(t *testing.T) {
 	}
 	for _, id := range []string{"satz-lancom-gs4530xp", "satz-lancom-xs6128qf"} {
 		_, z := inhalt(id)
-		if strings.Contains(z, "2356.100.") || strings.Contains(z, "2356.14.") || !strings.Contains(z, "2356.16.1.1.1.1.15.0") {
+		if strings.Contains(z, "2356.14.") || !strings.Contains(z, `"1.3.6.1.4.1.2356.100.1.1.1.1.6","zusammenfassung":"maximum"`) ||
+			!strings.Contains(z, `"1.3.6.1.4.1.2356.100.1.1.4.1.5","zusammenfassung":"anzahl_gleich","vergleichswert":3`) {
 			t.Errorf("%s:\n%s", id, z)
 		}
 	}
