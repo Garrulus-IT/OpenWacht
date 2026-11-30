@@ -134,6 +134,11 @@ LANCOM `1.3.6.1.4.1.2356`, for the standard MIB `1.3.6.1.2.1`, and offers it as 
   stays in memory for one hour, only for the person who read it. Reading is recorded in the audit log
   (`snmp.ausgelesen`).
 
+**Without the central server:** `tools/oidsauslesen` does the same as a separate program (for example for a model not
+yet in OpenWacht): `go build -o openwacht-oidsauslesen.exe ./tools/oidsauslesen`, start it, enter address and
+credentials (passwords are not shown). It reads system data, ENTITY-MIB, ENTITY-SENSOR-MIB, PoE and all private OIDs;
+the result is in `oids_<adresse>_<datum>.txt`.
+
 From the file you build your own sensors (type “SNMP eigene OID”, [chapter 7](07-sensoren-und-vorlagen.md)) or your own
 template set per model.
 
