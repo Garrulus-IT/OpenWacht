@@ -85,6 +85,8 @@ in German with a translation in brackets. Links point to the [English handbook](
 - **Rejected reports visible:** if the central server rejects an agent’s report (usually: wrong clock), the reason is shown
   at the host, e.g. “Uhr des Agents geht 20 Min. vor” (agent clock 20 min ahead), instead of just “not reporting”
   (migration 0067).
+- **Agent when the central server is down:** it sends the sensor results with a growing interval (up to 5 minutes)
+  instead of every 5 seconds and warns once, then at most hourly; after the outage a note “wieder gesendet” (sent again).
 
 ## 1.0.14
 

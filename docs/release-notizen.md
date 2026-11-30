@@ -84,6 +84,8 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
   ([Kapitel 6](handbuch/06-snmp.md)).
 - **Abgelehnte Meldungen sichtbar:** Lehnt die Zentrale die Meldung eines Agents ab (meist: Uhr falsch), steht der Grund
   beim Host, z. B. „Uhr des Agents geht 20 Min. vor“, statt nur „meldet sich nicht“ (Migration 0067).
+- **Agent bei Ausfall der Zentrale:** Die Ergebnisse der Sensoren schickt er mit wachsendem Abstand (bis 5 Minuten)
+  statt alle 5 Sekunden und warnt einmal, danach höchstens stündlich; nach dem Ausfall ein Hinweis „wieder gesendet“.
 
 ## 1.0.14
 

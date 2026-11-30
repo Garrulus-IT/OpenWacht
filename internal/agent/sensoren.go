@@ -501,6 +501,20 @@ type sensorRunner struct {
 	state   string
 	jobs    map[string]*sensorJob
 	pending []agentproto.SensorResult
+	// Ausfall der Zentrale (1.0.16): wachsender Abstand zwischen den
+	// Sendeversuchen und gedrosselte Warnungen
+	fehlversuche int
+	naechster    time.Time
+	gewarnt      time.Time
+}
+
+// sendeAbstand: Wartezeit nach n Fehlversuchen (5 s, 10 s, 20 s … bis 5 Min.).
+func sendeAbstand(n int) time.Duration {
+	d := sensorTick
+	for i := 1; i < n && d < 5*time.Minute; i++ {
+		d *= 2
+	}
+	return min(d, 5*time.Minute)
 }
 
 func newSensorRunner(r *Runner) *sensorRunner {
@@ -583,6 +597,13 @@ func (c *sensorRunner) flush(ctx context.Context) {
 	if n == 0 {
 		return
 	}
+	now := c.r.now()
+	c.mu.Lock()
+	warten := now.Before(c.naechster)
+	c.mu.Unlock()
+	if warten {
+		return
+	}
 	status, err := postJSON(ctx, c.r.client, c.r.zentrale.String()+agentproto.PathSensorResults,
 		agentproto.SensorResultsRequest{Results: batch}, nil)
 	c.mu.Lock()
@@ -593,14 +614,22 @@ func (c *sensorRunner) flush(ctx context.Context) {
 		c.pending = c.pending[n:]
 		if err != nil {
 			slog.Warn("Sensoren: Ergebnisse abgelehnt", "fehler", err)
+		} else if c.fehlversuche > 0 {
+			slog.Info("Sensoren: Ergebnisse wieder gesendet", "fehlversuche", c.fehlversuche)
 		}
+		c.fehlversuche, c.naechster, c.gewarnt = 0, time.Time{}, time.Time{}
 	default:
 		// später erneut; höchstens zwei Pakete aufheben
 		if len(c.pending) > 2*agentproto.MaxSensorResults {
 			c.pending = c.pending[len(c.pending)-2*agentproto.MaxSensorResults:]
 		}
-		if ctx.Err() == nil {
-			slog.Warn("Sensoren: Ergebnisse nicht gesendet", "fehler", err)
+		c.fehlversuche++
+		c.naechster = now.Add(sendeAbstand(c.fehlversuche))
+		// einmal warnen, danach höchstens stündlich
+		if ctx.Err() == nil && (c.gewarnt.IsZero() || now.Sub(c.gewarnt) >= time.Hour) {
+			slog.Warn("Sensoren: Ergebnisse nicht gesendet, neuer Versuch mit wachsendem Abstand", "fehler", err,
+				"fehlversuche", c.fehlversuche)
+			c.gewarnt = now
 		}
 	}
 }
