@@ -268,7 +268,7 @@ to the HTTP API). OpenWacht rejects the user `admin`. For groups as recipients, 
 2. *Alarme → Kanäle → Kanal anlegen → SMS (brevis.one)*: choose the gateway, enter API user and password, **fetch
    fingerprint** (TLS connection without request and without credentials). Compare the fingerprint shown with the
    certificate in the gateway’s interface.
-3. Choose recipients: **users** with a role in this tenant (at most 20) or a **group** on the gateway. Free text with
+3. Choose recipients: **users** with a role in this tenant or a **group** on the gateway. Free text with
    phone numbers deliberately does not exist.
 4. Optionally **“Bei neuen kritischen Problemen zusätzlich anrufen”** (additionally call on new critical problems;
    parameter `ring`; according to the vendor only devices from 2021 and only with a SIM card with voice) and **“Gateway

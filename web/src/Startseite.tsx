@@ -28,8 +28,6 @@ import {
   fuerSpeichern,
   klemmen,
   maxHoehe,
-  maxSeiten,
-  maxWidgets,
   minBreite,
   neueId,
   seiteLoeschen,
@@ -375,7 +373,7 @@ export function Startseite({ bereich, mandanten, kopfZiel, melden, gehe }: Props
                   Seite löschen
                 </button>
               )}
-              {seitenNamen.length < maxSeiten && (
+              {(
                 <button className="knopf-text" onClick={seiteNeu}>
                   + Seite
                 </button>
@@ -477,7 +475,6 @@ export function Startseite({ bereich, mandanten, kopfZiel, melden, gehe }: Props
                       className="werkzeug-knopf"
                       aria-label={`${t} verdoppeln`}
                       title="Verdoppeln"
-                      disabled={layout.length >= maxWidgets}
                       onClick={() =>
                         aendern([...layout.slice(0, i + 1), { ...w, id: neueId(layout) }, ...layout.slice(i + 1)], `${t} verdoppelt`)
                       }
@@ -517,7 +514,7 @@ export function Startseite({ bereich, mandanten, kopfZiel, melden, gehe }: Props
             </section>
           );
         })}
-        {bearb && layout.length < maxWidgets && (
+        {bearb && (
           <button className="widget-neu" onClick={() => setKatalog(true)}>
             + Widget hinzufügen
           </button>

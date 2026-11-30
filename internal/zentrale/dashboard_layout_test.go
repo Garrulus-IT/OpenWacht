@@ -216,7 +216,7 @@ func TestDashboardLayoutPruefung(t *testing.T) {
 	fw := as(t, "v_fw")
 	dev := layoutDevice(t, "Fertigung", "layout-pruefung")
 	viele := []map[string]any{}
-	for i := range 61 {
+	for i := range 150 {
 		viele = append(viele, w(fmt.Sprintf("g%03d", i), "graph", "klein"))
 	}
 	bad := map[string]any{
@@ -227,7 +227,6 @@ func TestDashboardLayoutPruefung(t *testing.T) {
 		"doppelte Kennung":       layout(w("aaaa", "zustand", "klein"), w("aaaa", "alarme", "breit")),
 		"Kennung zu kurz":        layout(w("aa", "zustand", "klein")),
 		"Kennung mit Zeichen":    layout(w("AA-<b>", "zustand", "klein")),
-		"zu viele":               map[string]any{"widgets": viele},
 		"Gerät ohne Graph":       layout(w("aaaa", "zustand", "klein", "geraet_id", dev)),
 		"Zeitraum ohne Graph":    layout(w("aaaa", "auslastung", "klein", "zeitraum", "24h")),
 		"Wert ohne Graph":        layout(w("aaaa", "platten", "klein", "wert", "cpu")),
@@ -250,7 +249,6 @@ func TestDashboardLayoutPruefung(t *testing.T) {
 		"Titel Steuerzeichen":  layout(w("aaaa", "zustand", "klein", "titel", "a\x1bb")),
 		"Seite gibt es nicht":  layout(map[string]any{"id": "aaaa", "typ": "zustand", "groesse": "klein", "seite": 1}),
 		"Seite negativ":        layout(map[string]any{"id": "aaaa", "typ": "zustand", "groesse": "klein", "seite": -1}),
-		"zu viele Seiten":      map[string]any{"widgets": []any{}, "seiten": []string{"1", "2", "3", "4", "5", "6", "7", "8", "9"}},
 		"Seite ohne Namen":     map[string]any{"widgets": []any{}, "seiten": []string{"Übersicht", ""}},
 		"Seitenname zu lang":   map[string]any{"widgets": []any{}, "seiten": []string{strings.Repeat("x", 41)}},
 		"Text ohne Notiz":      layout(w("aaaa", "zustand", "klein", "text", "hallo")),
@@ -270,7 +268,6 @@ func TestDashboardLayoutPruefung(t *testing.T) {
 	}
 	// Die Anwendung prüft selbst (verständliche Meldung), nicht erst die Datenbank („Ungültige Eingabe.“).
 	for name, want := range map[string]string{
-		"zu viele":            "Höchstens 60",
 		"Breite zu groß":      "Breite 2 bis 12",
 		"Seite gibt es nicht": "Seite gibt es nicht",
 		"Text ohne Notiz":     "nur an der Notiz",
@@ -284,8 +281,12 @@ func TestDashboardLayoutPruefung(t *testing.T) {
 			t.Errorf("%s: Meldung %q enthält nicht %q", name, strings.TrimSpace(r.raw), want)
 		}
 	}
-	// Grenzfälle, die gehen müssen: 60 Widgets, mehrere Graphen, leere Einstellungen.
-	expectStatus(t, "60 Graphen", fw.do("PUT", "/api/v1/dashboard/layout", map[string]any{"widgets": viele[:60]}), 200)
+	// Grenzfälle, die gehen müssen: viele Widgets und Seiten (keine Obergrenze
+	// mehr, früher 60 und 8), mehrere Graphen, leere Einstellungen.
+	expectStatus(t, "150 Graphen", fw.do("PUT", "/api/v1/dashboard/layout", map[string]any{"widgets": viele}), 200)
+	expectStatus(t, "12 Seiten", fw.do("PUT", "/api/v1/dashboard/layout", map[string]any{
+		"widgets": []any{map[string]any{"id": "s011", "typ": "zustand", "groesse": "klein", "seite": 11}},
+		"seiten":  []string{"1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"}}), 200)
 	expectStatus(t, "leere Einstellungen", fw.do("PUT", "/api/v1/dashboard/layout",
 		layout(w("aaaa", "graph", "hoch", "geraet_id", "", "mandant_id", "", "zeitraum", "", "wert", ""))), 200)
 	expectStatus(t, "alle Arten", fw.do("PUT", "/api/v1/dashboard/layout", layout(
@@ -448,7 +449,7 @@ func TestDashboardLayoutDatenbank(t *testing.T) {
 		`[{"id":"aaaa","typ":"zustand","breite":"4","hoehe":1}]`,
 		`[{"id":"aaaa","typ":"zustand","groesse":"klein","titel":""}]`,
 		`[{"id":"aaaa","typ":"zustand","groesse":"klein","titel":"a\u001bb"}]`,
-		`[{"id":"aaaa","typ":"zustand","groesse":"klein","seite":8}]`,
+		`[{"id":"aaaa","typ":"zustand","groesse":"klein","seite":10000}]`,
 		`[{"id":"aaaa","typ":"zustand","groesse":"klein","seite":"1"}]`,
 		`[{"id":"aaaa","typ":"zustand","groesse":"klein","text":"x"}]`,
 		`[{"id":"aaaa","typ":"notiz","groesse":"klein","text":"a\u0007b"}]`,
@@ -465,14 +466,23 @@ func TestDashboardLayoutDatenbank(t *testing.T) {
 		`[{"id":"aaaa","typ":"graph","groesse":"klein","geraet_id":"` + uuid + `","mandant_id":"` + uuid + `"}]`,
 		`[{"id":"aaaa","typ":["zustand"],"groesse":"klein"}]`,
 	}
-	many := "["
-	for i := range 61 {
+	many := "[" // viele Widgets gehen (keine Obergrenze mehr)
+	for i := range 150 {
 		if i > 0 {
 			many += ","
 		}
 		many += fmt.Sprintf(`{"id":"g%03d","typ":"graph","groesse":"klein"}`, i)
 	}
-	bad = append(bad, many+"]")
+	if err := inTx("v_lz", func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `INSERT INTO openwacht.dashboard_layouts (user_id, tenant_id, widgets) VALUES ($1, $2, $3::jsonb)
+			ON CONFLICT (user_id) DO UPDATE SET widgets = EXCLUDED.widgets`, ids["v_lz"], ids["Lager Nord"], many+"]")
+		return err
+	}); err != nil {
+		t.Errorf("150 Widgets: %v", err)
+	}
+	if _, err := owner.Exec(ctx, `DELETE FROM openwacht.dashboard_layouts WHERE user_id = $1`, ids["v_lz"]); err != nil {
+		t.Fatal(err)
+	}
 	for _, b := range bad {
 		err := inTx("v_lz", func(tx pgx.Tx) error {
 			_, err := tx.Exec(ctx, `INSERT INTO openwacht.dashboard_layouts (user_id, tenant_id, widgets) VALUES ($1, $2, $3::jsonb)`,
@@ -494,12 +504,15 @@ func TestDashboardLayoutDatenbank(t *testing.T) {
 	}); err != nil {
 		t.Errorf("gültiges Layout abgelehnt: %v", err)
 	}
-	// Seiten: nur Namen mit 1 bis 40 Zeichen, höchstens 8.
-	for _, p := range []string{`{}`, `[""]`, `[5]`, `["a\u0001"]`, `["1","2","3","4","5","6","7","8","9"]`, `["` + strings.Repeat("x", 41) + `"]`} {
+	// Seiten: nur Namen mit 1 bis 40 Zeichen; beliebig viele (1.0.16).
+	for _, p := range []string{`{}`, `[""]`, `[5]`, `["a\u0001"]`, `["` + strings.Repeat("x", 41) + `"]`} {
 		_, err := owner.Exec(ctx, `UPDATE openwacht.dashboard_layouts SET pages = $1::jsonb`, p)
 		if code(err) != "23514" {
 			t.Errorf("Seiten-CHECK ließ durch oder anderer Fehler: %s → %v", p, err)
 		}
+	}
+	if _, err := owner.Exec(ctx, `UPDATE openwacht.dashboard_layouts SET pages = '["1","2","3","4","5","6","7","8","9","10"]'`); err != nil {
+		t.Errorf("zehn Seiten: %v", err)
 	}
 	if _, err := owner.Exec(ctx, `UPDATE openwacht.dashboard_layouts SET pages = '["Übersicht","Netzwerk"]'`); err != nil {
 		t.Errorf("gültige Seiten abgelehnt: %v", err)

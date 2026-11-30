@@ -21,7 +21,7 @@ func FuzzParseImportCSV(f *testing.F) {
 		if err != nil {
 			return
 		}
-		if len(rows) == 0 || len(rows) > maxImportRows {
+		if len(rows) == 0 {
 			t.Fatalf("%d Zeilen angenommen", len(rows))
 		}
 		last := 1

@@ -151,8 +151,8 @@ From 1.0.7 it can be freely adjusted. “✎ Anpassen” (customise) switches to
 - **Order:** drag at ⠿ or ▲▼. The grid fills gaps by itself with the next fitting widgets.
 - **⚙ Settings:** own title, size, page, fixed tenant and the content (graph: value, period, device).
 - **⧉ duplicate, ✕ remove, “+ Widget hinzufügen” (add widget):** every kind can be used any number of times, for
-  example “Zustand” once per site with a fixed tenant. At most 60 widgets.
-- **Pages:** up to eight named pages (for example “Leitstand”, “Auslastung”) as tabs above the grid; “+ Seite”,
+  example “Zustand” once per site with a fixed tenant. Widgets are not limited.
+- **Pages:** any number of named pages (for example “Leitstand”, “Auslastung”) as tabs above the grid; “+ Seite”,
   “Umbenennen” and “Seite löschen” (add, rename, delete page) are on the right next to the tabs in editing mode.
 - **Standard wiederherstellen** (restore default) discards all pages and widgets.
 

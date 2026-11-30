@@ -22,7 +22,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/garrulus-it/openwacht/internal/checks"
 )
@@ -734,8 +733,6 @@ type uebersprungen struct {
 	Grund    string `json:"grund"`
 }
 
-const maxApply = 300
-
 // templateSensorName: der Name der Vorlage, wie „Ping“. Seit Etappe 18c sind
 // Namen je Gerät eindeutig, der Gerätename steht nicht mehr davor (Alarme und
 // Listen zeigen ihn ohnehin). Gibt es am Gerät den Namen schon, wird die
@@ -769,7 +766,7 @@ func (s *Server) loadTemplate(ctx context.Context, tx pgx.Tx, id string) (vorlag
 // angelegt. Rechte und Mandant setzt die Datenbank (RLS, Fremdschlüssel).
 func (s *Server) handleTemplateApply(w http.ResponseWriter, r *http.Request) {
 	var in anwendenIn
-	if !readJSON(w, r, &in) {
+	if !readJSONMax(w, r, &in, maxIDListe) {
 		return
 	}
 	s.handle(w, r, "vorlage anwenden", func(ctx context.Context, tx pgx.Tx) (int, any, error) {
@@ -816,12 +813,9 @@ func (s *Server) handleTemplateApply(w http.ResponseWriter, r *http.Request) {
 				SELECT d.id::text, d.tenant_id::text, d.name, coalesce(d.address, ''),
 					EXISTS (SELECT 1 FROM openwacht.agents a WHERE a.device_id = d.id AND a.revoked_at IS NULL),
 					EXISTS (SELECT 1 FROM openwacht.snmp_sources s WHERE s.device_id = d.id AND s.version IN ('1', '2c', '3'))
-				FROM openwacht.devices d WHERE d.group_id IN (SELECT id FROM g) ORDER BY lower(d.name) LIMIT $3`,
-				in.GruppeID, in.MitUntergruppe, maxApply+1)
+				FROM openwacht.devices d WHERE d.group_id IN (SELECT id FROM g) ORDER BY lower(d.name)`,
+				in.GruppeID, in.MitUntergruppe)
 		} else {
-			if len(in.Geraete) > maxApply {
-				return 0, nil, badRequest("Geräte: höchstens 300 auf einmal.")
-			}
 			for _, id := range in.Geraete {
 				if !uuidPattern.MatchString(id) {
 					return 0, nil, badRequest("Geräte: ungültige ID.")
@@ -846,9 +840,6 @@ func (s *Server) handleTemplateApply(w http.ResponseWriter, r *http.Request) {
 		})
 		if err != nil {
 			return 0, nil, err
-		}
-		if len(devs) > maxApply {
-			return 0, nil, badRequest("Gruppe: mehr als 300 Geräte, bitte eine kleinere Gruppe wählen.")
 		}
 		if len(devs) == 0 {
 			return 0, nil, badRequest("Keine Geräte gefunden.")
@@ -906,15 +897,10 @@ func (s *Server) handleTemplateApply(w http.ResponseWriter, r *http.Request) {
 					CASE WHEN openwacht.kennfarbe_allowed($7::uuid, $8::uuid) THEN $7::uuid END, $9::smallint)
 				ON CONFLICT DO NOTHING RETURNING id::text`,
 					d.id, templateSensorName(t.Name), t.Typ, target, t.Intervall, origin, t.Kennfarbe, d.tenant, t.Fehlversuche).Scan(&id)
-				var pe *pgconn.PgError
 				switch {
 				case errors.Is(err, pgx.ErrNoRows):
 					skip(d, "Name „"+templateSensorName(t.Name)+"“ ist schon vergeben")
 					continue
-				case errors.As(err, &pe) && pe.Code == "23514" && strings.Contains(pe.Message, "500"):
-					return 0, nil, &apiError{http.StatusConflict, "Höchstens 500 Sensoren je Mandant; nichts angelegt."}
-				case errors.As(err, &pe) && pe.Code == "23514" && strings.Contains(pe.Message, "32 SNMP"):
-					return 0, nil, &apiError{http.StatusConflict, "Höchstens 32 SNMP-Sensoren je Gerät; nichts angelegt."}
 				case err != nil:
 					return 0, nil, err // Leser: 42501 → 403, nichts angelegt
 				}

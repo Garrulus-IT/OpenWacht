@@ -58,8 +58,6 @@ export interface Widget {
 // So kommt ein Widget von der Zentrale: alt mit „groesse“ oder neu mit Maßen.
 export type WidgetRoh = Omit<Widget, "breite" | "hoehe"> & { groesse?: "klein" | "breit" | "hoch"; breite?: number; hoehe?: number };
 
-export const maxWidgets = 60;
-export const maxSeiten = 8;
 export const SPALTEN = 12;
 export const minBreite = 2;
 export const maxHoehe = 6;

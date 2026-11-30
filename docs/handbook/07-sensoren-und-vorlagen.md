@@ -126,7 +126,7 @@ Windows services, Docker, backup file, vzdump, Synology status and temperature, 
 
 ![Sensor templates](../handbuch/bilder/sensor-vorlagen.webp)
 
-**Anwenden** (apply) creates a **copy** on selected devices or a whole group (optionally with subgroups, up to 300
+**Anwenden** (apply) creates a **copy** on selected devices or a whole group (optionally with subgroups, any number of
 devices). `{adresse}` stands for the device’s address. Skipped are devices without address or without agent, targets not
 allowed and names already taken. Later changes to the template do not change existing sensors. “Als eigene” (as own)
 turns a built-in template into your own for adjusting.
@@ -213,8 +213,8 @@ Notes:
 
 Under **Einrichten → Sensor-Vorlagen → Vorlagensätze** (Setup → Sensor templates → Template sets), “+ Vorlagensatz”
 creates your own set for the selected tenant, for example “Standard-Windows-Server”. Entries come from your own templates,
-built-in templates and the sensors of the built-in sets; “Als eigenen” copies a built-in set for adjusting. At most 50
-sensors per set and 50 sets per tenant.
+built-in templates and the sensors of the built-in sets; “Als eigenen” copies a built-in set for adjusting. Sensors per
+set and sets per tenant are not limited.
 
 ![Own template set](../handbuch/bilder/vorlagensatz-eigen.webp)
 

@@ -193,8 +193,10 @@ const (
 	MaxReportBytes = 64 << 10
 	MaxDisks       = 64
 	// Sammler
-	MaxCollectorNets    = 32
-	MaxCollectorDevices = 500
+	MaxCollectorNets = 32
+	// MaxCollectorDevicesAlt: Sammler vor 1.0.16 nehmen höchstens so viele
+	// Geräte an; neuere melden „ohne_grenze“ und bekommen alle.
+	MaxCollectorDevicesAlt = 500
 	// MaxCollectorResultBytes: Messwerte (≤ 512 KiB gespeichert) plus Rahmen
 	MaxCollectorResultBytes = 640 << 10
 	MaxCollectorListBytes   = 4 << 10
@@ -344,6 +346,9 @@ func clip(s string, n int) string {
 
 type CollectorDevicesRequest struct {
 	State string `json:"stand"` // Stand der zuletzt erhaltenen Liste, leer beim Start
+	// OhneGrenze (ab 1.0.16): Der Sammler nimmt beliebig viele Geräte und
+	// eigene OIDs je Gerät an.
+	OhneGrenze bool `json:"ohne_grenze,omitempty"`
 }
 
 type CollectorDevicesResponse struct {

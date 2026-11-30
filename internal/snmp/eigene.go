@@ -22,8 +22,15 @@ import (
 	"github.com/garrulus-it/openwacht/internal/checks"
 )
 
-// MaxExtraOIDs: höchstens so viele eigene OIDs je Gerät.
-const MaxExtraOIDs = 32
+// MaxExtraOIDs: so viele eigene OIDs (und eigene Spalten) je Gerät prüft die
+// Form höchstens; ein Schutz vor kaputten Listen, keine Mengengrenze für
+// Sensoren (1.0.16, früher 32). Die Messwerte eines Geräts bleiben ohnehin
+// unter 512 KiB.
+const MaxExtraOIDs = 2048
+
+// MaxExtraOIDsAlt: Grenze der Sammler vor 1.0.16. Ihnen schickt die Zentrale
+// je Gerät höchstens so viele eigene OIDs und Spalten.
+const MaxExtraOIDsAlt = 32
 
 // ExtraValue: Wert einer eigenen OID. Genau eins von Number, Counter,
 // TextHash ist gesetzt, oder Missing.

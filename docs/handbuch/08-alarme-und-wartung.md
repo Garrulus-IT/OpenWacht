@@ -263,7 +263,7 @@ unter *Konfiguration → Gruppen*.
 2. *Alarme → Kanäle → Kanal anlegen → SMS (brevis.one)*: Gateway wählen, API-Benutzer und Passwort eintragen,
    **Fingerabdruck holen** (TLS-Verbindung ohne Anfrage und ohne Zugangsdaten). Den angezeigten Fingerabdruck mit dem
    Zertifikat in der Oberfläche des Gateways vergleichen.
-3. Empfänger wählen: **Benutzer** mit Rolle in diesem Mandanten (höchstens 20) oder eine **Gruppe** auf dem Gateway.
+3. Empfänger wählen: **Benutzer** mit Rolle in diesem Mandanten oder eine **Gruppe** auf dem Gateway.
    Freitext mit Telefonnummern gibt es bewusst nicht.
 4. Optional **„Bei neuen kritischen Problemen zusätzlich anrufen“** (Parameter `ring`; laut Hersteller nur Geräte ab
    2021 und nur mit einer SIM-Karte mit Sprache) und **„Gateway überwachen“**.

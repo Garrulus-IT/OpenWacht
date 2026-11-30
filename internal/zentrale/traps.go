@@ -186,8 +186,6 @@ func trapRuleError(err error) error {
 		return err
 	}
 	switch {
-	case pe.ConstraintName == "snmp_trap_rules_limit":
-		return badRequest("Höchstens 500 Trap-Regeln je Mandant.")
 	case pe.ConstraintName == "snmp_trap_rules_clears":
 		return badRequest(pe.Message)
 	case pe.Code == "23503" && strings.Contains(pe.ConstraintName, "kennfarbe"):
@@ -354,12 +352,12 @@ func (s *Server) handleTrapRuleOrder(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		IDs []string `json:"ids"`
 	}
-	if !readJSON(w, r, &in) {
+	if !readJSONMax(w, r, &in, maxIDListe) {
 		return
 	}
 	s.handle(w, r, "trapregeln ordnen", func(ctx context.Context, tx pgx.Tx) (int, any, error) {
-		if len(in.IDs) == 0 || len(in.IDs) > 500 {
-			return 0, nil, badRequest("Bitte alle Regeln des Mandanten in der neuen Reihenfolge angeben (höchstens 500).")
+		if len(in.IDs) == 0 {
+			return 0, nil, badRequest("Bitte alle Regeln des Mandanten in der neuen Reihenfolge angeben.")
 		}
 		seen := map[string]bool{}
 		for _, id := range in.IDs {

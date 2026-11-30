@@ -49,6 +49,11 @@ import (
 const fileSensors = "sensoren.json"
 
 // ReadSensorConfig liest die Freigabe; nil ohne Fehler = nichts freigegeben.
+
+// maxListeAntwort: größte Antwort für Sensor- und Geräteliste (1.0.16: keine
+// Mengengrenze mehr, nur Schutz des Speichers; früher 2 MiB).
+const maxListeAntwort = 64 << 20
+
 func ReadSensorConfig(dir string) (*agentproto.SensorRelease, error) {
 	b, err := os.ReadFile(filepath.Join(dir, fileSensors))
 	if errors.Is(err, os.ErrNotExist) {
@@ -647,7 +652,7 @@ func (c *sensorRunner) sync(ctx context.Context) error {
 	c.mu.Unlock()
 	var resp agentproto.SensorJobsResponse
 	status, err := postJSONLimit(ctx, c.r.client, c.r.zentrale.String()+agentproto.PathSensorJobs,
-		agentproto.SensorJobsRequest{State: state}, &resp, 2<<20)
+		agentproto.SensorJobsRequest{State: state, OhneGrenze: true}, &resp, maxListeAntwort)
 	if err != nil {
 		if status == http.StatusUnauthorized {
 			c.mu.Lock()
@@ -663,9 +668,6 @@ func (c *sensorRunner) sync(ctx context.Context) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if !resp.Unchanged {
-		if len(resp.Sensors) > agentproto.MaxSensorJobs {
-			return fmt.Errorf("Zentrale schickt %d Sensoren, höchstens %d", len(resp.Sensors), agentproto.MaxSensorJobs)
-		}
 		jobs := make(map[string]*sensorJob, len(resp.Sensors))
 		spread := min(15*time.Second, time.Duration(len(resp.Sensors))*100*time.Millisecond)
 		for _, j := range resp.Sensors {

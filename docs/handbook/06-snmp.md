@@ -98,7 +98,7 @@ switch-og1;10.20.0.21;Hauptsitz/Keller;Switche Hauptsitz;
 nas-archiv;10.20.0.30;Hauptsitz;;std-ping
 ```
 
-- Header line required, only `name` must be in it; separator `;` or `,`; at most 500 lines, 256 KiB.
+- Header line required, only `name` must be in it; separator `;` or `,`; any number of lines, file up to 32 MiB.
 - If Excel saved every line as **one** field in quotes (happens when finished CSV lines were pasted into column A), the
   import recognises this and reads the content of the fields. Simpler: copy the text directly into the field “Text
   einfügen” (paste text) or save the file as UTF-8 in an editor.
@@ -106,9 +106,16 @@ nas-archiv;10.20.0.30;Hauptsitz;;std-ping
 - `profil` (profile): name of an SNMP profile (admins only). The central server then polls via SNMP on port 161 every
   60 s.
 - `vorlage` (template): name of a sensor template or ID of a built-in one (`std-ping`). No agent templates.
-- **Prüfen** (check) shows OK or the error per line. **Anlegen** (create) only works when everything is error-free, and
-  creates everything or nothing. Names that already exist in the tenant are rejected: a second import creates nothing
+- **Prüfen** (check) shows OK or the error per line. **Übernehmen** (apply) only works when everything is error-free,
+  and applies everything or nothing.
+- **Names that already exist in the tenant (from 1.0.16):** the preview asks per line in the column “Vorhanden”
+  (existing), or for all at once: **Überspringen** (skip; the device stays as it is), **Aktualisieren** (update address
+  and group from the file; empty fields keep the value, sensors and history stay; profile and template only apply to new
+  devices) or **Löschen und neu anlegen** (delete and recreate; the existing device is deleted with sensors, SNMP polling
+  and agent as with “Gerät löschen”). Without a choice the line is an error; a second import never creates anything
   twice.
+- **Wieder entfernen** (remove again): after applying, every line is listed with its result; newly created devices can
+  be removed again one by one or all together (with their sensors).
 
 ![Preview with an error (group missing)](../handbuch/bilder/import-vorschau.webp)
 

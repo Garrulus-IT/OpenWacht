@@ -67,10 +67,9 @@ type SMSTarget struct {
 
 // Grenzen.
 const (
-	MaxSMSLen       = 160 // Zeichen im GSM-7-Alphabet, also genau eine SMS
-	MaxSMSReceivers = 20  // Benutzer je Kanal (jede SMS kostet)
-	smsReadLimit    = 4096
-	smsTimeout      = 20 * time.Second
+	MaxSMSLen    = 160 // Zeichen im GSM-7-Alphabet, also genau eine SMS
+	smsReadLimit = 4096
+	smsTimeout   = 20 * time.Second
 )
 
 var (

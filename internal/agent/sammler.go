@@ -205,7 +205,7 @@ func (c *snmpCollector) sync(ctx context.Context) error {
 
 	var resp agentproto.CollectorDevicesResponse
 	status, err := postJSONLimit(ctx, c.r.client, c.r.zentrale.String()+agentproto.PathCollectorDevices,
-		agentproto.CollectorDevicesRequest{State: state}, &resp, 2<<20)
+		agentproto.CollectorDevicesRequest{State: state, OhneGrenze: true}, &resp, maxListeAntwort)
 	if err != nil {
 		if status == http.StatusUnauthorized {
 			c.clear()
@@ -216,9 +216,6 @@ func (c *snmpCollector) sync(ctx context.Context) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if !resp.Unchanged {
-		if len(resp.Devices) > agentproto.MaxCollectorDevices {
-			return fmt.Errorf("Zentrale schickt %d Geräte, höchstens %d", len(resp.Devices), agentproto.MaxCollectorDevices)
-		}
 		jobs := make(map[string]*collectorJob, len(resp.Devices))
 		// neue Geräte gestreut, je Gerät 100 ms, höchstens über 15 s
 		spread := min(15*time.Second, time.Duration(len(resp.Devices))*100*time.Millisecond)

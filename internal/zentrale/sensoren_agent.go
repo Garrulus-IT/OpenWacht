@@ -70,6 +70,12 @@ func (s *Server) handleSensorJobs(w http.ResponseWriter, r *http.Request) {
 		internalError(w, "agent_sensor_jobs", err)
 		return
 	}
+	if !in.OhneGrenze && len(list) > agentproto.MaxSensorJobsAlt {
+		// Agents vor 1.0.16 lehnen längere Listen ganz ab.
+		slog.Warn("Sensoren: Agent vor 1.0.16 bekommt nur einen Teil der Sensoren, bitte aktualisieren",
+			"agent", ident.ID, "sensoren", len(list), "geschickt", agentproto.MaxSensorJobsAlt)
+		list = list[:agentproto.MaxSensorJobsAlt]
+	}
 	out := agentproto.SensorJobsResponse{Sensors: []agentproto.SensorJob{}, Due: []string{}}
 	for _, x := range list {
 		// Auch gespeicherte Ziele erneut prüfen und bereinigt schicken.

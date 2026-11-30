@@ -5,6 +5,7 @@ package zentrale
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -419,5 +420,33 @@ func TestSensorenEndeZuEnde(t *testing.T) {
 	}
 	if s, m, _, _ := checkState(t, svc); s == nil || *s != "unknown" || !strings.Contains(*m, "nicht freigegeben") {
 		t.Errorf("Dienst-Sensor: %v %v", s, m)
+	}
+}
+
+// 1.0.16: keine Grenze von 200 Sensoren je Agent mehr. Agents vor 1.0.16
+// lehnen längere Listen ab und bekommen deshalb die ersten 200.
+func TestSensorenOhneGrenze(t *testing.T) {
+	verwaltungSetup(t)
+	resetLimits(t)
+	agentServer(t)
+	ctx := context.Background()
+	a := collectorAgent(t, "v_fw", "Fertigung", "og-fw")
+	dev := agentDevice(t, a.id)
+	cleanupChecks(t, dev)
+	for i := range 230 {
+		if _, err := owner.Exec(ctx, `INSERT INTO openwacht.checks (device_id, name, kind, target, interval_s)
+			VALUES ($1, $2, 'dienst', '{"name":"nginx"}', 60)`, dev, fmt.Sprintf("OG Dienst %03d", i)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	status, jobs := a.sensorJobs("")
+	if status != 200 || len(jobs.Sensors) != agentproto.MaxSensorJobsAlt {
+		t.Fatalf("alter Agent: %d, %d Sensoren", status, len(jobs.Sensors))
+	}
+	vServer.sensorListLimit = perKeyLimit{every: time.Nanosecond}
+	var out agentproto.SensorJobsResponse
+	status, body, err := postJSON(a.client(), agentSrv.URL+agentproto.PathSensorJobs, agentproto.SensorJobsRequest{OhneGrenze: true})
+	if err != nil || status != 200 || json.Unmarshal(body, &out) != nil || len(out.Sensors) != 230 {
+		t.Fatalf("neuer Agent: %d %v, %d Sensoren", status, err, len(out.Sensors))
 	}
 }

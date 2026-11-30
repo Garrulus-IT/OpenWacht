@@ -1010,7 +1010,7 @@ function KanalFormular(props: {
               <legend>Empfänger</legend>
               <label className="haken">
                 <input type="radio" name="empfaenger-art" checked={empfaengerArt === "benutzer"} onChange={() => setEmpfaengerArt("benutzer")} />
-                <span>Benutzer mit Mobilnummer (höchstens 20)</span>
+                <span>Benutzer mit Mobilnummer</span>
               </label>
               <label className="haken">
                 <input type="radio" name="empfaenger-art" checked={empfaengerArt === "gruppe"} onChange={() => setEmpfaengerArt("gruppe")} />

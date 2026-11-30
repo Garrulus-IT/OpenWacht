@@ -4,6 +4,19 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 
 ## Unveröffentlicht
 
+- **Keine Mengengrenzen mehr.** Geräte, Sensoren, SNMP-Sensoren je Gerät, Gruppen, Vorlagen und Vorlagensätze (auch
+  Sensoren je Satz), Trap-Regeln, Wartungsfenster, Alarmkanäle und ihre Empfänger (Mail und SMS), API-Tokens,
+  SNMP-Profile, überwachte Schnittstellen, freigegebene Netze, Alarmziele, Widgets und Seiten der Startseite sind nicht
+  mehr gezählt. „Vorlage anwenden“ und „Gruppe zuordnen“ gehen für beliebig viele Geräte auf einmal. Mails an mehr als
+  100 Empfänger gehen in mehreren Sendungen hinaus. Es bleiben technische Grenzen (Feldlängen, Tiefe des Gruppenbaums,
+  Schutz vor zu vielen Anmeldeversuchen und Anfragen); Migration 0069. Auch interne Höchstzahlen in den Abfragen der
+  Alarme, Wartung und Traps entfallen. Ein Agent nimmt ab 1.0.16 beliebig viele Sensoren, als Sammler beliebig viele
+  Geräte und eigene OIDs je Gerät an; ältere Agents bekommen weiter höchstens 200 Sensoren, 500 Geräte und 32 eigene
+  OIDs je Gerät (sie lehnen mehr ganz ab), die Zentrale schreibt dann eine Warnung ins Protokoll.
+- **CSV-Import: Auswahl bei vorhandenen Namen.** Statt „Ein Gerät mit diesem Namen gibt es im Mandanten schon“ fragt
+  die Vorschau je Zeile oder für alle: überspringen, aktualisieren (Adresse, Gruppe) oder löschen und neu anlegen. Nach
+  dem Übernehmen lassen sich neu angelegte Geräte einzeln oder alle wieder entfernen. Keine Grenze von 500 Zeilen mehr
+  (Datei bis 32 MiB).
 - **Setup mit eigenem Fenster für Agent und Desktop-App.** `openwacht-agent-setup_<version>_<arch>.exe` richtet den
   Agent ein: Zentrale und Token mit Verbindungstest (verbraucht das Token nicht), Sensoren, Sammler, Installation mit
   Fortschritt, am Ende der Zustand des Dienstes. Das Token geht über die Standardeingabe an den Agent und steht in

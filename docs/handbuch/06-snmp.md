@@ -92,15 +92,22 @@ switch-og1;10.20.0.21;Hauptsitz/Keller;Switche Hauptsitz;
 nas-archiv;10.20.0.30;Hauptsitz;;std-ping
 ```
 
-- Kopfzeile Pflicht, nur `name` muss darin stehen; Trennzeichen `;` oder `,`; höchstens 500 Zeilen, 256 KiB.
+- Kopfzeile Pflicht, nur `name` muss darin stehen; Trennzeichen `;` oder `,`; beliebig viele Zeilen, Datei bis 32 MiB.
 - Hat Excel jede Zeile als **ein** Feld in Anführungszeichen gespeichert (passiert, wenn fertige CSV-Zeilen in
   Spalte A eingefügt wurden), erkennt der Import das und liest den Inhalt der Felder. Einfacher: Text direkt ins
   Feld „Text einfügen“ kopieren oder die Datei im Editor als UTF-8 speichern.
 - `gruppe` als Pfad `Hauptsitz/Keller`; die Gruppen müssen schon bestehen.
 - `profil`: Name eines SNMP-Profils (nur Admins). Dann fragt die Zentrale per SNMP auf Port 161 alle 60 s ab.
 - `vorlage`: Name einer Sensor-Vorlage oder ID einer eingebauten (`std-ping`). Keine Agent-Vorlagen.
-- **Prüfen** zeigt je Zeile OK oder den Fehler. **Anlegen** geht erst, wenn alles fehlerfrei ist, und legt alles oder
-  nichts an. Namen, die es im Mandanten schon gibt, werden abgelehnt: Ein zweiter Import legt nichts doppelt an.
+- **Prüfen** zeigt je Zeile OK oder den Fehler. **Übernehmen** geht erst, wenn alles fehlerfrei ist, und übernimmt
+  alles oder nichts.
+- **Namen, die es im Mandanten schon gibt (ab 1.0.16):** Die Vorschau fragt je Zeile in der Spalte „Vorhanden“ (oder
+  für alle auf einmal): **Überspringen** (das Gerät bleibt, wie es ist), **Aktualisieren** (Adresse und Gruppe aus der
+  Datei übernehmen; leere Felder lassen den Wert, Sensoren und Verlauf bleiben; Profil und Vorlage gelten nur für neue
+  Geräte) oder **Löschen und neu anlegen** (das vorhandene Gerät wird mit Sensoren, SNMP-Abfrage und Agent gelöscht wie
+  bei „Gerät löschen“). Ohne Auswahl ist die Zeile ein Fehler; ein zweiter Import legt also nie etwas doppelt an.
+- **Wieder entfernen:** Nach dem Übernehmen steht jede Zeile mit ihrem Ergebnis da; neu angelegte Geräte lassen sich
+  einzeln oder alle zusammen wieder entfernen (mit ihren Sensoren).
 
 ![Vorschau mit einem Fehler (Gruppe fehlt)](bilder/import-vorschau.webp)
 

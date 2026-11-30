@@ -125,7 +125,7 @@ Synology-Status und -Temperatur, Hyper-V-VM) und eigene.
 
 ![Sensor-Vorlagen](bilder/sensor-vorlagen.webp)
 
-**Anwenden** legt auf ausgewählten Geräten oder einer ganzen Gruppe (optional mit Untergruppen, bis 300 Geräte) eine
+**Anwenden** legt auf ausgewählten Geräten oder einer ganzen Gruppe (optional mit Untergruppen, beliebig viele Geräte) eine
 **Kopie** an. `{adresse}` steht für die Adresse des Geräts. Übersprungen werden Geräte ohne Adresse bzw. ohne Agent,
 nicht freigegebene Ziele und schon vergebene Namen. Spätere Änderungen an der Vorlage ändern bestehende Sensoren
 nicht. „Als eigene“ macht aus einer eingebauten Vorlage eine eigene zum Anpassen.
@@ -213,8 +213,8 @@ Hinweise:
 
 Unter **Einrichten → Sensor-Vorlagen → Vorlagensätze** legt „+ Vorlagensatz“ einen eigenen Satz für den gewählten
 Mandanten an, z. B. „Standard-Windows-Server“. Einträge kommen aus eigenen Vorlagen, eingebauten Vorlagen und den
-Sensoren der eingebauten Sätze; „Als eigenen“ kopiert einen eingebauten Satz zum Anpassen. Höchstens 50 Sensoren je Satz
-und 50 Sätze je Mandant.
+Sensoren der eingebauten Sätze; „Als eigenen“ kopiert einen eingebauten Satz zum Anpassen. Sensoren je Satz und Sätze je
+Mandant sind nicht begrenzt.
 
 ![Eigener Vorlagensatz](bilder/vorlagensatz-eigen.webp)
 

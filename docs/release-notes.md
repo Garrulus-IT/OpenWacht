@@ -5,6 +5,18 @@ in German with a translation in brackets. Links point to the [English handbook](
 
 ## Unreleased
 
+- **No more quantity limits.** Devices, sensors, SNMP sensors per device, groups, templates and template sets (also
+  sensors per set), trap rules, maintenance windows, alert channels and their recipients (mail and SMS), API tokens, SNMP
+  profiles, watched interfaces, allowed networks, alert targets, widgets and pages of the start page are no longer
+  counted. “Vorlage anwenden” and “Gruppe zuordnen” work for any number of devices at once. Mails to more than 100
+  recipients go out in several deliveries. Technical limits remain (field lengths, depth of the group tree, protection
+  against too many sign-in attempts and requests); migration 0069. Internal maximums in the queries for alerts,
+  maintenance and traps are gone as well. From 1.0.16 an agent accepts any number of sensors, and as a collector any
+  number of devices and custom OIDs per device; older agents still get at most 200 sensors, 500 devices and 32 custom
+  OIDs per device (they reject more entirely), and the central server logs a warning.
+- **CSV import: choice for existing names.** Instead of “Ein Gerät mit diesem Namen gibt es im Mandanten schon” the
+  preview asks per line or for all: skip, update (address, group) or delete and recreate. After applying, newly created
+  devices can be removed again one by one or all together. No limit of 500 lines any more (file up to 32 MiB).
 - **Setup with its own window for agent and desktop app.** `openwacht-agent-setup_<version>_<arch>.exe` sets up the
   agent: central server and token with a connection test (does not use up the token), sensors, collector, installation
   with progress, and finally the state of the service. The token is passed to the agent through standard input and

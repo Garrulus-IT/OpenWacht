@@ -23,7 +23,9 @@ const (
 	PathSensorJobs    = "/agent/v1/sensoren"
 	PathSensorResults = "/agent/v1/sensoren/ergebnis"
 
-	MaxSensorJobs        = 200
+	// MaxSensorJobsAlt: Agents vor 1.0.16 nehmen höchstens so viele Sensoren
+	// an; neuere melden „ohne_grenze“ und bekommen alle.
+	MaxSensorJobsAlt     = 200
 	MaxSensorResults     = 100
 	MaxSensorFolders     = 32
 	MaxSensorListBytes   = 4 << 10
@@ -114,6 +116,8 @@ func (r *SensorRelease) Validate() error {
 
 type SensorJobsRequest struct {
 	State string `json:"stand"`
+	// OhneGrenze (ab 1.0.16): Der Agent nimmt beliebig viele Sensoren an.
+	OhneGrenze bool `json:"ohne_grenze,omitempty"`
 }
 
 type SensorJobsResponse struct {

@@ -20,7 +20,7 @@ func TestVorlagensaetzeGueltig(t *testing.T) {
 		t.Fatalf("Sätze: %d", len(builtinSets))
 	}
 	for _, set := range builtinSets {
-		if !strings.HasPrefix(set.ID, "satz-") || set.Name == "" || len(set.Sensoren) == 0 || len(set.Sensoren) > maxSetItems ||
+		if !strings.HasPrefix(set.ID, "satz-") || set.Name == "" || len(set.Sensoren) == 0 ||
 			len([]rune(set.Notiz)) > maxSetNote || len([]rune(set.Name)) > 60 {
 			t.Errorf("Satz %+v", set)
 		}

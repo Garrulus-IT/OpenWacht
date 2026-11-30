@@ -86,14 +86,7 @@ func TestSMSKanal(t *testing.T) {
 		"Fingerabdruck":   {"fingerabdruck": "abc"},
 		"Gruppe":          {"gruppe": "a&to=0170"},
 		"Empfängerart":    {"empfaenger_art": "nummern"},
-		"zu viele": {"empfaenger_art": "benutzer", "empfaenger": func() []string {
-			var l []string
-			for i := 0; i < 21; i++ {
-				l = append(l, ids["v_fw"])
-			}
-			return l
-		}()},
-		"ohne Rolle": {"empfaenger_art": "benutzer", "empfaenger": []string{ids["v_lz"]}},
+		"ohne Rolle":      {"empfaenger_art": "benutzer", "empfaenger": []string{ids["v_lz"]}},
 	}
 	for name, extra := range bad {
 		b := smsBody(srv, extra)

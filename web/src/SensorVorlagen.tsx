@@ -454,7 +454,7 @@ function SatzFormular(props: {
         </label>
         <div className="formular-voll">
           <p className="klein">
-            {eintraege.length} von höchstens 50 Sensoren. Jeder Eintrag ist eine Kopie; spätere Änderungen an der Vorlage ändern den Satz
+            {eintraege.length} {eintraege.length === 1 ? "Sensor" : "Sensoren"}. Jeder Eintrag ist eine Kopie; spätere Änderungen an der Vorlage ändern den Satz
             nicht.
           </p>
           <ul className="satz-eintraege">

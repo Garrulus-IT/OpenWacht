@@ -22,8 +22,7 @@ import (
 )
 
 const (
-	maxSetItems = 50
-	maxSetNote  = 500 // wie in der Datenbank; eingebaute Sätze passen hinein („Als eigenen“)
+	maxSetNote = 500 // wie in der Datenbank; eingebaute Sätze passen hinein („Als eigenen“)
 )
 
 // satzEintragDB: so steht ein Eintrag in sensor_template_sets.items.
@@ -66,8 +65,8 @@ func parseSetIn(in satzIn) (satzIn, []byte, error) {
 	if utf8.RuneCountInString(in.Notiz) > maxSetNote || !noControl(in.Notiz) {
 		return in, nil, badRequest("Notiz: höchstens 500 Zeichen, keine Steuerzeichen.")
 	}
-	if len(in.Sensoren) == 0 || len(in.Sensoren) > maxSetItems {
-		return in, nil, badRequest("Sensoren: 1 bis 50 je Satz.")
+	if len(in.Sensoren) == 0 {
+		return in, nil, badRequest("Sensoren: mindestens einer je Satz.")
 	}
 	seen := map[string]bool{}
 	items := make([]satzEintragDB, 0, len(in.Sensoren))
@@ -190,7 +189,7 @@ func (s *Server) handleSetCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in satzIn
-	if !readJSON(w, r, &in) {
+	if !readJSONMax(w, r, &in, maxIDListe) {
 		return
 	}
 	s.handle(w, r, "vorlagensatz anlegen", func(ctx context.Context, tx pgx.Tx) (int, any, error) {
@@ -219,7 +218,7 @@ func (s *Server) handleSetUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in satzIn
-	if !readJSON(w, r, &in) {
+	if !readJSONMax(w, r, &in, maxIDListe) {
 		return
 	}
 	s.handle(w, r, "vorlagensatz ändern", func(ctx context.Context, tx pgx.Tx) (int, any, error) {

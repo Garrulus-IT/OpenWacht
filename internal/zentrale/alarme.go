@@ -154,9 +154,6 @@ func (s *Server) parseChannel(in channelIn, kind string) (p parsedChannel, err e
 		}
 	case kindMail:
 		if in.Empfaenger != nil {
-			if len(*in.Empfaenger) > alarm.MaxRecipients {
-				return p, badRequest(fmt.Sprintf("Höchstens %d Empfänger.", alarm.MaxRecipients))
-			}
 			for _, id := range *in.Empfaenger {
 				if !uuidPattern.MatchString(id) {
 					return p, badRequest("Ungültige Benutzer-ID.")

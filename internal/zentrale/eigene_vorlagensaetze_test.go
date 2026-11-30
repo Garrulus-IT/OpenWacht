@@ -71,13 +71,14 @@ func TestEigeneVorlagensaetze(t *testing.T) {
 	for i := range many {
 		many[i] = setItem("ES "+itoa(i), "ping", `{"host":"{adresse}"}`, 60)
 	}
+	// Keine Obergrenze mehr (früher 50 Sensoren je Satz).
+	expectStatus(t, "51 Sensoren", as(t, "v_fw").do("POST", base, setBody("ES viele", many...)), 201)
 	type badCase struct {
 		body map[string]any
 		msg  string
 	}
 	for name, bad := range map[string]badCase{
-		"leer":            {setBody("ES leer"), "1 bis 50"},
-		"zu viele":        {setBody("ES viele", many...), "1 bis 50"},
+		"leer":            {setBody("ES leer"), "mindestens einer"},
 		"Name doppelt":    {setBody("ES dop", setItem("ES A", "ping", `{"host":"x"}`, 60), setItem("es a", "tcp", `{"host":"x","port":1}`, 60)), "doppelt"},
 		"Ziel falsch":     {setBody("ES ziel", setItem("ES A", "tcp", `{"host":"x"}`, 60)), "Sensor 1: Port"},
 		"Agent 30 s":      {setBody("ES int", setItem("ES A", "dienst", `{"name":"x"}`, 30)), "Sensor 1: Intervall"},

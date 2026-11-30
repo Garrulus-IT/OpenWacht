@@ -248,9 +248,6 @@ func (s *Server) parseSNMP(in snmpIn) (snmpParsed, error) {
 	if p.community, p.v3, err = parseSNMPCreds(p.version, in.Community, in.V3); err != nil {
 		return p, err
 	}
-	if len(in.Ueberwach) > 64 {
-		return p, badRequest("Höchstens 64 überwachte Schnittstellen.")
-	}
 	seen := map[string]bool{}
 	p.watched = []string{}
 	for _, n := range in.Ueberwach {
