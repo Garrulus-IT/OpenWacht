@@ -3,9 +3,10 @@
 package main
 
 // Seite Wandanzeigen wie AnzeigenListe in web/src/Verwaltung.tsx: Anzeigen
-// mit Mandant, Umfang, Netz und letztem Abruf; Admins legen an (der Link
-// erscheint nur einmal), erzeugen einen neuen Link, stellen den Ton ein und
-// löschen. Der Name öffnet die Vorschau im Browser.
+// mit Mandant, Umfang, Ansicht, Netz und letztem Abruf; Admins legen an (der
+// Link erscheint nur einmal), erzeugen einen neuen Link, wählen die Ansicht
+// (1.0.17), stellen den Ton ein und löschen. Der Name öffnet die Vorschau im
+// Browser.
 
 import (
 	"context"
@@ -24,6 +25,23 @@ type wandAnzeige struct {
 	Netz      *string    `json:"netz"`
 	ZuletztDa *time.Time `json:"zuletzt_da"`
 	Ton       *wandTon   `json:"ton"`
+	Ansicht   string     `json:"ansicht"`   // 1.0.17: sonne, lageplan, plakat, fokus
+	Meldungen bool       `json:"meldungen"` // 1.0.17
+}
+
+// wandAnsichten: Werte und Namen wie ANSICHTEN in web/src/Verwaltung.tsx.
+var wandAnsichten = []struct{ wert, name string }{
+	{"sonne", "Sonnendiagramm"}, {"lageplan", "Lageplan"}, {"plakat", "Plakat"}, {"fokus", "Fokus"},
+}
+
+// wandAnsichtName: Name der Ansicht, unbekannt oder leer = Sonnendiagramm.
+func wandAnsichtName(wert string) string {
+	for _, x := range wandAnsichten {
+		if x.wert == wert {
+			return x.name
+		}
+	}
+	return wandAnsichten[0].name
 }
 
 type wandTon struct {
@@ -56,8 +74,9 @@ func wandMalen(m *maler, daten any) {
 		kopf = append(kopf, sKnopf{text: "Wandanzeige anlegen", art: "neu"})
 	}
 	m.panel("Wandanzeigen", kopf...)
-	m.klein("Eine Wandanzeige zeigt den Zustand eines Mandanten als Sonnendiagramm auf einem Bildschirm, ohne Benutzerkonto. " +
-		"Sie sieht nur Namen und Farben und kann nichts ändern. Wer den Link hat, sieht die Anzeige; Löschen sperrt sie sofort. " +
+	m.klein("Eine Wandanzeige zeigt den Zustand eines Mandanten auf einem Bildschirm, ohne Benutzerkonto, als Sonnendiagramm, " +
+		"Lageplan, Plakat oder Fokus („Ansicht“). Ab Werk sieht sie nur Gerät, Zustand und seit wann und kann nichts ändern. " +
+		"Wer den Link hat, sieht die Anzeige; Löschen sperrt sie sofort. " +
 		"Ein Klick auf den Namen öffnet eine Vorschau im Browser; „Neuer Link“ ersetzt den Link, der alte und alle damit " +
 		"angemeldeten Bildschirme gelten sofort nicht mehr.")
 	liste, ok := daten.([]wandAnzeige)
@@ -76,6 +95,10 @@ func wandMalen(m *maler, daten any) {
 		if x.MitUnter {
 			zeigt = "mit Untermandanten"
 		}
+		ansicht := wandAnsichtName(x.Ansicht)
+		if x.Meldungen {
+			ansicht += ", mit Meldungen"
+		}
 		netz := "überall"
 		if x.Netz != nil && *x.Netz != "" {
 			netz = *x.Netz
@@ -90,16 +113,16 @@ func wandMalen(m *maler, daten any) {
 		}
 		var k []sKnopf
 		if rolle(x.MandantID) == "admin" {
-			k = []sKnopf{{text: "Ton", art: "ton", wert: x.ID}, {text: "Neuer Link", art: "link", wert: x.ID},
+			k = []sKnopf{{text: "Ansicht", art: "ansicht", wert: x.ID}, {text: "Ton", art: "ton", wert: x.ID}, {text: "Neuer Link", art: "link", wert: x.ID},
 				{text: "Löschen", art: "loeschen", wert: x.ID, stil: kGefahr}}
 		}
-		tab = append(tab, []sZelle{name, {text: zeigt}, {text: netz}, {text: zuletzt}, {knoepfe: k}})
+		tab = append(tab, []sZelle{name, {text: zeigt, klein: ansicht}, {text: netz}, {text: zuletzt}, {knoepfe: k}})
 	}
 	if len(tab) == 0 {
 		m.leer(map[bool]string{true: "Noch keine Wandanzeige.", false: "Wandanzeigen sehen und anlegen nur Admins."}[admin])
 	} else {
-		m.tabelle([]sSpalte{{"Name", 22, false}, {"Zeigt", 17, false}, {"Nur aus Netz", 14, false}, {"Zuletzt da", 12, false},
-			{"Aktion", 35, false}}, tab)
+		m.tabelle([]sSpalte{{"Name", 20, false}, {"Zeigt", 18, false}, {"Nur aus Netz", 13, false}, {"Zuletzt da", 11, false},
+			{"Aktion", 38, false}}, tab)
 	}
 	m.ende()
 }
@@ -150,6 +173,10 @@ func wandKlick(z ziel, daten any) {
 	case "ton":
 		if x != nil {
 			wandTonDialog(*x)
+		}
+	case "ansicht":
+		if x != nil {
+			wandAnsichtDialog(*x)
 		}
 	}
 }
@@ -210,6 +237,45 @@ func wandLinkZeigen(name, link string) {
 	d.speichern = func(d *dialog, fertig func(error)) { fertig(zwischenablage(d.hwnd, link)) }
 	if d.zeigen() {
 		setStatusText(f, "Link kopiert.")
+	}
+}
+
+// wandAnsichtDialog (1.0.17) wie AnzeigeAnsichtKnopf im Web: Ansicht und
+// „Meldungen zeigen“ (ab Werk aus, weil die Anzeige ohne Anmeldung läuft).
+func wandAnsichtDialog(x wandAnzeige) {
+	f := a.f
+	d := neuerDialog(f.hwnd, "Ansicht: "+x.Name)
+	d.einleitung = "Sonnendiagramm: Ringe, Zahlen und die Liste „Aktuell“. Lageplan, Plakat und Fokus sind für den Blick aus " +
+		"mehreren Metern gemacht. „Meldungen zeigen“ zeigt bei einem auffälligen Gerät auch Sensor und Meldung; die Anzeige " +
+		"läuft ohne Anmeldung, wer den Link hat oder vor dem Bildschirm steht, liest mit. Ohne den Haken stehen dort nur " +
+		"Gerät, Zustand und seit wann. Der Bildschirm übernimmt die Änderung mit der nächsten Abfrage (30 Sekunden)."
+	d.werte["ansicht"] = "sonne"
+	for _, v := range wandAnsichten {
+		if v.wert == x.Ansicht {
+			d.werte["ansicht"] = v.wert
+		}
+	}
+	if x.Meldungen {
+		d.werte["meldungen"] = "ja"
+	}
+	var namen, werte []string
+	for _, v := range wandAnsichten {
+		namen, werte = append(namen, v.name), append(werte, v.wert)
+	}
+	d.aufbau = func(d *dialog) {
+		d.auswahl("ansicht", "Ansicht", namen, werte, "")
+		d.feld("meldungen", "Meldungen zeigen", desktop.FeldJaNein, "")
+	}
+	id := x.ID
+	d.speichern = func(d *dialog, fertig func(error)) {
+		body := map[string]any{"ansicht": d.werte["ansicht"], "meldungen": d.werte["meldungen"] == "ja"}
+		a.imHintergrund(func(ctx context.Context, cl desktop.Client) error {
+			return cl.Anfrage(ctx, http.MethodPut, "/api/v1/anzeigen/"+id+"/ansicht", body, nil)
+		}, fertig)
+	}
+	if d.zeigen() {
+		setStatusText(f, "Ansicht gespeichert.")
+		a.seiteNeu(seiteWandanzeigen)
 	}
 }
 

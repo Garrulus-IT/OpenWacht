@@ -358,7 +358,11 @@ export interface Geraet {
   // Etappe 24: Elterngerät und ggf. das ausgefallene Gerät darüber
   abhaengig_von: string | null;
   nicht_erreichbar_wegen: string | null;
+  // 1.0.17: Ebene im Schichtenplan der Topologie, null = automatisch
+  ebene?: GeraetEbene | null;
 }
+
+export type GeraetEbene = "internet" | "kern" | "verteilung" | "access" | "endgeraet";
 
 export type KanalArt = "ntfy" | "mail" | "webhook" | "teams" | "sms";
 
@@ -496,6 +500,8 @@ export interface SnmpMesswerte {
   schnittstellen: SnmpSchnittstelle[];
   poe?: SnmpPoePort[];
   lldp?: SnmpLldpNachbar[];
+  // 1.0.17: Nachbarn, die an einem Port standen und dort jetzt fehlen (z. B. Link down), mit Zeitpunkt
+  lldp_zuletzt?: (SnmpLldpNachbar & { gesehen: string })[];
   synology?: {
     modell: string;
     version: string;

@@ -126,3 +126,42 @@ func TestSchnittstelleSeit(t *testing.T) {
 		t.Error("unplausible Dauer angenommen")
 	}
 }
+
+// KeepLLDP (1.0.17): Ein Nachbar, der an einem Port verschwindet, bleibt mit
+// dem Zeitpunkt der letzten Meldung stehen, bis der Port wieder einen Nachbarn
+// meldet oder 30 Tage vergangen sind.
+func TestKeepLLDP(t *testing.T) {
+	t0 := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+	prev := &Snapshot{CollectedAt: t0, LLDP: []LLDPNeighbor{{Index: 12, Name: "sw-441", Port: "49"}, {Index: 13, Name: "sw-442", Port: "49"}}}
+	cur := &Snapshot{CollectedAt: t0.Add(time.Minute), LLDP: []LLDPNeighbor{{Index: 13, Name: "sw-442", Port: "49"}},
+		LLDPRecent: []LLDPRecent{{LLDPNeighbor: LLDPNeighbor{Index: 1, Name: "untergeschoben"}, Seen: t0}}}
+	KeepLLDP(cur, prev)
+	if len(cur.LLDPRecent) != 1 || cur.LLDPRecent[0].Name != "sw-441" || cur.LLDPRecent[0].Index != 12 || !cur.LLDPRecent[0].Seen.Equal(t0) {
+		t.Fatalf("nach Ausfall: %+v", cur.LLDPRecent)
+	}
+	// nächste Abfrage, Port weiter leer: Zeitpunkt bleibt der alte
+	next := &Snapshot{CollectedAt: t0.Add(2 * time.Minute), LLDP: cur.LLDP}
+	KeepLLDP(next, cur)
+	if len(next.LLDPRecent) != 1 || !next.LLDPRecent[0].Seen.Equal(t0) {
+		t.Fatalf("zweite Abfrage: %+v", next.LLDPRecent)
+	}
+	// nach 31 Tagen vergessen
+	spaet := &Snapshot{CollectedAt: t0.Add(31 * 24 * time.Hour), LLDP: cur.LLDP}
+	KeepLLDP(spaet, next)
+	if len(spaet.LLDPRecent) != 0 {
+		t.Fatalf("nach 31 Tagen: %+v", spaet.LLDPRecent)
+	}
+	// Port meldet wieder einen Nachbarn: der alte fällt weg
+	wieder := &Snapshot{CollectedAt: t0.Add(3 * time.Minute), LLDP: []LLDPNeighbor{{Index: 12, Name: "sw-441-neu", Port: "49"}}}
+	KeepLLDP(wieder, next)
+	// Port 12 meldet wieder: sw-441 fällt weg; Port 13 ist jetzt leer, sw-442 wird gemerkt
+	if len(wieder.LLDPRecent) != 1 || wieder.LLDPRecent[0].Name != "sw-442" {
+		t.Fatalf("Port wieder belegt: %+v", wieder.LLDPRecent)
+	}
+	// ohne vorherige Abfrage: leer
+	erst := &Snapshot{CollectedAt: t0, LLDPRecent: []LLDPRecent{{LLDPNeighbor: LLDPNeighbor{Index: 3, Name: "x"}, Seen: t0}}}
+	KeepLLDP(erst, nil)
+	if erst.LLDPRecent != nil {
+		t.Fatalf("ohne prev: %+v", erst.LLDPRecent)
+	}
+}

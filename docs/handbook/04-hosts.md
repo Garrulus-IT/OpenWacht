@@ -96,13 +96,39 @@ tenant).
 
 ## Topology
 
-**Topologie** in the sidebar shows the dependencies as trees, per tenant: at the top the device others depend on, below
+**Layer plan (from 1.0.17, default):** **Topologie** in the sidebar shows the network in fixed columns
+Internet → Core → Distribution → Access → End devices, with one band per tenant. End devices appear as marks in the row
+of their switch. Quiet switches next to each other collapse into one row ("sw-401 … sw-408, 8 switches, all OK"), a band
+without problems into one row; a click expands either.
+
+![Topology as layer plan](../handbuch/bilder/topologie.webp)
+
+- **Where the column comes from:** The root is a device with the layer "Internet", otherwise per tenant the device most
+  others depend on, otherwise the switch with the most LLDP neighbours. Below it the depth counts: 1 core,
+  2 distribution, 3 and more access. Devices without children of their own and with fewer than eight ports are end
+  devices. In the plan every device hangs off one device above it: first "hängt ab von" (depends on), otherwise the LLDP
+  neighbour closest to the root. If the automatic choice is wrong, set a fixed layer in the side panel under
+  "Einordnen" (or via the API, field `ebene`) (operator and admin; migration 0074). A device always stands to the right
+  of the device it hangs off.
+- **Cause:** At the top there is one line per cause, e.g. "sw-441 · Port 12 an sw-vert-3 down seit 18:10 · 4 Geräte
+  dahinter ruhen". A cause is a failed device that others rest behind (the same rule as for alarms, "hängt ab von"), and
+  in addition a watched port that is down where, according to LLDP, a device known to OpenWacht was last seen. For this
+  the central server remembers, per port, the neighbour that disappeared there, for up to 30 days. The cause carries a
+  red octagon on its connection upwards, the devices behind it are drawn grey and dashed. If they lack "hängt ab von",
+  the side panel says that their alarms keep running.
+- **Side panel:** A click on a device (without a selection: the first cause) shows a sentence on why it is in this
+  state, the front panel with the ports (for a port cause, the one of the switch with the dead port), the **path to the
+  internet** with the break, and the devices behind it. If a device reports its switch only via LLDP, the side panel
+  offers to take it over as "hängt ab von"; its alarms then rest when the switch fails.
+- Keyboard: every card is a button, the order follows the rows. On narrow screens the cards are indented one below the
+  other without lines; each then names the device it hangs off.
+
+**Network picture and dependencies:** The button "Netzbild und Abhängigkeiten" above the plan shows the previous view;
+the choice is kept in the browser. There the dependencies appear as trees, per tenant: at the top the device others depend on, below
 it the dependent devices, with their own children over several levels. Every device carries its state (shape and
 colour); the coloured left edge is the line to it in its state, dashed if it rests (parent device unreachable), is
 unknown or not yet checked. A click opens the device. Devices without dependencies in either direction only appear as a
 number below. The page only shows what you also see under Hosts.
-
-![Topology](../handbuch/bilder/topologie.webp)
 
 **Network picture (from 1.0.11):** Above the trees, the page shows which devices are connected to each other. The
 picture builds itself from the neighbours that devices with SNMP polling report via LLDP; there is nothing to set up,

@@ -1539,6 +1539,21 @@
             ],
             "description": "Gerät, dessen Ausfall dieses verdeckt",
             "format": "uuid"
+          },
+          "ebene": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "internet",
+              "kern",
+              "verteilung",
+              "access",
+              "endgeraet",
+              null
+            ],
+            "description": "Ebene im Schichtenplan der Topologie (ab 1.0.17), null = automatisch; beim Anlegen und Ändern \"\" = automatisch, fehlt das Feld beim Ändern, bleibt sie"
           }
         },
         "required": [

@@ -8,6 +8,7 @@ import (
 	"net/netip"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gosnmp/gosnmp"
 )
@@ -194,6 +195,52 @@ func (s *session) lldp(snap *Snapshot) {
 			continue
 		}
 		snap.LLDP = append(snap.LLDP, n)
+	}
+}
+
+// LLDPRecent: ein Nachbar, der an einem Port gemeldet war und dort fehlt.
+type LLDPRecent struct {
+	LLDPNeighbor
+	// Seen: Zeitpunkt der letzten Abfrage, in der der Nachbar noch gemeldet war
+	Seen time.Time `json:"gesehen"`
+}
+
+// LLDPRecentFor: so lange merkt sich die Zentrale einen verschwundenen Nachbarn.
+const LLDPRecentFor = 30 * 24 * time.Hour
+
+// KeepLLDP trägt in cur.LLDPRecent die Nachbarn aus prev nach, die an einem
+// Port standen, an dem cur keinen Nachbarn mehr meldet. Ein Port, an dem
+// wieder ein Nachbar steht, vergisst seine alten; Einträge älter als
+// LLDPRecentFor fallen weg. Die Liste kommt nie vom Gerät oder Sammler,
+// sondern nur aus den eigenen Abfragen der Zentrale.
+func KeepLLDP(cur, prev *Snapshot) {
+	cur.LLDPRecent = nil
+	if prev == nil {
+		return
+	}
+	now := cur.CollectedAt
+	belegt := map[int]bool{}
+	for _, n := range cur.LLDP {
+		belegt[n.Index] = true
+	}
+	type key struct {
+		index      int
+		name, port string
+	}
+	seen := map[key]bool{}
+	add := func(n LLDPNeighbor, at time.Time) {
+		k := key{n.Index, n.Name, n.Port}
+		if belegt[n.Index] || seen[k] || at.IsZero() || now.Sub(at) > LLDPRecentFor || len(cur.LLDPRecent) >= MaxLLDPNeighbors {
+			return
+		}
+		seen[k] = true
+		cur.LLDPRecent = append(cur.LLDPRecent, LLDPRecent{LLDPNeighbor: n, Seen: at})
+	}
+	for _, n := range prev.LLDP {
+		add(n, prev.CollectedAt)
+	}
+	for _, r := range prev.LLDPRecent {
+		add(r.LLDPNeighbor, r.Seen)
 	}
 }
 

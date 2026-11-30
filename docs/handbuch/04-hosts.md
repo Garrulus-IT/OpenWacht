@@ -92,13 +92,39 @@ nur Admins, die **beide** Mandanten verwalten (z. B. ein Admin des gemeinsamen �
 
 ## Topologie
 
-**Topologie** in der Seitenleiste zeigt die Abhängigkeiten als Bäume, je Mandant: oben das Gerät, von dem andere
+**Schichtenplan (ab 1.0.17, Standard):** **Topologie** in der Seitenleiste zeigt das Netz in festen Spalten
+Internet → Kern → Verteilung → Access → Endgeräte, je Mandant in einem Band. Endgeräte stehen als Zeichen in der Zeile
+ihres Switches. Ruhige Switche nebeneinander fallen zu einer Zeile zusammen („sw-401 … sw-408, 8 Switche, alle OK“),
+ein Band ohne Problem zu einer Zeile; ein Klick klappt beides auf.
+
+![Topologie als Schichtenplan](bilder/topologie.webp)
+
+- **Woher die Spalte kommt:** Die Wurzel ist ein Gerät mit der Ebene „Internet“, sonst je Mandant das Gerät, von dem die
+  meisten anderen abhängen, sonst der Switch mit den meisten LLDP-Nachbarn. Darunter zählt die Tiefe: 1 Kern,
+  2 Verteilung, ab 3 Access. Geräte ohne eigene Kinder und mit weniger als acht Ports sind Endgeräte. Jedes Gerät hängt
+  im Plan an einem Gerät darüber: zuerst „hängt ab von“, sonst der LLDP-Nachbar, der der Wurzel am nächsten ist.
+  Stimmt die Automatik nicht, legt im Seitenfeld unter „Einordnen“ (oder per API, Feld `ebene`) eine feste Ebene fest
+  (Operator und Admin; Migration 0074). Ein Gerät steht immer rechts von dem Gerät, an dem es hängt.
+- **Ursache:** Oben steht je Ursache eine Zeile, z. B. „sw-441 · Port 12 an sw-vert-3 down seit 18:10 · 4 Geräte
+  dahinter ruhen“. Ursache ist ein ausgefallenes Gerät, hinter dem andere ruhen (dieselbe Regel wie bei den Alarmen,
+  „hängt ab von“), und zusätzlich ein überwachter Port im Zustand down, an dem laut LLDP zuletzt ein Gerät aus OpenWacht
+  hing. Dafür merkt sich die Zentrale je Port den Nachbarn, der dort verschwunden ist, bis zu 30 Tage. Die Ursache trägt
+  ein rotes Achteck an ihrer Verbindung nach oben, die Geräte dahinter stehen grau gestrichelt. Fehlt bei ihnen „hängt
+  ab von“, sagt das Seitenfeld, dass ihre Alarme weiterlaufen.
+- **Seitenfeld:** Ein Klick auf ein Gerät (ohne Auswahl: die erste Ursache) zeigt einen Satz, warum es so steht
+  („Nicht erreichbar: Port 12 an sw-vert-3 down …“, „Erreichbar über sw-vert-1, sw-core …“), die Frontblende mit den
+  Ports (bei einer Port-Ursache die des Switches mit dem toten Port), den **Weg zum Internet** mit der Bruchstelle und
+  die Geräte dahinter. Meldet ein Gerät seinen Switch nur per LLDP, bietet das Seitenfeld an, ihn als „hängt ab von“ zu
+  übernehmen; dann ruhen seine Alarme, wenn der Switch ausfällt.
+- Bedienung mit der Tastatur: Jede Karte ist ein Knopf, die Reihenfolge folgt den Zeilen. Auf schmalen Bildschirmen
+  stehen die Karten eingerückt untereinander, ohne Linien; jede nennt dann das Gerät, an dem sie hängt.
+
+**Netzbild und Abhängigkeiten:** Der Knopf „Netzbild und Abhängigkeiten“ über dem Plan zeigt die bisherige Ansicht; die
+Wahl bleibt im Browser gespeichert. Dort stehen die Abhängigkeiten als Bäume, je Mandant: oben das Gerät, von dem andere
 abhängen, darunter die abhängigen Geräte, mit eigenen Kindern auch über mehrere Ebenen. Jedes Gerät trägt seinen
 Zustand (Form und Farbe); der farbige Rand links ist die Linie zu ihm in seinem Zustand, gestrichelt, wenn es ruht
 (Elterngerät nicht erreichbar), unbekannt oder noch nicht geprüft ist. Ein Klick öffnet das Gerät. Geräte ohne
 Abhängigkeit in beide Richtungen stehen nur als Zahl darunter. Die Seite zeigt nur, was du auch unter Hosts siehst.
-
-![Topologie](bilder/topologie.webp)
 
 **Netzbild (ab 1.0.11):** Über den Bäumen zeigt die Seite, welche Geräte miteinander verbunden sind. Das Bild entsteht
 von selbst aus den Nachbarn, die Geräte mit SNMP-Abfrage per LLDP melden; einzurichten ist nichts, LLDP muss nur an

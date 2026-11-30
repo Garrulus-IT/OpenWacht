@@ -6746,3 +6746,527 @@ td > .kenn-marke:first-child {
   min-width: 10rem;
   flex: 1 1 10rem;
 }
+
+/* Schichtenplan der Topologie (1.0.17): feste Spalten, Bänder je Mandant,
+   Ursache als Achteck an der Verbindung, Folgen grau gestrichelt. */
+.topo-ansicht {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--a2);
+  margin-bottom: var(--a3);
+}
+
+.plan-ursachen {
+  display: grid;
+  gap: var(--a2);
+  margin-bottom: var(--a4);
+}
+
+.plan-ursache,
+.plan-ruhe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--a2) var(--a3);
+  margin: 0;
+  padding: var(--a3);
+  border: 0;
+  border-left: 4px solid var(--krit);
+  border-radius: var(--r);
+  background: var(--krit-hauch);
+  color: var(--tinte);
+  font: inherit;
+  text-align: left;
+}
+
+.plan-ursache {
+  cursor: pointer;
+}
+
+.plan-ursache .signal {
+  margin-top: 0;
+  width: var(--a5);
+  height: var(--a5);
+}
+
+.plan-ursache-text {
+  font-size: var(--s1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.plan-ursache-folgen {
+  margin-left: auto;
+  color: var(--leise);
+}
+
+.plan-ursache-aktiv,
+.plan-ursache:hover {
+  box-shadow: inset 0 0 0 2px var(--krit);
+}
+
+.plan-ursache:focus-visible,
+.plan-karte:focus-visible,
+.plan-band-knopf:focus-visible,
+.plan-weg-geraet:focus-visible {
+  outline: 3px solid var(--marke);
+  outline-offset: 2px;
+}
+
+.plan-ruhe {
+  border-left-color: var(--marke);
+  background: var(--marke-hauch);
+}
+
+.plan-ruhe strong {
+  font-size: var(--s1);
+}
+
+.plan-ruhe .klein {
+  margin-left: auto;
+  color: var(--leise);
+}
+
+.plan-teile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--a5);
+  align-items: start;
+}
+
+@media (min-width: 1200px) {
+  .plan-teile {
+    grid-template-columns: minmax(0, 1fr) 24rem;
+  }
+
+  .plan-seite {
+    position: sticky;
+    top: var(--a4);
+  }
+}
+
+.plan-flaeche {
+  position: relative;
+  min-width: 0;
+}
+
+.plan-linien {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.plan-linie {
+  fill: none;
+  stroke: var(--leise);
+  stroke-width: 1.5;
+}
+
+.plan-linie-folge {
+  stroke: var(--unbek);
+  stroke-dasharray: 5 4;
+}
+
+.plan-linie-ursache {
+  stroke: var(--krit);
+  stroke-width: 3;
+}
+
+.plan-gitter {
+  display: grid;
+  grid-template-columns: repeat(var(--plan-spalten), minmax(0, 1fr)) minmax(0, 1.25fr);
+  column-gap: var(--a6);
+  row-gap: var(--a2);
+}
+
+.plan-kopf {
+  padding: 0 var(--a3) var(--a2);
+  color: var(--leise);
+  font-size: var(--s-1);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.plan-band {
+  margin-bottom: var(--a3);
+  padding: var(--a3);
+  border: 1px solid var(--linie);
+  border-radius: var(--r-gross);
+  background: var(--zart);
+}
+
+.plan-band-name {
+  margin: 0 0 var(--a2);
+  color: var(--leise);
+  font-size: var(--s-1);
+  font-weight: 700;
+}
+
+.plan-band-zu {
+  padding-top: var(--a2);
+  padding-bottom: var(--a2);
+}
+
+.plan-band-knopf {
+  display: flex;
+  align-items: center;
+  gap: var(--a2);
+  padding: var(--a1) 0;
+  border: 0;
+  background: none;
+  color: var(--tinte);
+  font: inherit;
+  cursor: pointer;
+}
+
+.plan-band-knopf .signal {
+  margin-top: 0;
+}
+
+.plan-zelle {
+  position: relative;
+  z-index: 1;
+  align-self: center;
+  min-width: 0;
+}
+
+.plan-karte {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  padding: var(--a2) var(--a3);
+  border: 1px solid var(--linie);
+  border-radius: var(--r);
+  background: var(--flaeche);
+  color: var(--tinte);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.plan-karte:hover {
+  border-color: var(--marke);
+}
+
+.plan-karte-aktiv {
+  border-color: var(--marke);
+  box-shadow: inset 0 0 0 2px var(--marke);
+}
+
+.plan-ursache-karte {
+  border-color: var(--krit);
+  box-shadow: inset 0 0 0 1px var(--krit);
+}
+
+.plan-ursache-karte.plan-karte-aktiv {
+  box-shadow:
+    inset 0 0 0 1px var(--krit),
+    0 0 0 2px var(--marke);
+}
+
+.plan-folge {
+  border-style: dashed;
+  border-color: var(--unbek);
+  background: var(--unbek-hauch);
+}
+
+.plan-karte-kopf {
+  display: flex;
+  align-items: center;
+  gap: var(--a2);
+  min-width: 0;
+}
+
+.plan-karte-kopf .signal,
+.plan-punkte .signal,
+.plan-dahinter .signal,
+.plan-weg .signal,
+.plan-seite-kopf .signal,
+.plan-bruch .signal {
+  margin-top: 0;
+}
+
+.plan-name {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plan-buendel .plan-name {
+  font-weight: 400;
+}
+
+.plan-name-buendel,
+.plan-unter {
+  white-space: normal;
+}
+
+.plan-ganz {
+  white-space: nowrap;
+}
+
+/* Frontblende im schmalen Seitenfeld: Schild oben, Portgruppen umbrechen statt seitlich zu scrollen */
+.plan-seite .geraet-front {
+  flex-direction: column;
+}
+
+.plan-seite .front-schild {
+  max-width: none;
+  padding: 0 0 var(--a2);
+  border-right: 0;
+  border-bottom: 1px solid rgb(255 255 255 / 12%);
+}
+
+.plan-seite .front-ports {
+  flex-wrap: wrap;
+}
+
+.plan-unter,
+.plan-ueber {
+  color: var(--leise);
+  font-size: var(--s-1);
+  overflow-wrap: break-word;
+}
+
+.plan-ursache-karte .plan-unter {
+  color: var(--text-krit);
+  font-weight: 700;
+}
+
+/* Elterngerät als Text: Bildschirmleser immer, sichtbar nur ohne Linien */
+.plan-ueber {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+.plan-bruch {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--a1) - var(--a5));
+  z-index: 2;
+  display: flex;
+  padding: var(--a1);
+  border-radius: 50%;
+  background: var(--zart);
+  transform: translateY(-50%);
+}
+
+.plan-bruch .signal {
+  width: var(--a4);
+  height: var(--a4);
+}
+
+.plan-best {
+  --form: url("/formen/achteck-haken.svg");
+}
+
+.plan-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--a1) var(--a2);
+  padding: var(--a1) 0;
+}
+
+.plan-punkte {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--a1);
+}
+
+.plan-end-text {
+  color: var(--leise);
+}
+
+.plan-end-probleme {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--a2);
+  font-size: var(--s-1);
+}
+
+.plan-ohne {
+  margin-top: var(--a3);
+}
+
+.plan-ohne-liste,
+.plan-dahinter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--a1) var(--a3);
+  margin: var(--a2) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-dahinter .knopf-text {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--a1);
+}
+
+.plan-seite {
+  min-width: 0;
+  padding: var(--a4);
+  border: 1px solid var(--linie);
+  border-top: 3px solid var(--marke);
+  border-radius: var(--r-gross);
+  background: var(--flaeche);
+}
+
+.plan-seite-kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--a2);
+}
+
+.plan-seite-kopf h3 {
+  margin: 0;
+  font-size: var(--s1);
+  overflow-wrap: anywhere;
+}
+
+.plan-seite-kopf .klein {
+  margin-left: auto;
+  color: var(--leise);
+}
+
+.plan-form-gross {
+  width: var(--a5);
+  height: var(--a5);
+}
+
+.plan-satz {
+  margin: var(--a3) 0;
+}
+
+.plan-abschnitt {
+  margin-top: var(--a4);
+}
+
+.plan-abschnitt-titel {
+  margin: 0 0 var(--a2);
+  color: var(--leise);
+  font-size: var(--s-1);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.plan-port {
+  margin: var(--a2) 0 0;
+}
+
+.plan-weg {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-weg-geraet {
+  display: flex;
+  align-items: center;
+  gap: var(--a2);
+  width: 100%;
+  padding: var(--a2) var(--a3);
+  border: 1px solid var(--linie);
+  border-radius: var(--r);
+  background: var(--flaeche);
+  color: var(--tinte);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.plan-weg-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+
+.plan-weg-port {
+  margin-left: auto;
+  color: var(--leise);
+  white-space: nowrap;
+}
+
+.plan-weg-hier {
+  border-color: var(--marke);
+}
+
+.plan-weg-ursache {
+  border-color: var(--krit);
+  box-shadow: inset 0 0 0 1px var(--krit);
+}
+
+.plan-weg-internet {
+  color: var(--leise);
+  cursor: default;
+}
+
+.plan-weg-stueck {
+  display: flex;
+  align-items: center;
+  gap: var(--a2);
+  min-height: var(--a5);
+  margin-left: var(--a4);
+  padding-left: var(--a3);
+  border-left: 2px solid var(--leise);
+  font-size: var(--s-1);
+}
+
+.plan-weg-bruch {
+  margin-left: calc(var(--a4) - 1px);
+  border-left: 3px dashed var(--krit);
+  color: var(--text-krit);
+  font-weight: 700;
+}
+
+@media (max-width: 760px) {
+  .plan-gitter {
+    display: flex;
+    flex-direction: column;
+    gap: var(--a2);
+  }
+
+  .plan-linien,
+  .plan-kopf.plan-gitter {
+    display: none;
+  }
+
+  .plan-zelle {
+    align-self: stretch;
+    margin-left: calc(var(--plan-einzug, 0) * var(--a3));
+  }
+
+  .plan-zelle-ursache {
+    display: flex;
+    align-items: center;
+    gap: var(--a1);
+  }
+
+  .plan-bruch {
+    position: static;
+    transform: none;
+  }
+
+  .plan-ueber {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+
+  .plan-ursache-folgen {
+    margin-left: 0;
+  }
+}

@@ -4,13 +4,21 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 
 ## Unveröffentlicht
 
+- **Topologie als Schichtenplan.** Die Topologie zeigt das Netz in festen Spalten Internet → Kern → Verteilung →
+  Access → Endgeräte, je Mandant ein Band; ruhige Switche fallen zu einer Zeile zusammen. Oben steht je Ursache eine
+  Zeile; Ursache ist ein ausgefallenes Gerät, hinter dem andere ruhen, oder ein überwachter Port im Zustand down, an dem
+  zuletzt per LLDP ein Gerät hing (die Zentrale merkt sich verschwundene Nachbarn je Port bis zu 30 Tage). Das
+  Seitenfeld nennt den Grund in einem Satz, zeigt Frontblende, Weg zum Internet mit Bruchstelle und die Geräte
+  dahinter. Die Ebene eines Geräts ergibt sich aus „hängt ab von“ und LLDP oder steht fest im neuen Feld „Ebene“
+  (Migration 0074). Netzbild und Bäume bleiben als zweite Ansicht ([Kapitel 4](handbuch/04-hosts.md#topologie)).
+- **Desktop-App: Ansicht der Wandanzeige.** Unter Wandanzeigen wählt der Knopf „Ansicht“ Sonnendiagramm, Lageplan,
+  Plakat oder Fokus und schaltet „Meldungen zeigen“ ein oder aus, wie im Web.
 - **Wandanzeige: Ansicht je Anzeige.** Neben dem Sonnendiagramm gibt es **Lageplan** (jede Gruppe ein Raum, jedes
   Gerät an festem Platz), **Plakat** (Gruppen untereinander, die Schrift wächst mit der Schwere) und **Fokus** (die
   wichtigste Meldung füllt die Wand). Admins wählen je Anzeige unter Einrichten → Wandanzeigen → „Ansicht“;
   bestehende Anzeigen behalten das Sonnendiagramm. Neu ist auch **„Meldungen zeigen“** (ab Werk aus): Erst damit
   bekommt eine Anzeige Sensor und Meldung des auffälligen Geräts; ohne den Haken weiter nur Gerät, Zustand und neu
-  „seit wann“ (Migration 0073, [Kapitel 4](handbuch/04-hosts.md#dashboard-und-wandanzeige)). Die Desktop-App stellt
-  die Ansicht noch nicht ein.
+  „seit wann“ (Migration 0073, [Kapitel 4](handbuch/04-hosts.md#dashboard-und-wandanzeige)).
 - **Desktop-App: Update über die Zentrale, Zwischenablage, CSV.** Die App findet ein neueres Setup auf der Zentrale
   und installiert es nach Rückfrage, nur mit signierten Prüfsummen (`SHA256SUMS.sig`; die Zentrale liefert dafür
   `SHA256SUMS` und `SHA256SUMS.sig` unter Downloads aus). Kopiertes landet nicht im Verlauf der Zwischenablage und

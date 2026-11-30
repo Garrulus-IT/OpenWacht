@@ -2,6 +2,9 @@
 
 // Topologie (1.0.3): die Abhängigkeiten der Geräte als Bäume.
 //
+// 1.0.17: Standard ist der Schichtenplan (Schichtenplan.tsx); Netzbild und
+// Bäume bleiben als zweite Ansicht, mit dem Aufnehmen fremder Nachbarn.
+//
 // Grundlage ist dieselbe Angabe wie bei der Alarmunterdrückung: „hängt ab von“
 // unter „Gerät bearbeiten“ (Elterngerät, gleicher Mandant, keine Kreise).
 // Gezeigt werden nur Geräte, die von etwas abhängen oder von denen etwas
@@ -10,11 +13,12 @@
 // unbekannt ist. Die Daten kommen aus den Listen, die auch Hosts nutzt; die
 // Zentrale liefert nur, was der Benutzer sehen darf.
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { Geraet, Mandant, Sensor, Snmp } from "./api";
 import { anzeigeText, rang, type Anzeige } from "./Checks";
 import { darfPflegen, type Bereich } from "./bereich";
 import { Netzbild } from "./Netzbild";
+import { Schichtenplan } from "./Schichtenplan";
 import { useQuelle } from "./quelle";
 import { Q } from "./Widgets";
 
@@ -124,6 +128,8 @@ function Kind({ k, onOeffnen }: { k: Knoten; onOeffnen: (id: string) => void }) 
   );
 }
 
+const ANSICHT_SCHLUESSEL = "openwacht.topologie.ansicht";
+
 export function Topologie({
   bereich,
   onOeffnen,
@@ -137,6 +143,21 @@ export function Topologie({
   const qs = useQuelle<{ sensoren: Sensor[] }>(Q.sensoren, 30_000);
   // Netzbild (1.0.11): LLDP-Nachbarn aus den SNMP-Abfragen; fehlen sie, bleibt es bei den Bäumen.
   const qn = useQuelle<{ snmp: Snmp[] }>(Q.snmp, 60_000);
+  const [ansicht, setAnsichtRoh] = useState<"plan" | "netz">(() => {
+    try {
+      return window.localStorage.getItem(ANSICHT_SCHLUESSEL) === "netz" ? "netz" : "plan";
+    } catch {
+      return "plan";
+    }
+  });
+  const setAnsicht = (a: "plan" | "netz") => {
+    setAnsichtRoh(a);
+    try {
+      window.localStorage.setItem(ANSICHT_SCHLUESSEL, a);
+    } catch {
+      /* ohne Speicher im Browser gilt die Wahl bis zum Neuladen */
+    }
+  };
   const jeMandant = useMemo(() => {
     if (!qg.daten || !qs.daten) return null;
     const geraete = qg.daten.geraete.filter((g) => bereich.ids.has(g.mandant_id));
@@ -172,6 +193,32 @@ export function Topologie({
       <h2 id="topo-titel" className="sr-only">
         Topologie
       </h2>
+      <div className="topo-ansicht" role="group" aria-label="Ansicht">
+        <button type="button" className="knopf knopf-klein" aria-pressed={ansicht === "plan"} onClick={() => setAnsicht("plan")}>
+          Schichtenplan
+        </button>
+        <button type="button" className="knopf knopf-klein" aria-pressed={ansicht === "netz"} onClick={() => setAnsicht("netz")}>
+          Netzbild und Abhängigkeiten
+        </button>
+      </div>
+      {ansicht === "plan" ? (
+        <>
+          <p className="klein topo-hinweis">
+            Jedes Gerät steht in seiner Ebene, jeder Mandant in einem Band. Die Ebene kommt aus „hängt ab von“ und den
+            LLDP-Nachbarn oder aus dem Feld „Ebene“ am Gerät. Oben steht je Ursache eine Zeile; die Geräte dahinter sind grau
+            gestrichelt. Ein Klick auf ein Gerät zeigt rechts, warum es so steht, seine Ports und den Weg zum Internet.
+          </p>
+          <Schichtenplan bereich={bereich} geraete={imBereich} sensoren={qs.daten?.sensoren ?? []} quellen={quellen} onOeffnen={onOeffnen} melden={melden} />
+        </>
+      ) : (
+        netzUndBaeume()
+      )}
+    </section>
+  );
+  // kein eigener Baustein: Netzbild behält so Zoom und offene Aufnahme beim Neuladen
+  function netzUndBaeume() {
+    return (
+      <>
       <h3 className="abschnitt">Netz</h3>
       {hatNetz ? (
         <>
@@ -223,6 +270,7 @@ export function Topologie({
           </div>
         ))
       )}
-    </section>
-  );
+      </>
+    );
+  }
 }

@@ -142,14 +142,15 @@ like the web interface so that nobody has to learn two interfaces: the same side
   A click on the device opens it under Hosts.
 - **Reports:** choose a month, key figures, availability per tenant and per device, alerts with the longest, capacity.
   **Als PDF** (as PDF) puts the report into the Downloads folder and opens it. Admins set the tenant’s SLA target here.
-- **Topology:** the dependencies (“hängt ab von”, depends on) as trees per tenant as on the web: a card per device with
-  shape and colour, the line on the left of a child in its state, dashed if it is resting, unknown or unchecked. A click
-  opens the device under Hosts.
+- **Topology:** the dependencies (“hängt ab von”, depends on) as trees per tenant like the web view “Netzbild und
+  Abhängigkeiten”: a card per device with shape and colour, the line on the left of a child in its state, dashed if it is
+  resting, unknown or unchecked. A click opens the device under Hosts. The layer plan (from 1.0.17) is web only.
 - **SNMP profiles** (admins only): list with version, devices and last change; create, edit (v3 with user, methods and
   both passwords, v1/v2c with community) and delete. Like the web, the app never shows the credentials again; left empty,
   they remain unchanged.
-- **Wall displays:** list with scope, network and last retrieval; admins create (the link only appears once, “Link
-  kopieren” puts it on the clipboard), generate a new link, set the sound and delete. A click on the name opens the
+- **Wall displays:** list with scope, view, network and last retrieval; admins create (the link only appears once, “Link
+  kopieren” puts it on the clipboard), generate a new link, choose sunburst, floor plan, poster or focus and “Meldungen
+  zeigen” (show messages) under “Ansicht” (from 1.0.17), set the sound and delete. A click on the name opens the
   preview in the browser.
 - **Sensor templates:** own templates, template sets and (expandable) the built-in ones, grouped by “misst” (measures);
   the search at the top right filters by name, kind and note. Operators and admins create templates (type and fields as

@@ -823,6 +823,9 @@ func (s *Server) pollSNMP(ctx context.Context, c claimedSNMP) {
 			cfg.ExtraShow = extraShow(oids)
 		}
 		snap, pollErr = s.snmpFor(c.tenant).Poll(ctx, cfg, prev)
+		if pollErr == nil {
+			snmp.KeepLLDP(snap, prev)
+		}
 		if pollErr == nil && prev != nil && prev.Counters != nil && snap.Counters != nil {
 			dt := snap.Counters.At.Sub(prev.Counters.At).Seconds()
 			counterReset = snmp.Rebooted(prev.Counters.UptimeTicks, snap.Counters.UptimeTicks, dt)
