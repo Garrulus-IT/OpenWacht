@@ -36,7 +36,7 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
   „Unter“-Schwellen erst nach dem ersten Anlauf prüfen: Modelle ohne Lüfter melden 0 und bleiben ohne Alarm; der Lüfter
   im Satz „LANCOM 3000“ tut das jetzt (Migration 0070). Bereits angelegte Lüfter-Sensoren bleiben, wie sie sind.
 - **Vorlagensatz HP 5400zl.** Für die Chassis 5406zl und 5412zl (ProCurve, K.15) dieselben Sensoren wie „Aruba 5400R“,
-  mit Modell-Filter; an einem 5406zl gemessen. Damit sind auch die OIDs der Aruba-Sätze an einem Gerät bestätigt.
+  mit Modell-Filter; an einem 5406zl gemessen. Die OIDs der Sätze „Aruba 2530“ und „Aruba 5400R“ sind damit an Geräten bestätigt (2530-48G-PoEP, 5406zl).
 - **Sensor entfernen für mehrere Geräte.** In „Mehrere bearbeiten“ einen Sensor nach Namen an allen markierten Geräten
   löschen, wahlweise nur dort, wo er gerade kritisch ist.
 - **OIDs auslesen.** Admins lesen im SNMP-Teil eines Geräts einen Teilbaum und laden ihn als Textdatei herunter (wie

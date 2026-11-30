@@ -518,10 +518,11 @@ var builtinSets = []vorlagenSatz{
 		[]string{"XS-6128QF"}, lancomSX5()),
 	// 1.0.13: Aruba-Switche mit ArubaOS-Switch (früher ProCurve): 2530, 2930 und das
 	// Chassis 5400R. OIDs aus HP-ICF-CHASSIS, NETSWITCH-, STATISTICS- und POWERSUPPLY-MIB
-	// (Stand 28.11.2026), noch nicht an einem Gerät gemessen: „prüfen“.
+	// (Stand 28.11.2026). 1.0.17: an einer 2530-48G-PoEP (YA.16.06) und einem 5406zl
+	// (K.15.12) gemessen; 2930 und 5400R noch nicht.
 	newSet("satz-aruba-2530", "Aruba 2530", "Aruba-Switche der Serie 2530 mit ArubaOS-Switch über SNMP: CPU, Speicher, "+
 		"Zustand von Lüfter und Netzteil, PoE, LLDP-Nachbarn und Firmware. Die 2530 hat keinen Temperaturfühler. "+
-		"Braucht eine SNMP-Abfrage am Gerät. OIDs nach Doku, am Gerät prüfen.",
+		"Braucht eine SNMP-Abfrage am Gerät. An einer 2530-48G-PoEP (YA.16.06) gemessen.",
 		arubaGemeinsam()),
 	newSet("satz-aruba-2930", "Aruba 2930", "Aruba-Switche der Serie 2930F/2930M mit ArubaOS-Switch über SNMP: CPU, Speicher, "+
 		"Temperatur, Zustand von Lüftern und Netzteilen, PoE, LLDP-Nachbarn und Firmware; auch als Stack. "+
