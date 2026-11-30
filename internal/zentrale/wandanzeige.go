@@ -14,12 +14,18 @@ package zentrale
 //
 // Rechte: Die Anfragen der Anzeige laufen mit dem Datenbankkontext
 // app.display_id statt app.user_id. Welche Mandanten sie sieht, leitet die
-// Datenbank aus der Anzeige ab (Migration 0015). Die API gibt ihr nur Namen
-// und Farben, keine Meldungen, Messwerte oder Personennamen.
+// Datenbank aus der Anzeige ab (Migration 0015). Die API gibt ihr nur Namen,
+// Farben und den Beginn eines auffälligen Zustands, keine Messwerte oder
+// Personennamen. Sensor und Meldung eines auffälligen Geräts bekommt nur eine
+// Anzeige, für die ein Admin „Meldungen zeigen“ eingeschaltet hat (1.0.17).
+//
+// Ansicht (1.0.17): Je Anzeige wählt ein Admin Sonnendiagramm, Lageplan,
+// Plakat oder Fokus; die Daten sind für alle Ansichten dieselben.
 
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/netip"
 	"sort"
@@ -54,6 +60,23 @@ type anzeigeIn struct {
 	Name              string `json:"name"`
 	MitUntermandanten bool   `json:"mit_untermandanten"`
 	Netz              string `json:"netz"`
+	// Ansicht und Meldungen (1.0.17); leer bedeutet Sonnendiagramm ohne Meldungen
+	Ansicht   string `json:"ansicht"`
+	Meldungen bool   `json:"meldungen"`
+}
+
+// Ansichten der Wandanzeige (Migration 0073).
+var anzeigeAnsichten = map[string]bool{"sonne": true, "lageplan": true, "plakat": true, "fokus": true}
+
+// cleanView prüft die Ansicht; leer gilt als Sonnendiagramm.
+func cleanView(s string) (string, error) {
+	if s == "" {
+		return "sonne", nil
+	}
+	if !anzeigeAnsichten[s] {
+		return "", badRequest("Ansicht unbekannt. Möglich sind sonne, lageplan, plakat und fokus.")
+	}
+	return s, nil
 }
 
 type anzeigeOut struct {
@@ -64,7 +87,9 @@ type anzeigeOut struct {
 	Netz              *string    `json:"netz"`
 	Erstellt          time.Time  `json:"erstellt"`
 	ZuletztDa         *time.Time `json:"zuletzt_da"`
-	Ton               alarmUI    `json:"ton"` // 1.0.2
+	Ton               alarmUI    `json:"ton"`       // 1.0.2
+	Ansicht           string     `json:"ansicht"`   // 1.0.17
+	Meldungen         bool       `json:"meldungen"` // 1.0.17
 }
 
 // cleanNet prüft das optionale Netz einer Anzeige (CIDR oder einzelne Adresse).
@@ -93,7 +118,7 @@ func cleanNet(s string) (*string, error) {
 
 func (s *Server) handleDisplayList(w http.ResponseWriter, r *http.Request) {
 	s.handle(w, r, "anzeigen", func(ctx context.Context, tx pgx.Tx) (int, any, error) {
-		rows, err := tx.Query(ctx, `SELECT id::text, tenant_id::text, name, include_children, allowed_net::text, created_at, last_seen, sound
+		rows, err := tx.Query(ctx, `SELECT id::text, tenant_id::text, name, include_children, allowed_net::text, created_at, last_seen, sound, view, show_messages
 			FROM openwacht.displays ORDER BY lower(name), id`)
 		if err != nil {
 			return 0, nil, err
@@ -101,7 +126,7 @@ func (s *Server) handleDisplayList(w http.ResponseWriter, r *http.Request) {
 		list, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (anzeigeOut, error) {
 			var a anzeigeOut
 			var raw []byte
-			err := row.Scan(&a.ID, &a.MandantID, &a.Name, &a.MitUntermandanten, &a.Netz, &a.Erstellt, &a.ZuletztDa, &raw)
+			err := row.Scan(&a.ID, &a.MandantID, &a.Name, &a.MitUntermandanten, &a.Netz, &a.Erstellt, &a.ZuletztDa, &raw, &a.Ansicht, &a.Meldungen)
 			a.Ton = scanAlarmUI(raw, false)
 			return a, err
 		})
@@ -138,18 +163,54 @@ func (s *Server) handleDisplayCreate(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return 0, nil, err
 		}
+		ansicht, err := cleanView(in.Ansicht)
+		if err != nil {
+			return 0, nil, err
+		}
 		var id string
-		if err := tx.QueryRow(ctx, `INSERT INTO openwacht.displays (tenant_id, name, token_hash, include_children, allowed_net)
-			VALUES ($1, $2, $3, $4, $5::cidr) RETURNING id::text`, tid, name, hash, in.MitUntermandanten, netz).Scan(&id); err != nil {
+		if err := tx.QueryRow(ctx, `INSERT INTO openwacht.displays (tenant_id, name, token_hash, include_children, allowed_net, view, show_messages)
+			VALUES ($1, $2, $3, $4, $5::cidr, $6, $7) RETURNING id::text`, tid, name, hash, in.MitUntermandanten, netz, ansicht, in.Meldungen).Scan(&id); err != nil {
 			return 0, nil, err // nur Admins: 42501 → 403
 		}
 		if err := audit(ctx, tx, &tid, "anzeige.angelegt", map[string]any{"id": id, "name": name,
-			"mit_untermandanten": in.MitUntermandanten, "netz": netz}); err != nil {
+			"mit_untermandanten": in.MitUntermandanten, "netz": netz, "ansicht": ansicht, "meldungen": in.Meldungen}); err != nil {
 			return 0, nil, err
 		}
 		// Den Link gibt es nur in dieser Antwort.
 		link := s.cfg.BaseURL.Scheme + "://" + s.cfg.BaseURL.Host + s.base + "/anzeige#" + raw
 		return http.StatusCreated, map[string]any{"id": id, "link": link}, nil
+	})
+}
+
+// handleDisplayView: Ansicht einer Wandanzeige und ob sie Meldungen zeigt
+// (1.0.17, nur Admins ihres Mandanten).
+func (s *Server) handleDisplayView(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r, "id")
+	if !ok {
+		return
+	}
+	var in struct {
+		Ansicht   string `json:"ansicht"`
+		Meldungen bool   `json:"meldungen"`
+	}
+	if !readJSON(w, r, &in) {
+		return
+	}
+	s.handle(w, r, "anzeige ansicht", func(ctx context.Context, tx pgx.Tx) (int, any, error) {
+		ansicht, err := cleanView(in.Ansicht)
+		if err != nil {
+			return 0, nil, err
+		}
+		var tenant, name string
+		if err := tx.QueryRow(ctx, `UPDATE openwacht.displays SET view = $2, show_messages = $3 WHERE id = $1
+			RETURNING tenant_id::text, name`, id, ansicht, in.Meldungen).Scan(&tenant, &name); err != nil {
+			return 0, nil, err // nicht sichtbar (kein Admin): 404
+		}
+		if err := audit(ctx, tx, &tenant, "anzeige.ansicht", map[string]any{"id": id, "name": name,
+			"ansicht": ansicht, "meldungen": in.Meldungen}); err != nil {
+			return 0, nil, err
+		}
+		return http.StatusOK, map[string]any{"ansicht": ansicht, "meldungen": in.Meldungen}, nil
 	})
 }
 
@@ -341,9 +402,13 @@ type anzeigeKnoten struct {
 	Status string `json:"status"`
 	// Kennfarbe des schlimmsten Sensors (0.99.2), nur bei Warnung, Kritisch
 	// und Bestätigt: Farbe „#rrggbb“ und Name für Legende und Tooltip.
-	Farbe     string           `json:"farbe,omitempty"`
-	Kennfarbe string           `json:"kennfarbe,omitempty"`
-	Kinder    []*anzeigeKnoten `json:"kinder,omitempty"`
+	Farbe     string `json:"farbe,omitempty"`
+	Kennfarbe string `json:"kennfarbe,omitempty"`
+	// Beginn des auffälligen Zustands eines Geräts (1.0.17)
+	Seit *time.Time `json:"seit,omitempty"`
+	// Sensor und Meldung, nur wenn die Anzeige Meldungen zeigen darf (1.0.17)
+	Meldung string           `json:"meldung,omitempty"`
+	Kinder  []*anzeigeKnoten `json:"kinder,omitempty"`
 }
 
 // kennfarbeZaehlt: Bei diesen Zuständen ersetzt die Kennfarbe Gelb bzw. Rot.
@@ -450,7 +515,32 @@ func (s *Server) handleDisplayData(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, body)
 }
 
+// anzeigeMeldungMax begrenzt die Meldung auf der Wand (Zeichen).
+const anzeigeMeldungMax = 80
+
+// anzeigeMeldung: „Sensor: Meldung“ in einer Zeile, gekürzt.
+func anzeigeMeldung(sn *sensorOut) string {
+	t := strings.TrimSpace(sn.Name)
+	if m := strings.TrimSpace(sn.Meldung); m != "" {
+		if t != "" {
+			t += ": "
+		}
+		t += m
+	}
+	t = strings.Join(strings.Fields(t), " ")
+	if r := []rune(t); len(r) > anzeigeMeldungMax {
+		t = string(r[:anzeigeMeldungMax-1]) + "…"
+	}
+	return t
+}
+
 func (s *Server) displayTree(ctx context.Context, tx pgx.Tx, d *displayIdentity) (any, error) {
+	// Ansicht und Meldungen der Anzeige (1.0.17)
+	var ansicht string
+	var meldungen bool
+	if err := tx.QueryRow(ctx, `SELECT view, show_messages FROM openwacht.display_view()`).Scan(&ansicht, &meldungen); err != nil {
+		return nil, fmt.Errorf("ansicht der anzeige: %w", err)
+	}
 	type tenantRow struct {
 		id     string
 		parent *string
@@ -499,8 +589,10 @@ func (s *Server) displayTree(ctx context.Context, tx pgx.Tx, d *displayIdentity)
 	// schlimmsten Zustand seiner Sensoren, die Sensoren selbst bleiben unsichtbar.
 	// Proxmox-Gäste und Backups sind Sensoren des Hosts und färben ihn mit.
 	type devState struct {
-		status string
-		kenn   *kennfarbeRef
+		status  string
+		kenn    *kennfarbeRef
+		seit    *time.Time
+		meldung string
 	}
 	byDevice := map[string]devState{}
 	for i := range sensors {
@@ -511,7 +603,14 @@ func (s *Server) displayTree(ctx context.Context, tx pgx.Tx, d *displayIdentity)
 			kenn = nil
 		}
 		if cur, ok := byDevice[sn.GeraetID]; !ok || schlimmer(st, kenn != nil, cur.status, cur.kenn != nil) {
-			byDevice[sn.GeraetID] = devState{st, kenn}
+			ds := devState{status: st, kenn: kenn}
+			if kennfarbeZaehlt(st) || st == dispUnknown {
+				ds.seit = sn.Seit
+				if meldungen {
+					ds.meldung = anzeigeMeldung(sn)
+				}
+			}
+			byDevice[sn.GeraetID] = ds
 		}
 	}
 
@@ -573,7 +672,7 @@ func (s *Server) displayTree(ctx context.Context, tx pgx.Tx, d *displayIdentity)
 		}
 		// Blatt im Diagramm: jedes Gerät ist gleich breit.
 		ds := byDevice[x.id]
-		dev := &anzeigeKnoten{Name: x.name, Art: "geraet", Status: ds.status}
+		dev := &anzeigeKnoten{Name: x.name, Art: "geraet", Status: ds.status, Seit: ds.seit, Meldung: ds.meldung}
 		dev.setzeKennfarbe(ds.kenn)
 		if dev.Status == "" && maint["d:"+x.id] != nil {
 			dev.Status = dispMaintenance // Gerät ohne Sensoren, aber in Wartung
@@ -615,7 +714,7 @@ func (s *Server) displayTree(ctx context.Context, tx pgx.Tx, d *displayIdentity)
 		legende = []anzeigeKennfarbe{}
 	}
 	return map[string]any{"anzeige": d.Name, "stand": s.now().UTC().Truncate(time.Second), "baum": root,
-		"kennfarben": legende}, nil
+		"kennfarben": legende, "ansicht": ansicht, "meldungen": meldungen}, nil
 }
 
 type anzeigeKennfarbe struct {

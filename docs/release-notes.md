@@ -5,6 +5,13 @@ in German with a translation in brackets. Links point to the [English handbook](
 
 ## Unreleased
 
+- **Wall display: view per display.** Besides the sunburst chart there are **Lageplan** (floor plan: every group a
+  room, every device in a fixed place), **Plakat** (poster: groups one below the other, the type grows with the
+  severity) and **Fokus** (focus: the most important message fills the wall). Admins choose per display under
+  Einrichten → Wandanzeigen → “Ansicht”; existing displays keep the sunburst chart. Also new: **“Meldungen zeigen”**
+  (show messages, off by default): only then does a display get the sensor and message of the conspicuous device;
+  without the tick it still gets only device, state and, new, since when (migration 0073,
+  [chapter 4](handbook/04-hosts.md#dashboard-and-wall-display)). The desktop app does not set the view yet.
 - **Desktop app: update via the central server, clipboard, CSV.** The app finds a newer setup on the central server and
   installs it after asking, only with signed checksums (`SHA256SUMS.sig`; for this the central server serves
   `SHA256SUMS` and `SHA256SUMS.sig` under downloads). Copied content does not end up in the clipboard history or the

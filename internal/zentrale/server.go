@@ -619,6 +619,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("DELETE /api/v1/anzeigen/{id}", protected(s.handleDisplayDelete))
 	mux.Handle("POST /api/v1/anzeigen/{id}/neuer-link", protected(s.handleDisplayNewLink))
 	mux.Handle("PUT /api/v1/anzeigen/{id}/ton", protected(s.handleDisplaySound))
+	mux.Handle("PUT /api/v1/anzeigen/{id}/ansicht", protected(s.handleDisplayView))
 	mux.Handle("GET /api/v1/anzeigen/{id}/vorschau", protected(s.handleDisplayPreview))
 	// Wandanzeige selbst: ohne Benutzersitzung, nur mit Anzeige-Cookie.
 	mux.HandleFunc("POST /api/v1/anzeige/anmelden", s.handleDisplayLogin)

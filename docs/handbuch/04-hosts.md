@@ -202,7 +202,30 @@ In der Liste der Wandanzeigen (nur Admins des Mandanten):
   Bildschirm muss einmal **Ton einschalten** angeklickt werden (rechts oben in der Seitenleiste), sonst spielen Browser
   keinen Ton ab; nach einem Neuladen der Seite erneut. Das steht im Audit-Log.
 
+- **Ansicht** (ab 1.0.17): Je Anzeige wählst du, was der Bildschirm zeigt. Der Bildschirm übernimmt die Änderung mit
+  der nächsten Abfrage, ohne neuen Link. Das steht im Audit-Log.
+  - **Sonnendiagramm** (ab Werk): wie unten beschrieben.
+  - **Lageplan:** Jede Gruppe (oder jeder Untermandant) ist ein Raum, jedes Gerät hat darin seinen festen Platz.
+    Ruhige Geräte sind leise Punkte, ein auffälliges steht als große Form mit Namen an seiner Stelle.
+  - **Plakat:** die Gruppen untereinander in fester Reihenfolge; die Schrift wächst mit der Schwere. Aus der größten
+    Entfernung lesbar.
+  - **Fokus:** Die wichtigste Meldung füllt die Wand (das schlimmste Gerät, bei gleicher Schwere das neueste),
+    darunter alle Gruppen in einer Leiste.
+- **Meldungen zeigen** (ab 1.0.17, im selben Dialog, ab Werk aus): Die Anzeige läuft ohne Anmeldung; wer den Link hat
+  oder vor dem Bildschirm steht, liest mit. Deshalb bekommt sie ab Werk nur Gerät, Zustand und seit wann. Erst mit dem
+  Haken liefert die Zentrale dieser einen Anzeige auch Sensor und Meldung des auffälligen Geräts („Platte C: 97 %“),
+  nie Messwerte ruhiger Sensoren.
+
 ![Wandanzeigen verwalten](bilder/wandanzeige-verwaltung.webp)
+
+![Wandanzeige, Ansicht „Lageplan“](bilder/wandanzeige-lageplan.webp)
+
+![Wandanzeige, Ansicht „Plakat“](bilder/wandanzeige-plakat.webp)
+
+![Wandanzeige, Ansicht „Fokus“](bilder/wandanzeige-fokus.webp)
+
+Das **Sonnendiagramm:**
+
 
 ![Wandanzeige](bilder/wandanzeige.webp)
 

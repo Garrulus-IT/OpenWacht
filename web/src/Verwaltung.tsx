@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { api, rollenName, type AgentToken, type Anzeige, type TonEinstellung, type Benutzer, type Ich, type Mandant, type Rolle } from "./api";
+import { api, rollenName, type AgentToken, type Anzeige, type AnzeigeAnsicht, type TonEinstellung, type Benutzer, type Ich, type Mandant, type Rolle } from "./api";
 import { darfPflegen, kinderVon, rolleIn, wurzeln, type Bereich } from "./bereich";
 import { QRCode } from "./ZweiFaktor";
 import { Verzeichnisse } from "./Verzeichnisse";
@@ -657,8 +657,8 @@ function AnzeigenListe({ bereich, melden }: { bereich: Bereich; melden: (e: unkn
         )}
       </div>
       <p className="klein">
-        Eine Wandanzeige zeigt den Zustand eines Mandanten als Sonnendiagramm auf einem Bildschirm, ohne Benutzerkonto. Sie sieht nur Namen und
-        Farben und kann nichts ändern. Wer den Link hat, sieht die Anzeige; Löschen sperrt sie sofort. Ein Klick auf den Namen öffnet
+        Eine Wandanzeige zeigt den Zustand eines Mandanten auf einem Bildschirm, ohne Benutzerkonto: als Sonnendiagramm, Lageplan, Plakat oder
+        Fokus („Ansicht“). Sie sieht nur Namen und Zustände, Meldungen nur, wenn du das je Anzeige einschaltest, und kann nichts ändern. Wer den Link hat, sieht die Anzeige; Löschen sperrt sie sofort. Ein Klick auf den Namen öffnet
         eine Vorschau in deiner Sitzung; „Neuer Link“ ersetzt den Link, der alte und alle damit angemeldeten Bildschirme gelten sofort
         nicht mehr.
       </p>
@@ -730,7 +730,13 @@ function AnzeigenListe({ bereich, melden }: { bereich: Bereich; melden: (e: unkn
                   </a>
                 </td>
                 {bereich.mehrere && <td>{bereich.nachId.get(a.mandant_id)?.name ?? ""}</td>}
-                <td>{a.mit_untermandanten ? "mit Untermandanten" : "nur diesen Mandanten"}</td>
+                <td>
+                  {a.mit_untermandanten ? "mit Untermandanten" : "nur diesen Mandanten"}
+                  <span className="klein ansicht-hilfe">
+                    {ANSICHTEN.find((x) => x.wert === (a.ansicht ?? "sonne"))?.name}
+                    {a.meldungen ? ", mit Meldungen" : ""}
+                  </span>
+                </td>
                 <td className="mono">{a.netz ?? "überall"}</td>
                 <td>{a.zuletzt_da ? vor(a.zuletzt_da, jetzt) : "noch nie"}</td>
                 <td>
@@ -778,6 +784,7 @@ function AnzeigenListe({ bereich, melden }: { bereich: Bereich; melden: (e: unkn
                     </div>
                   ) : (
                     <div className="aktionen">
+                      <AnzeigeAnsichtKnopf a={a} onGeaendert={laden} melden={melden} />
                       <AnzeigeTon a={a} onGeaendert={laden} melden={melden} />
                       <button className="knopf" onClick={() => setErneuern(a.id)}>
                         Neuer Link
@@ -844,6 +851,79 @@ function AnzeigeFormular(props: { mandant: Mandant; onFertig: (e?: { name: strin
         </div>
       </form>
     </div>
+  );
+}
+
+// Ansichten der Wandanzeige (1.0.17), in der Reihenfolge der Auswahl.
+const ANSICHTEN: { wert: AnzeigeAnsicht; name: string; hilfe: string }[] = [
+  { wert: "sonne", name: "Sonnendiagramm", hilfe: "Mandant, Gruppen und Geräte als Ringe, daneben Zahlen und die Liste „Aktuell“." },
+  { wert: "lageplan", name: "Lageplan", hilfe: "Jede Gruppe ist ein Raum, jedes Gerät hat darin seinen festen Platz. Ein Problem steht groß an seiner Stelle." },
+  { wert: "plakat", name: "Plakat", hilfe: "Die Gruppen untereinander; die Schrift wächst mit der Schwere. Aus der größten Entfernung lesbar." },
+  { wert: "fokus", name: "Fokus", hilfe: "Die wichtigste Meldung füllt die Wand, darunter alle Gruppen in einer Leiste." },
+];
+
+// Ansicht der Wandanzeige und ob sie Meldungen zeigt (1.0.17). Ab Werk
+// Sonnendiagramm ohne Meldungen: Die Anzeige läuft ohne Anmeldung, deshalb
+// schaltet ein Admin Sensor und Meldung je Anzeige bewusst ein.
+function AnzeigeAnsichtKnopf({ a, onGeaendert, melden }: { a: Anzeige; onGeaendert: () => void; melden: (e: unknown) => void }) {
+  const [offen, setOffen] = useState(false);
+  const [ansicht, setAnsicht] = useState<AnzeigeAnsicht>(a.ansicht ?? "sonne");
+  const [meldungen, setMeldungen] = useState(a.meldungen ?? false);
+  return (
+    <>
+      <button className="knopf" onClick={() => setOffen(true)}>
+        Ansicht
+      </button>
+      {offen && (
+        <Dialog titel={`Ansicht: ${a.name}`} onZu={() => setOffen(false)}>
+          <form
+            className="formular formular-flach"
+            onSubmit={async (ev) => {
+              ev.preventDefault();
+              try {
+                await api("PUT", `/api/v1/anzeigen/${a.id}/ansicht`, { ansicht, meldungen });
+                setOffen(false);
+                onGeaendert();
+              } catch (err) {
+                melden(err);
+              }
+            }}
+          >
+            <fieldset className="formular-voll ansicht-wahl">
+              <legend>Ansicht</legend>
+              {ANSICHTEN.map((x) => (
+                <label key={x.wert} className="haken">
+                  <input type="radio" name={"ansicht-" + a.id} checked={ansicht === x.wert} onChange={() => setAnsicht(x.wert)} />
+                  <span>
+                    <b>{x.name}</b>
+                    <span className="klein ansicht-hilfe">{x.hilfe}</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+            <label className="haken formular-voll">
+              <input type="checkbox" checked={meldungen} onChange={(e) => setMeldungen(e.target.checked)} />
+              <span>
+                <b>Meldungen zeigen</b>
+                <span className="klein ansicht-hilfe">
+                  Zeigt bei einem auffälligen Gerät auch Sensor und Meldung. Die Anzeige läuft ohne Anmeldung: Wer den Link hat oder vor dem
+                  Bildschirm steht, liest mit. Ohne den Haken stehen dort nur Gerät, Zustand und seit wann.
+                </span>
+              </span>
+            </label>
+            <p className="klein formular-voll">Der Bildschirm übernimmt die Änderung mit der nächsten Abfrage (30 Sekunden).</p>
+            <div className="aktionen">
+              <button className="knopf knopf-haupt" type="submit">
+                Speichern
+              </button>
+              <button type="button" className="knopf" onClick={() => setOffen(false)}>
+                Abbrechen
+              </button>
+            </div>
+          </form>
+        </Dialog>
+      )}
+    </>
   );
 }
 

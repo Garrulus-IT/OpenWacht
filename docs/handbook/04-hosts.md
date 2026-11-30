@@ -205,7 +205,30 @@ In the list of wall displays (admins of the tenant only):
   **Ton einschalten** (switch on sound, top right of the sidebar) has to be clicked once, otherwise browsers play no
   sound; again after reloading the page. This is recorded in the audit log.
 
+- **Ansicht** (view, from 1.0.17): per display you choose what the screen shows. The screen picks up the change with
+  its next query, without a new link. This is recorded in the audit log.
+  - **Sonnendiagramm** (sunburst chart, the default): as described below.
+  - **Lageplan** (floor plan): every group (or sub-tenant) is a room, every device has its fixed place in it. Quiet
+    devices are faint dots, a conspicuous one stands as a large shape with its name in its place.
+  - **Plakat** (poster): the groups one below the other in a fixed order; the type grows with the severity. Readable
+    from the greatest distance.
+  - **Fokus** (focus): the most important message fills the wall (the worst device, the newest one if several are
+    equally bad), below it all groups in a bar.
+- **Meldungen zeigen** (show messages, from 1.0.17, in the same dialog, off by default): the display runs without
+  sign-in; whoever has the link or stands in front of the screen reads along. By default it therefore only gets
+  device, state and since when. Only with the tick does the central server give this one display the sensor and
+  message of the conspicuous device as well (“Platte C: 97 %”), never readings of quiet sensors.
+
 ![Manage wall displays](../handbuch/bilder/wandanzeige-verwaltung.webp)
+
+![Wall display, view “Lageplan”](../handbuch/bilder/wandanzeige-lageplan.webp)
+
+![Wall display, view “Plakat”](../handbuch/bilder/wandanzeige-plakat.webp)
+
+![Wall display, view “Fokus”](../handbuch/bilder/wandanzeige-fokus.webp)
+
+The **sunburst chart:**
+
 
 ![Wall display](../handbuch/bilder/wandanzeige.webp)
 

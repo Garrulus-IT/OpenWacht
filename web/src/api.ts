@@ -784,7 +784,12 @@ export interface Anzeige {
   zuletzt_da: string | null;
   // Ton der Anzeige (1.0.2)
   ton?: TonEinstellung;
+  // Ansicht und „Meldungen zeigen“ (1.0.17); fehlen bei älteren Zentralen
+  ansicht?: AnzeigeAnsicht;
+  meldungen?: boolean;
 }
+
+export type AnzeigeAnsicht = "sonne" | "lageplan" | "plakat" | "fokus";
 
 export type AnzeigeStatus = "ok" | "warn" | "crit" | "quittiert" | "unknown" | "wartung";
 
@@ -795,6 +800,10 @@ export interface AnzeigeKnoten {
   // Kennfarbe des schlimmsten Sensors (0.99.2), nur bei Warnung, Kritisch, Bestätigt
   farbe?: string;
   kennfarbe?: string;
+  // Beginn des auffälligen Zustands (1.0.17)
+  seit?: string;
+  // Sensor und Meldung, nur wenn die Anzeige Meldungen zeigen darf (1.0.17)
+  meldung?: string;
   kinder?: AnzeigeKnoten[];
 }
 
@@ -812,6 +821,9 @@ export interface AnzeigeDaten {
   kennfarben?: AnzeigeKennfarbe[];
   // Ton der Anzeige (1.0.2); fehlt in der Vorschau
   ton?: TonEinstellung;
+  // Ansicht der Anzeige (1.0.17); fehlt bei älteren Zentralen
+  ansicht?: AnzeigeAnsicht;
+  meldungen?: boolean;
 }
 
 // --- Traps (Etappe 14) ---------------------------------------------------------------

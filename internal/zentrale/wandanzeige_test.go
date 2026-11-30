@@ -564,3 +564,94 @@ func TestAnzeigeVorschauUndNeuerLink(t *testing.T) {
 		t.Errorf("Audit: %d", audits)
 	}
 }
+
+// Ansicht je Anzeige und „Meldungen zeigen“ (1.0.17): Ab Werk Sonnendiagramm
+// ohne Meldungen; Sensor und Meldung bekommt nur die Anzeige, für die ein
+// Admin ihres Mandanten das einschaltet.
+func TestAnzeigeAnsichtUndMeldungen(t *testing.T) {
+	wandSetup(t)
+	r := newDisplay(t, "v_it", "Wand A", map[string]any{"name": "WA Ansicht"})
+	expectStatus(t, "anlegen", r, 201)
+	id, key := r.body["id"].(string), displayKey(t, r)
+	e, _ := listEntry(t, "v_it", "/api/v1/anzeigen", "anzeigen", id)
+	if e["ansicht"] != "sonne" || e["meldungen"] != false {
+		t.Errorf("ab Werk: %v %v", e["ansicht"], e["meldungen"])
+	}
+	expectStatus(t, "unbekannte Ansicht beim Anlegen", newDisplay(t, "v_it", "Wand A", map[string]any{"name": "x", "ansicht": "kacheln"}), 400)
+
+	wall := newClient(t, vSrv)
+	expectStatus(t, "anmelden", wall.do("POST", "/api/v1/anzeige/anmelden", map[string]string{"schluessel": key}), 200)
+	d := wall.do("GET", "/api/v1/anzeige/daten", nil)
+	expectStatus(t, "Daten", d, 200)
+	if d.body["ansicht"] != "sonne" || d.body["meldungen"] != false {
+		t.Errorf("Daten ab Werk: %v %v", d.body["ansicht"], d.body["meldungen"])
+	}
+	if strings.Contains(d.raw, "geheime Meldung") || strings.Contains(d.raw, `"meldung"`) || strings.Contains(d.raw, "WA Ping") {
+		t.Errorf("Meldung ohne Freigabe: %s", d.raw)
+	}
+	if !strings.Contains(d.raw, `"seit"`) {
+		t.Errorf("Beginn des Zustands fehlt: %s", d.raw)
+	}
+
+	pfad := "/api/v1/anzeigen/" + id + "/ansicht"
+	expectStatus(t, "Geschwister", as(t, "v_oa").do("PUT", pfad, map[string]any{"ansicht": "fokus", "meldungen": true}), 404)
+	expectStatus(t, "anderer Ast", as(t, "v_fw").do("PUT", pfad, map[string]any{"ansicht": "fokus", "meldungen": true}), 404)
+	expectStatus(t, "unbekannte Ansicht", as(t, "v_it").do("PUT", pfad, map[string]any{"ansicht": "kacheln"}), 400)
+	d = wall.do("GET", "/api/v1/anzeige/daten", nil)
+	if d.body["ansicht"] != "sonne" || strings.Contains(d.raw, "geheime Meldung") {
+		t.Errorf("abgewiesene Änderung hat gewirkt: %s", d.raw)
+	}
+	for _, a := range []string{"lageplan", "plakat", "fokus"} {
+		p := as(t, "v_it").do("PUT", pfad, map[string]any{"ansicht": a, "meldungen": true})
+		expectStatus(t, "Ansicht "+a, p, 200)
+		if p.body["ansicht"] != a || p.body["meldungen"] != true {
+			t.Errorf("Antwort %s: %s", a, p.raw)
+		}
+	}
+	e, _ = listEntry(t, "v_it", "/api/v1/anzeigen", "anzeigen", id)
+	if e["ansicht"] != "fokus" || e["meldungen"] != true {
+		t.Errorf("Liste: %v %v", e["ansicht"], e["meldungen"])
+	}
+
+	d = wall.do("GET", "/api/v1/anzeige/daten", nil)
+	expectStatus(t, "Daten mit Meldungen", d, 200)
+	if d.body["ansicht"] != "fokus" || d.body["meldungen"] != true {
+		t.Errorf("Daten: %v %v", d.body["ansicht"], d.body["meldungen"])
+	}
+	if !strings.Contains(d.raw, `"meldung":"WA Ping Server: geheime Meldung"`) {
+		t.Errorf("Meldung des kritischen Geräts fehlt: %s", d.raw)
+	}
+	// Nur das auffällige Gerät trägt eine Meldung, nie ein Sensor in Ordnung
+	// oder ein Gerät außerhalb der Anzeige.
+	for _, bad := range []string{"WA HTTPS", "WA Ping Switch", "WA Ping Aruba", "WB Ping", "WB Geheim", "WA1 Ping"} {
+		if strings.Contains(d.raw, bad) {
+			t.Errorf("Antwort enthält %q: %s", bad, d.raw)
+		}
+	}
+	// Die Vorschau zeigt dasselbe wie die Wand.
+	p := as(t, "v_it").do("GET", "/api/v1/anzeigen/"+id+"/vorschau", nil)
+	expectStatus(t, "Vorschau", p, 200)
+	if p.body["ansicht"] != "fokus" || !strings.Contains(p.raw, "WA Ping Server: geheime Meldung") {
+		t.Errorf("Vorschau: %s", p.raw)
+	}
+	// Eine zweite Anzeige desselben Mandanten bleibt ohne Meldungen.
+	r2 := newDisplay(t, "v_it", "Wand A", map[string]any{"name": "WA Zweite", "ansicht": "plakat"})
+	expectStatus(t, "zweite", r2, 201)
+	w2 := newClient(t, vSrv)
+	expectStatus(t, "zweite anmelden", w2.do("POST", "/api/v1/anzeige/anmelden", map[string]string{"schluessel": displayKey(t, r2)}), 200)
+	d2 := w2.do("GET", "/api/v1/anzeige/daten", nil)
+	if d2.body["ansicht"] != "plakat" || d2.body["meldungen"] != false || strings.Contains(d2.raw, "geheime Meldung") {
+		t.Errorf("zweite Anzeige: %s", d2.raw)
+	}
+}
+
+func TestAnzeigeMeldungGekuerzt(t *testing.T) {
+	lang := strings.Repeat("ä", 200)
+	got := anzeigeMeldung(&sensorOut{Name: " Platte  C ", Meldung: "voll\n" + lang})
+	if r := []rune(got); len(r) != anzeigeMeldungMax || !strings.HasPrefix(got, "Platte C: voll ä") || !strings.HasSuffix(got, "…") {
+		t.Errorf("gekürzt: %d %q", len(r), got)
+	}
+	if got := anzeigeMeldung(&sensorOut{Name: "Ping"}); got != "Ping" {
+		t.Errorf("ohne Meldung: %q", got)
+	}
+}
