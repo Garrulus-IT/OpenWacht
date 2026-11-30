@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -586,5 +587,73 @@ func (s *Server) handleOriginKennfarbe(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		return http.StatusOK, map[string]any{"geaendert": n, "unveraendert": other}, nil
+	})
+}
+
+// handleCheckDeleteByName (1.0.16): „Sensor entfernen“ für mehrere Geräte:
+// alle Sensoren mit diesem Namen (ohne Groß/klein) an den gewählten Geräten,
+// wahlweise nur die kritischen (z. B. „LANCOM: Lüfter“ an Modellen ohne
+// Lüfter). Mit nur_zaehlen nur die Zahl, ohne zu löschen. Rechte über RLS;
+// was der Aufrufer nicht löschen darf, bleibt.
+func (s *Server) handleCheckDeleteByName(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Geraete     []string `json:"geraete"`
+		Name        string   `json:"name"`
+		NurKritisch bool     `json:"nur_kritisch"`
+		NurZaehlen  bool     `json:"nur_zaehlen"`
+	}
+	if !readJSONMax(w, r, &in, maxIDListe) {
+		return
+	}
+	in.Name = strings.TrimSpace(in.Name)
+	if in.Name == "" || utf8.RuneCountInString(in.Name) > checks.MaxName {
+		writeError(w, http.StatusBadRequest, "Name des Sensors fehlt.")
+		return
+	}
+	if len(in.Geraete) == 0 {
+		writeError(w, http.StatusBadRequest, "Bitte mindestens ein Gerät angeben.")
+		return
+	}
+	for _, id := range in.Geraete {
+		if !uuidPattern.MatchString(id) {
+			writeError(w, http.StatusBadRequest, "Geräte: ungültige ID.")
+			return
+		}
+	}
+	s.handle(w, r, "sensoren nach namen löschen", func(ctx context.Context, tx pgx.Tx) (int, any, error) {
+		const where = `device_id = ANY($1::uuid[]) AND lower(name) = lower($2) AND (NOT $3 OR status = 'crit')`
+		if in.NurZaehlen {
+			var n int
+			err := tx.QueryRow(ctx, `SELECT count(*) FROM openwacht.checks WHERE `+where, in.Geraete, in.Name, in.NurKritisch).Scan(&n)
+			return http.StatusOK, map[string]any{"anzahl": n}, err
+		}
+		rows, err := tx.Query(ctx, `DELETE FROM openwacht.checks WHERE `+where+` RETURNING id::text, tenant_id::text, device_id::text`,
+			in.Geraete, in.Name, in.NurKritisch)
+		if err != nil {
+			return 0, nil, err
+		}
+		type gone struct{ id, tenant, device string }
+		list, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (gone, error) {
+			var g gone
+			err := row.Scan(&g.id, &g.tenant, &g.device)
+			return g, err
+		})
+		if err != nil {
+			return 0, nil, err
+		}
+		per := map[string][]string{}
+		for _, g := range list {
+			per[g.tenant] = append(per[g.tenant], g.id)
+		}
+		for tenant, ids := range per {
+			// Ein Eintrag im Audit-Log darf höchstens 8 KiB groß sein: in Teilen.
+			for chunk := range slices.Chunk(ids, 100) {
+				if err := audit(ctx, tx, &tenant, "check.name_geloescht", map[string]any{"name": in.Name, "nur_kritisch": in.NurKritisch,
+					"anzahl": len(chunk), "checks": chunk}); err != nil {
+					return 0, nil, err
+				}
+			}
+		}
+		return http.StatusOK, map[string]any{"geloescht": len(list)}, nil
 	})
 }

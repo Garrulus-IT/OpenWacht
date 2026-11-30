@@ -134,6 +134,8 @@ var Typen = []Typ{
 			Optionen: []string{"", "°C", "%", "W", "V", "A", "RPM", "MB", "GB", "s", "ms", "bit/s", "dBm"}},
 		// 1.0.10: Text des Geräts als Messwert (z. B. Firmware-Version)
 		Feld{Schluessel: "text_zeigen", Beschriftung: "Text des Geräts anzeigen", Art: FeldJaNein},
+		// 1.0.16: „Unter“-Schwellen erst nach dem ersten Anlauf (Lüfter)
+		Feld{Schluessel: "erst_nach_anlauf", Beschriftung: "„Unter“ erst nach dem ersten Anlauf", Art: FeldJaNein, Hinweis: "z. B. Lüfter: ohne Lüfter kein Alarm"},
 		fGrenzen, fGleich)},
 	{Schluessel: "dienst", Name: "Dienst läuft", AmAgent: true, Felder: felder(
 		Feld{Schluessel: "name", Beschriftung: "Dienstname", Art: FeldText, Hinweis: "Windows-Dienst oder systemd-Unit"})},

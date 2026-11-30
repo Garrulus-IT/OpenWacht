@@ -22,14 +22,9 @@ import (
 	"github.com/garrulus-it/openwacht/internal/checks"
 )
 
-// MaxExtraOIDs: so viele eigene OIDs (und eigene Spalten) je Gerät prüft die
-// Form höchstens; ein Schutz vor kaputten Listen, keine Mengengrenze für
-// Sensoren (1.0.16, früher 32). Die Messwerte eines Geräts bleiben ohnehin
-// unter 512 KiB.
-const MaxExtraOIDs = 2048
-
-// MaxExtraOIDsAlt: Grenze der Sammler vor 1.0.16. Ihnen schickt die Zentrale
-// je Gerät höchstens so viele eigene OIDs und Spalten.
+// MaxExtraOIDsAlt: Grenze der Sammler vor 1.0.16 (sie lehnen mehr ganz ab).
+// Ab 1.0.16 gibt es keine Grenze für eigene OIDs und Spalten je Gerät; nur
+// Sammler vor 1.0.16 bekommen je Gerät höchstens so viele.
 const MaxExtraOIDsAlt = 32
 
 // ExtraValue: Wert einer eigenen OID. Genau eins von Number, Counter,
@@ -58,9 +53,6 @@ const MaxShownText = 50
 // CheckExtraShow prüft die Liste „Text anzeigen“ (Zentrale und Sammler): jede
 // OID gehört zu den eigenen OIDs und steht nur einmal darin.
 func CheckExtraShow(show, oids []string) error {
-	if len(show) > MaxExtraOIDs {
-		return fmt.Errorf("Text anzeigen: höchstens %d", MaxExtraOIDs)
-	}
 	for i, o := range show {
 		if !slices.Contains(oids, o) || slices.Contains(show[:i], o) {
 			return errors.New("Text anzeigen: OID fehlt unter den eigenen OIDs oder ist doppelt")
@@ -177,9 +169,6 @@ func (s *session) extra(snap *Snapshot, oids []string, wanted []TextZahl, show [
 
 // CheckExtraOIDs prüft eine Liste eigener OIDs (Zentrale und Sammler).
 func CheckExtraOIDs(oids []string) error {
-	if len(oids) > MaxExtraOIDs {
-		return fmt.Errorf("eigene OIDs: höchstens %d", MaxExtraOIDs)
-	}
 	for i, o := range oids {
 		if o == "" || len(o) > 200 || !validOID(o) || slices.Contains(oids[:i], o) {
 			return errors.New("eigene OIDs: ungültig oder doppelt")
@@ -189,9 +178,6 @@ func CheckExtraOIDs(oids []string) error {
 }
 
 func validateExtra(list []ExtraValue) error {
-	if len(list) > MaxExtraOIDs {
-		return fmt.Errorf("eigene: höchstens %d", MaxExtraOIDs)
-	}
 	var seen []string
 	for i, e := range list {
 		if e.OID == "" || len(e.OID) > 200 || !validOID(e.OID) || slices.Contains(seen, e.OID) {

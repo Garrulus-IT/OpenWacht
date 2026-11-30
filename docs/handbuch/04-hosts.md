@@ -47,6 +47,10 @@ nach Name, Adresse oder Gruppe und „alle“. Die Leiste unten wirkt auf alle m
   übersprungen wurde (z. B. SNMP-Sensoren bei Geräten ohne SNMP).
 - **Wartung …:** Wartung mit Dauer und Grund setzen; **Wartung beenden** für alle markierten in Wartung.
 - **Gruppe …:** einer Gruppe zuordnen oder aus ihr nehmen; geht nur für Geräte eines Mandanten.
+- **Sensor entfernen … (ab 1.0.16):** einen Sensor nach Namen an allen markierten Geräten löschen, zum Beispiel
+  „LANCOM: Lüfter“. Die Liste schlägt die Namen der Sensoren an den markierten Geräten vor, mit der Zahl der kritischen.
+  Mit **„Nur dort, wo er gerade kritisch ist“** bleiben die Sensoren an Geräten, an denen er passt. „Prüfen“ nennt erst
+  die Zahl, dann wird gelöscht (mit Verlauf und Zustand, im Audit-Log als `check.name_geloescht`).
 
 Jede Aktion läuft je Gerät mit deinen Rechten. Was scheitert, steht danach mit Grund da; der Rest ist erledigt.
 

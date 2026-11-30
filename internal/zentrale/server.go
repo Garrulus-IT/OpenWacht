@@ -289,6 +289,7 @@ type Server struct {
 	smsWatch          smsWatch
 	snmp              *snmp.Client
 	snmpProbeLimit    perKeyLimit
+	auslesen          auslesenSpeicher
 	// Sammler: Abruf der Geräteliste je Agent, Ergebnisse je Quelle
 	collectorListLimit   perKeyLimit
 	collectorResultLimit perKeyLimit
@@ -523,6 +524,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /api/v1/geraete/{id}/checks", protected(s.handleCheckCreate))
 	mux.Handle("PUT /api/v1/checks/{id}", protected(s.handleCheckUpdate))
 	mux.Handle("DELETE /api/v1/checks/{id}", protected(s.handleCheckDelete))
+	mux.Handle("POST /api/v1/checks/nach-name-loeschen", protected(s.handleCheckDeleteByName))
 	mux.Handle("POST /api/v1/geraete/{id}/checks/herkunft-loeschen", protected(s.handleCheckDeleteOrigin))
 	mux.Handle("POST /api/v1/checks/{id}/jetzt", protected(s.handleCheckNow))
 	mux.Handle("GET /api/v1/checks/{id}/verlauf", protected(s.handleCheckHistory))
@@ -560,6 +562,9 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("PUT /api/v1/geraete/{id}/snmp", protected(s.handleSNMPSet))
 	mux.Handle("DELETE /api/v1/geraete/{id}/snmp", protected(s.handleSNMPDelete))
 	mux.Handle("POST /api/v1/geraete/{id}/snmp/pruefen", protected(s.handleSNMPProbe))
+	mux.Handle("POST /api/v1/geraete/{id}/snmp/auslesen", protected(s.handleSNMPAuslesen))
+	mux.Handle("GET /api/v1/geraete/{id}/snmp/auslesen/{auftrag}", protected(s.handleSNMPAuslesenStand))
+	mux.Handle("GET /api/v1/geraete/{id}/snmp/auslesen/{auftrag}/datei", protected(s.handleSNMPAuslesenDatei))
 	mux.Handle("POST /api/v1/snmp/{id}/jetzt", protected(s.handleSNMPNow))
 	mux.Handle("PUT /api/v1/geraete/{id}/proxmox", protected(s.handlePVESet))
 	mux.Handle("DELETE /api/v1/geraete/{id}/proxmox", protected(s.handleSNMPDelete))

@@ -30,6 +30,7 @@ import { useQuelle } from "./quelle";
 import { bitrate, laufzeit, Pegel, prozent } from "./Pegel";
 import { bytes, vor } from "./zeit";
 import { TrapTeil } from "./Traps";
+import { OidsAuslesen } from "./OidsAuslesen";
 
 // Anzeige der v3-Verfahren
 export const authText: Record<string, string> = {
@@ -699,6 +700,8 @@ export function SnmpTeil(props: {
       {m && <SnmpVerlauf snmpId={q.id} schnittstellen={verlaufSchnittstellen(m, q.ueberwacht)} />}
 
       {q.traps && <TrapTeil q={q} darfPflegen={props.darfPflegen || props.darfAdmin} jetzt={props.jetzt} melden={props.melden} />}
+
+      {props.darfAdmin && <OidsAuslesen geraetId={props.g.id} geraetName={props.g.name} />}
 
       {(props.darfPflegen || props.darfAdmin) && (!props.ohneAktionen || entfernen) && (
         <div className="aktionen">

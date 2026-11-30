@@ -111,6 +111,24 @@ nas-archiv;10.20.0.30;Hauptsitz;;std-ping
 
 ![Vorschau mit einem Fehler (Gruppe fehlt)](bilder/import-vorschau.webp)
 
+## OIDs auslesen
+
+Welche OIDs kennt ein Modell wirklich, etwa für Lüfter oder Temperaturen? **OIDs auslesen …** (ab 1.0.16, nur Admins)
+steht im SNMP-Teil eines Geräts. Es liest einen Teilbaum, Standard `1.3.6.1.4.1` (private OIDs aller Hersteller), für
+LANCOM `1.3.6.1.4.1.2356`, für die Standard-MIB `1.3.6.1.2.1`, und bietet ihn als Textdatei an, im Format von
+`snmpwalk -On` mit Systembeschreibung und sysObjectID im Kopf.
+
+- Nur lesend (GETNEXT/GETBULK), höchstens 20 000 Zeilen; bei mehr steht „Gekürzt“ in der Datei.
+- Fragt die Zentrale das Gerät ab, liest sie sofort. Fragt ein **Sammler** ab, holt er den Auftrag beim nächsten
+  Abgleich und liest mit seinen Zugangsdaten und Netzen (Agent ab 1.0.16; sonst meldet die Seite nach zehn Minuten, dass
+  der Sammler den Auftrag nicht erledigt hat).
+- Die Datei kann **vertrauliche Werte** des Geräts enthalten. Die Zentrale speichert sie nicht in der Datenbank; sie
+  liegt eine Stunde im Speicher, nur für die Person, die ausgelesen hat. Das Auslesen steht im Audit-Log
+  (`snmp.ausgelesen`).
+
+Aus der Datei baut man eigene Sensoren (Typ „SNMP eigene OID“, [Kapitel 7](07-sensoren-und-vorlagen.md)) oder einen
+eigenen Vorlagensatz je Modell.
+
 ## Traps
 
 Der Trap-Dienst (eigener Prozess, Port 162/udp) nimmt v1/v2c-Traps und -Informs sowie v3 (authPriv) an. Zuordnung über

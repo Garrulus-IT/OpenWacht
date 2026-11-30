@@ -113,6 +113,11 @@ is multiplied by the factor and shown with the unit (°C, %, W, V, A, RPM, MB, G
 reports PoE power in tenths of a watt; with factor 0.1 and unit W it shows “81 W”. **Thresholds apply to the converted
 value**, here in watts.
 
+**“Below” thresholds only after the first start** (from 1.0.16, tick on the SNMP OID sensor): the “below” thresholds only
+apply once the value has been above 0. Meant for fans: a model without a fan reports 0 all the time and stays without
+alert (“Noch nie angelaufen”, never started); a fan that ran and stops alerts as usual. The central server remembers the
+first start per sensor. A fan that already stands still when the sensor is created is therefore not noticed.
+
 - Reading is read-only (GETNEXT/GETBULK), at most 2000 rows per column; with more, “nur die ersten 2000 Zeilen” (only the
   first 2000 rows) appears in the message.
 - Only the key figures are reported and stored, **never the row indices** (they often contain names) and never texts.
@@ -159,7 +164,9 @@ device, without going via the Sensor templates page. For several devices at once
 | **Citrix Cloud Connector** | services Agent System, WatchDog, Agent Discovery, AD Provider, Credential Provider, WebRelay, Message Broker, Remote Broker Provider (`XaXdCloudProxy`), STA, Config Synchronizer, High Availability (Local Host Cache), Remote HCL, Cloud Gateway, Monitor; VDA registration on port 80 | `-arten dienst` |
 | **Citrix Provisioning** | services Stream Service, SOAP Server, API, TFTP, PXE, Two-Stage Boot; SOAP port 54321 | `-arten dienst` |
 | **NetScaler** | via SNMP: CPU (80 %/95 %), memory (80 %/90 %), HA state, virtual servers down (critical from 1), services down (warning from 1), **shortest remaining validity of all certificates** (warning 30, critical 14 days), number of certificates; management certificate | none; SNMPv3 on the device ([chapter 6](06-snmp.md)) |
-| **LANCOM 3000** (from 1.0.8) | via SNMP, for switches of the GS-3000 series with LCOS SX 4.x: temperature 1 (80/90 °C), temperatures 2 and 3 (60/70 °C), fan (critical below 300 RPM), CPU over 10 s (85 %/95 %), PoE power in W, PoE budget, PoE supply on, PoE ports in error (warning from 1), PoE ports with power, from 1.0.10 LLDP neighbours (warning when none is left; set the threshold to the usual number) and the firmware version as text. The temperature thresholds are a default: look at your own values first, then adjust | none; SNMPv3 on the device ([chapter 6](06-snmp.md)) |
+| **LANCOM 3000** (from 1.0.8) | via SNMP, for switches of the GS-3000 series with LCOS SX 4.x: temperature 1 (80/90 °C), temperatures 2 and 3 (60/70 °C), fan (critical below 300 RPM, from 1.0.16 only after the first start), CPU over 10 s (85 %/95 %), PoE power in W, PoE budget, PoE supply on, PoE ports in error (warning from 1), PoE ports with power, from 1.0.10 LLDP neighbours (warning when none is left; set the threshold to the usual number) and the firmware version as text. The temperature thresholds are a default: look at your own values first, then adjust | none; SNMPv3 on the device ([chapter 6](06-snmp.md)) |
+| **LANCOM GS-3510XP**, **GS-3628XUP**, **GS-3652XP** (from 1.0.16) | the same sensors as “LANCOM 3000”, but only for the respective model (model filter): applied to a group with mixed models, each set only creates sensors on its devices. Measured on the GS-3628XUP | none; SNMPv3 on the device |
+| **LANCOM GS-4530XP**, **XS-6128QF** (from 1.0.16) | via SNMP, for LCOS SX 5.x (LCOS-SX-GENERAL-MIB): highest temperature (70/80 °C, default), temperature sensors critical, fan failed, slowest fan (display), power supply failed, LLDP neighbours; the GS-4530XP also PoE. Models without fans have no rows and stay at 0. **Not yet measured on a device**: check with “OIDs auslesen” ([chapter 6](06-snmp.md)) | none; SNMPv3 on the device |
 | **Aruba 2530**, **Aruba 2930**, **Aruba 5400R** (from 1.0.13) | via SNMP, for switches with ArubaOS-Switch: CPU (85 %/95 %), free memory in MB, hardware faulty (fan, power supply, over-temperature; critical from 1) and with warning, PoE power and PoE budget across all modules or stack members, PoE supply faulty, PoE ports in error and with power, LLDP neighbours and the firmware version as text. 2930 and 5400R also the temperature (50/60 °C, default); the 2530 has no sensor. 5400R also power supplies delivering power (critical below 2; set to the number installed) and power supply failed. The OIDs come from HPE's documentation and have not yet been measured on every model | none; SNMP on the device ([chapter 6](06-snmp.md)) |
 
 ![Swyx sensors on a device](../handbuch/bilder/host-sensoren-swyx.webp)
@@ -224,6 +231,11 @@ set and sets per tenant are not limited.
   admins create, change and delete. Subtenants do not see their parents’ sets.
 - To change an entry (for example a service name), adjust the template as your own template, remove the old entry from
   the set and add your own template.
+- **Only for models (from 1.0.16):** every entry has a field “alle Modelle” (all models). If it holds texts (separated by
+  commas, for example `GS-3628XUP, GS-3652XP`), “Anwenden” creates the sensor only on devices whose system description
+  or sysObjectID contains one of them (case-insensitive). Other devices are listed as skipped with “Modell passt nicht”
+  (model does not match), devices without SNMP system data with “Modell unbekannt” (model unknown). This way a set can be
+  applied to a group with mixed models. The system description is shown in the SNMP part of the device.
 
 ## Marker colours
 

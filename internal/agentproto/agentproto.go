@@ -32,6 +32,8 @@ const (
 	// Sammler (Etappe 15): Geräteliste abholen, Ergebnis einer Abfrage senden
 	PathCollectorDevices = "/agent/v1/sammler/geraete"
 	PathCollectorResult  = "/agent/v1/sammler/ergebnis"
+	// 1.0.16: OIDs auslesen im Auftrag eines Admins
+	PathCollectorAuslesen = "/agent/v1/sammler/auslesen"
 )
 
 // --- Registrierungs-Token -------------------------------------------------------
@@ -197,9 +199,12 @@ const (
 	// MaxCollectorDevicesAlt: Sammler vor 1.0.16 nehmen höchstens so viele
 	// Geräte an; neuere melden „ohne_grenze“ und bekommen alle.
 	MaxCollectorDevicesAlt = 500
-	// MaxCollectorResultBytes: Messwerte (≤ 512 KiB gespeichert) plus Rahmen
-	MaxCollectorResultBytes = 640 << 10
+	// MaxCollectorResultBytes: Messwerte eines Geräts plus Rahmen (1.0.16:
+	// so groß, dass beliebig viele eigene OIDs und Schnittstellen passen)
+	MaxCollectorResultBytes = 40 << 20
 	MaxCollectorListBytes   = 4 << 10
+	// MaxCollectorAuslesenBytes: Ergebnis von „OIDs auslesen“ (bis 20 000 Zeilen)
+	MaxCollectorAuslesenBytes = 16 << 20
 )
 
 func checkText(field, s string, max int) error {
@@ -356,6 +361,8 @@ type CollectorDevicesResponse struct {
 	Unchanged bool              `json:"unveraendert"`
 	Devices   []CollectorDevice `json:"geraete"` // nur wenn geändert
 	Due       []string          `json:"faellig"` // IDs, die jetzt abgefragt werden sollen
+	// Auslesen (1.0.16): Aufträge „OIDs auslesen“, auch bei unveränderter Liste
+	Auslesen []CollectorAuslesen `json:"auslesen,omitempty"`
 }
 
 // CollectorDevice: ein Gerät, das der Sammler abfragt (nur lesend: GET,
@@ -405,4 +412,33 @@ type CollectorResult struct {
 	OK       bool            `json:"ok"`
 	Error    string          `json:"fehler,omitempty"`
 	Snapshot json.RawMessage `json:"messwerte,omitempty"`
+}
+
+// CollectorAuslesen: Auftrag, einen Teilbaum eines Geräts zu lesen (1.0.16).
+type CollectorAuslesen struct {
+	ID     string `json:"id"`
+	Quelle string `json:"quelle"`
+	Basis  string `json:"teilbaum"`
+}
+
+// CollectorAuslesenErgebnis: Antwort des Sammlers. Genau eins von Fehler und
+// Zeilen ist gesetzt.
+type CollectorAuslesenErgebnis struct {
+	ID       string                   `json:"id"`
+	Quelle   string                   `json:"quelle"`
+	Fehler   string                   `json:"fehler,omitempty"`
+	Zeilen   []CollectorAuslesenZeile `json:"zeilen,omitempty"`
+	Gekuerzt bool                     `json:"gekuerzt,omitempty"`
+	System   *CollectorSystem         `json:"system,omitempty"`
+}
+
+type CollectorAuslesenZeile struct {
+	OID  string `json:"oid"`
+	Typ  string `json:"typ"`
+	Wert string `json:"wert"`
+}
+
+type CollectorSystem struct {
+	Descr    string `json:"beschreibung"`
+	ObjectID string `json:"objekt_id"`
 }

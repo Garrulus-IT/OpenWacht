@@ -315,7 +315,7 @@ func (s *Server) handleMaintenanceOverview(w http.ResponseWriter, r *http.Reques
 			LEFT JOIN openwacht.checks c ON c.id = m.check_id
 			JOIN openwacht.devices d ON d.id = coalesce(m.device_id, c.device_id)
 			WHERE m.ends_at > now() AND ($1 = '' OR m.tenant_id = $1::uuid)
-			ORDER BY m.ends_at, lower(d.name) LIMIT 2000`, filter)
+			ORDER BY m.ends_at, lower(d.name)`, filter)
 		if err != nil {
 			return 0, nil, err
 		}
@@ -342,7 +342,7 @@ func (s *Server) handleMaintenanceOverview(w http.ResponseWriter, r *http.Reques
 			LEFT JOIN openwacht.devices cd ON cd.id = c.device_id
 			LEFT JOIN openwacht.device_groups g ON g.id = w.group_id
 			WHERE ($1 = '' OR w.tenant_id = $1::uuid)
-			ORDER BY lower(w.name) LIMIT 2000`, filter)
+			ORDER BY lower(w.name)`, filter)
 		if err != nil {
 			return 0, nil, err
 		}
@@ -394,7 +394,7 @@ func (s *Server) handleMaintenanceOverview(w http.ResponseWriter, r *http.Reques
 			UNION ALL
 			SELECT 'sensor', c.id::text, c.tenant_id::text, c.name, d.name FROM openwacht.checks c JOIN openwacht.devices d ON d.id = c.device_id
 				WHERE ($1 = '' OR c.tenant_id = $1::uuid)
-			LIMIT 10000`, filter)
+			`, filter)
 		if err != nil {
 			return 0, nil, err
 		}
@@ -408,7 +408,7 @@ func (s *Server) handleMaintenanceOverview(w http.ResponseWriter, r *http.Reques
 		}
 		type grp struct{ id, tenant, name, parent string }
 		rows, err = tx.Query(ctx, `SELECT id::text, tenant_id::text, name, coalesce(parent_id::text, '') FROM openwacht.device_groups
-			WHERE ($1 = '' OR tenant_id = $1::uuid) LIMIT 5000`, filter)
+			WHERE ($1 = '' OR tenant_id = $1::uuid)`, filter)
 		if err != nil {
 			return 0, nil, err
 		}

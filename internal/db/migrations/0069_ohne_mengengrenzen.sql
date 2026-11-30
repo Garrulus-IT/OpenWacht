@@ -995,3 +995,9 @@ AS $function$
        AND c.enabled AND openwacht.is_agent_kind(c.kind)
      ORDER BY c.id
 $function$;
+
+-- Messwerte eines SNMP-Geräts: 32 MiB statt 512 KiB, damit beliebig viele
+-- eigene OIDs, Spalten und Schnittstellen passen.
+ALTER TABLE openwacht.snmp_sources DROP CONSTRAINT snmp_sources_snapshot_check;
+ALTER TABLE openwacht.snmp_sources ADD CONSTRAINT snmp_sources_snapshot_check
+    CHECK (jsonb_typeof(snapshot) = 'object' AND octet_length(snapshot::text) <= 33554432);

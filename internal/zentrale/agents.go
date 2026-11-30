@@ -168,6 +168,7 @@ func (s *Server) AgentHandler() http.Handler {
 	mux.Handle("POST "+agentproto.PathUpdateBinary, s.requireAgent(http.HandlerFunc(s.handleAgentUpdateBinary)))
 	mux.Handle("POST "+agentproto.PathCollectorDevices, s.requireAgent(http.HandlerFunc(s.handleCollectorDevices)))
 	mux.Handle("POST "+agentproto.PathCollectorResult, s.requireAgent(http.HandlerFunc(s.handleCollectorResult)))
+	mux.Handle("POST "+agentproto.PathCollectorAuslesen, s.requireAgent(http.HandlerFunc(s.handleCollectorAuslesen)))
 	mux.Handle("POST "+agentproto.PathSensorJobs, s.requireAgent(http.HandlerFunc(s.handleSensorJobs)))
 	mux.Handle("POST "+agentproto.PathSensorResults, s.requireAgent(http.HandlerFunc(s.handleSensorResults)))
 	mux.HandleFunc("GET "+PathDownload+"{os}/{arch}", s.handleDownloadBinary)

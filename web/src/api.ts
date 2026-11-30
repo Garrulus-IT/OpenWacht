@@ -243,6 +243,7 @@ export interface CheckZiel {
   einheit?: string;
   // 1.0.10, snmp_oid: den Text des Geräts selbst als Messwert anzeigen
   text_zeigen?: boolean;
+  erst_nach_anlauf?: boolean;
   // 1.0.5: automatische Windows-Dienste, die nicht zählen
   ausnahmen?: string[];
 }
@@ -253,6 +254,7 @@ export interface VorlagenSatz {
   name: string;
   notiz: string;
   sensoren: Vorlage[];
+  modelle?: string[]; // 1.0.16: Satz nur für diese Modelle
   // nur eigene Sätze (0.46.0)
   mandant_id?: string;
   geaendert?: string;
@@ -272,6 +274,7 @@ export interface Vorlage {
   geaendert?: string;
   kennfarbe_id?: string; // 1.0.1: nur in eigenen Vorlagensätzen
   fehlversuche?: number | null; // 1.0.6: null = Standard der Zentrale
+  modelle?: string[]; // 1.0.16: nur für diese Modelle (Vorlagensätze)
 }
 
 export interface Check {

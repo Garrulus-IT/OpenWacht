@@ -534,6 +534,8 @@ export function CheckFormular(props: {
   const [einheit, setEinheit] = useState(z.einheit ?? "");
   // 1.0.10: Text des Geräts anzeigen
   const [textZeigen, setTextZeigen] = useState(z.text_zeigen ?? false);
+  // 1.0.16: „Unter“-Schwellen erst nach dem ersten Anlauf (Lüfter)
+  const [anlauf, setAnlauf] = useState(z.erst_nach_anlauf ?? false);
   const [objekt, setObjekt] = useState(z.objekt ?? "");
   const [indikator, setIndikator] = useState(z.indikator ?? "");
   const [instanz, setInstanz] = useState(z.instanz ?? "");
@@ -636,6 +638,7 @@ export function CheckFormular(props: {
             ? { zahl_aus_text: ausText, ...(ausText === "nte" ? { zahl_nr: zahlNr } : {}), ...(ausText === "nach" ? { zahl_nach: zahlNach } : {}) }
             : {}),
           ...(text ? { text_zeigen: true } : { faktor: zahl(faktor), ...(einheit ? { einheit } : {}) }),
+          ...(anlauf && vergleich === "zahl" && !text && !rate ? { erst_nach_anlauf: true } : {}),
         });
       }
       case "dienst":
@@ -977,6 +980,15 @@ export function CheckFormular(props: {
               <label className="haken">
                 <input type="checkbox" checked={textZeigen} onChange={(e) => setTextZeigen(e.target.checked)} />
                 <span>Text des Geräts anzeigen, z. B. die Firmware-Version</span>
+              </label>
+            )}
+            {!rate && !textZeigen && vergleich === "zahl" && (
+              <label className="haken">
+                <input type="checkbox" checked={anlauf} onChange={(e) => setAnlauf(e.target.checked)} />
+                <span>
+                  „Unter“-Schwellen erst nach dem ersten Anlauf (z. B. Lüfter: Modelle ohne Lüfter melden immer 0 und bleiben ohne
+                  Alarm; ein Lüfter, der lief und steht, alarmiert)
+                </span>
               </label>
             )}
             {!spalte && !rate && !ausText && textZeigen && (

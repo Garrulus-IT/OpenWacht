@@ -119,6 +119,24 @@ nas-archiv;10.20.0.30;Hauptsitz;;std-ping
 
 ![Preview with an error (group missing)](../handbuch/bilder/import-vorschau.webp)
 
+## Reading OIDs
+
+Which OIDs does a model really know, for fans or temperatures, say? **OIDs auslesen …** (read OIDs; from 1.0.16, admins
+only) is in the SNMP part of a device. It reads a subtree, by default `1.3.6.1.4.1` (private OIDs of all vendors), for
+LANCOM `1.3.6.1.4.1.2356`, for the standard MIB `1.3.6.1.2.1`, and offers it as a text file in the format of
+`snmpwalk -On`, with system description and sysObjectID in the header.
+
+- Read-only (GETNEXT/GETBULK), at most 20,000 lines; with more, the file says “Gekürzt” (truncated).
+- If the central server polls the device, it reads right away. If a **collector** polls it, the collector picks up the
+  job at its next sync and reads with its own credentials and networks (agent from 1.0.16; otherwise the page reports
+  after ten minutes that the collector did not do the job).
+- The file can contain **confidential values** of the device. The central server does not store it in the database; it
+  stays in memory for one hour, only for the person who read it. Reading is recorded in the audit log
+  (`snmp.ausgelesen`).
+
+From the file you build your own sensors (type “SNMP eigene OID”, [chapter 7](07-sensoren-und-vorlagen.md)) or your own
+template set per model.
+
 ## Traps
 
 The trap service (separate process, port 162/udp) accepts v1/v2c traps and informs as well as v3 (authPriv). Assignment

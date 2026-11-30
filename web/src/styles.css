@@ -6102,3 +6102,9 @@ td > .kenn-marke:first-child {
 .sensoren-tabelle td:last-child select {
   max-width: 8.5rem;
 }
+
+/* 1.0.16: „nur für Modelle“ an Einträgen eines Vorlagensatzes */
+.modelle-feld {
+  min-width: 10rem;
+  flex: 1 1 10rem;
+}

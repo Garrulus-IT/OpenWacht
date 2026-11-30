@@ -124,6 +124,8 @@ type session struct {
 	version string
 	// Anzahl Anfragen, Schutz gegen Geräte, die endlos antworten
 	requests int
+	// maxRequests: eigene Grenze (Auslesen); 0 = maxRequests
+	maxRequests int
 }
 
 const maxRequests = 2000
@@ -234,7 +236,11 @@ func describe(err error) error {
 
 func (s *session) count() error {
 	s.requests++
-	if s.requests > maxRequests {
+	limit := maxRequests
+	if s.maxRequests > 0 {
+		limit = s.maxRequests
+	}
+	if s.requests > limit {
 		return ErrTooMuch
 	}
 	return nil

@@ -4,6 +4,17 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 
 ## Unveröffentlicht
 
+- **Lüfter und Modelle.** Vorlagensätze kennen „nur für Modelle“: Ein Eintrag wird nur an Geräten angelegt, deren
+  Systembeschreibung oder sysObjectID passt. Neue eingebaute Sätze je LANCOM-Modell: GS-3510XP, GS-3628XUP, GS-3652XP
+  (LCOS SX 4.x) und GS-4530XP, XS-6128QF (LCOS SX 5.x, nach MIB, noch nicht gemessen). SNMP-OID-Sensoren können
+  „Unter“-Schwellen erst nach dem ersten Anlauf prüfen: Modelle ohne Lüfter melden 0 und bleiben ohne Alarm; der Lüfter
+  im Satz „LANCOM 3000“ tut das jetzt (Migration 0070). Bereits angelegte Lüfter-Sensoren bleiben, wie sie sind.
+- **Sensor entfernen für mehrere Geräte.** In „Mehrere bearbeiten“ einen Sensor nach Namen an allen markierten Geräten
+  löschen, wahlweise nur dort, wo er gerade kritisch ist.
+- **OIDs auslesen.** Admins lesen im SNMP-Teil eines Geräts einen Teilbaum und laden ihn als Textdatei herunter (wie
+  snmpwalk), direkt von der Zentrale oder über den Sammler (Agent ab 1.0.16). Nichts davon wird gespeichert.
+- **Fehler behoben:** Eigene Vorlagensätze mit „Fehlversuche bis zum Alarm“ an einem Eintrag lehnte die Datenbank ab
+  („Ungültige Eingabe“).
 - **Keine Mengengrenzen mehr.** Geräte, Sensoren, SNMP-Sensoren je Gerät, Gruppen, Vorlagen und Vorlagensätze (auch
   Sensoren je Satz), Trap-Regeln, Wartungsfenster, Alarmkanäle und ihre Empfänger (Mail und SMS), API-Tokens,
   SNMP-Profile, überwachte Schnittstellen, freigegebene Netze, Alarmziele, Widgets und Seiten der Startseite sind nicht

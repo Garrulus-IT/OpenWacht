@@ -67,7 +67,7 @@ func TestEvalOID(t *testing.T) {
 			snapAt(now, snmp.ExtraValue{OID: o, Counter: u(10), Bits: 32}), snapAt(now.Add(-10*time.Second), snmp.ExtraValue{OID: o, Counter: u(1<<32 - 10), Bits: 32}),
 			false, true, checks.OK, "vorhanden"},
 	} {
-		res, rec := evalOID(spec(tc.spec), tc.cur, tc.prev, tc.rebooted)
+		res, rec := evalOID(spec(tc.spec), tc.cur, tc.prev, tc.rebooted, nil)
 		if rec != tc.record || rec && (res.Status != tc.status || !strings.Contains(res.Message, tc.in)) {
 			t.Errorf("%s: %v %+v", tc.name, rec, res)
 		}
@@ -304,7 +304,7 @@ func TestEvalSpalte(t *testing.T) {
 		{"zu viele Werte", `{"oid":"` + o + `","zusammenfassung":"anzahl_gleich","vergleichswert":1,"kritisch_ueber":0}`, cut, true, checks.Unknown, "zu viele", ""},
 		{"gekürzt", `{"oid":"` + o + `","zusammenfassung":"maximum","warnung_ueber":100}`, cut, true, checks.Warn, "nur die ersten 2000", "900"},
 	} {
-		res, rec := evalOID(spec(tc.spec), tc.cur, nil, false)
+		res, rec := evalOID(spec(tc.spec), tc.cur, nil, false, nil)
 		if rec != tc.record || rec && (res.Status != tc.status || !strings.Contains(res.Message, tc.in) || res.Metric != tc.metr) {
 			t.Errorf("%s: %v %+v", tc.name, rec, res)
 		}
@@ -419,7 +419,7 @@ func TestEvalOIDZahlAusText(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", tc.name, err)
 		}
-		res, record := evalOID(sp, tc.cur, nil, false)
+		res, record := evalOID(sp, tc.cur, nil, false, nil)
 		if !record || res.Status != tc.status || !strings.Contains(res.Message, tc.in) || res.Metric != tc.metric {
 			t.Errorf("%s: record=%v %+v", tc.name, record, res)
 		}
@@ -483,7 +483,7 @@ func TestEvalOIDTextAnzeigen(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", tc.name, err)
 		}
-		res, record := evalOID(sp, tc.cur, nil, false)
+		res, record := evalOID(sp, tc.cur, nil, false, nil)
 		if !record || res.Status != tc.status || !strings.Contains(res.Message, tc.in) || res.Metric != tc.metric {
 			t.Errorf("%s: record=%v %+v", tc.name, record, res)
 		}
@@ -547,9 +547,57 @@ func TestEvalOIDDauer(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", tc.name, err)
 		}
-		res, record := evalOID(sp, tc.cur, nil, false)
+		res, record := evalOID(sp, tc.cur, nil, false, nil)
 		if !record || res.Status != tc.status || !strings.Contains(res.Message, tc.in) || res.Metric != tc.metric {
 			t.Errorf("%s: record=%v %+v", tc.name, record, res)
 		}
+	}
+}
+
+// 1.0.16: „erst nach Anlauf“ – ein Lüfter, der nie lief, alarmiert nicht;
+// einer, der lief und steht, schon.
+func TestEvalOIDErstNachAnlauf(t *testing.T) {
+	now := time.Now()
+	f := func(v float64) *float64 { return &v }
+	const o = "1.3.6.1.4.1.2356.100.1.1.3.1.6.1.1"
+	sp, err := checks.Parse("snmp_oid", []byte(`{"oid":"`+o+`","kritisch_unter":300,"einheit":"RPM","erst_nach_anlauf":true}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	gelaufen := false
+	anlauf := func(laeuft bool) bool { gelaufen = gelaufen || laeuft; return gelaufen }
+	for i, tc := range []struct {
+		wert   float64
+		status string
+	}{{0, checks.OK}, {0, checks.OK}, {4800, checks.OK}, {0, checks.Crit}, {120, checks.Crit}} {
+		res, _ := evalOID(sp, snapAt(now, snmp.ExtraValue{OID: o, Number: f(tc.wert)}), nil, false, anlauf)
+		if res.Status != tc.status {
+			t.Errorf("%d: Wert %v → %s %q, erwartet %s", i, tc.wert, res.Status, res.Message, tc.status)
+		}
+	}
+	// ohne die Einstellung wie bisher
+	sp.ErstNachAnlauf = false
+	if res, _ := evalOID(sp, snapAt(now, snmp.ExtraValue{OID: o, Number: f(0)}), nil, false, nil); res.Status != checks.Crit {
+		t.Errorf("ohne Anlauf: %s", res.Status)
+	}
+}
+
+// Die Datenbank merkt sich den Anlauf je Sensor.
+func TestCheckAnlaufDB(t *testing.T) {
+	verwaltungSetup(t)
+	ctx := context.Background()
+	r := newDevice(t, "v_fw", "Fertigung", "AN Switch", "")
+	expectStatus(t, "Gerät", r, 201)
+	var id string
+	if err := owner.QueryRow(ctx, `INSERT INTO openwacht.checks (device_id, name, kind, target, interval_s)
+		VALUES ($1, 'AN Ping', 'ping', '{"host":"an.lan"}', 60) RETURNING id::text`, r.body["id"]).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	var a, b, c bool
+	pool.QueryRow(ctx, `SELECT openwacht.check_anlauf($1, false)`, id).Scan(&a)
+	pool.QueryRow(ctx, `SELECT openwacht.check_anlauf($1, true)`, id).Scan(&b)
+	pool.QueryRow(ctx, `SELECT openwacht.check_anlauf($1, false)`, id).Scan(&c)
+	if a || !b || !c {
+		t.Errorf("Anlauf: %v %v %v", a, b, c)
 	}
 }

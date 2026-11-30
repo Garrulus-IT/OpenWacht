@@ -333,6 +333,7 @@ export function SensorVorlagen({ bereich, melden }: { bereich: Bereich; melden: 
                       {s.mandant_id && bereich.mehrere && <span className="mandant-marke">{mandantName(bereich, s.mandant_id)}</span>}
                     </td>
                     <td className="klein umbruch">
+                      {s.modelle && s.modelle.length > 0 && <span className="marke">nur {s.modelle.join(", ")}</span>}{" "}
                       <span className="satz-anzahl">{s.sensoren.length} Sensoren:</span>{" "}
                       {s.sensoren.map((v) => v.name.replace(/^[^:]+:\s*/, "")).join(" · ")}
                     </td>
@@ -426,6 +427,7 @@ function SatzFormular(props: {
         notiz: v.notiz,
         ...(v.kennfarbe_id ? { kennfarbe_id: v.kennfarbe_id } : {}),
         ...(v.fehlversuche ? { fehlversuche: v.fehlversuche } : {}),
+        ...(v.modelle?.some((m) => m.trim()) ? { modelle: v.modelle.map((m) => m.trim()).filter(Boolean) } : {}),
       })),
     };
     try {
@@ -479,6 +481,28 @@ function SatzFormular(props: {
                     ))}
                   </select>
                 )}
+                <input
+                  className="modelle-feld"
+                  aria-label={`Nur für Modelle: ${v.name}`}
+                  placeholder="alle Modelle"
+                  title="Nur für Geräte, deren Systembeschreibung oder sysObjectID einen dieser Texte enthält (mit Komma trennen), z. B. GS-3628XUP"
+                  value={(v.modelle ?? []).join(", ")}
+                  onChange={(e) =>
+                    setEintraege(
+                      eintraege.map((x, j) =>
+                        j === i
+                          ? {
+                              ...x,
+                              modelle: e.target.value
+                                .split(",")
+                                .map((m) => m.trimStart())
+                                .filter((m, k, a) => m !== "" || k === a.length - 1),
+                            }
+                          : x,
+                      ),
+                    )
+                  }
+                />
                 <button
                   type="button"
                   className="knopf knopf-klein"

@@ -111,6 +111,11 @@ type Spec struct {
 	// Text gespeichert wird; gilt nur für Sensoren, an denen es jemand
 	// ausdrücklich einschaltet. Gespeichert wird der letzte Text, gekürzt.
 	TextShow bool `json:"text_zeigen,omitempty"`
+	// 1.0.16, SNMP-OID: „Unter“-Schwellen erst nach dem ersten Anlauf, also
+	// wenn der Wert einmal über 0 lag (Lüfter: Modelle ohne Lüfter melden
+	// dauerhaft 0 und bleiben ohne Alarm; ein Lüfter, der lief und steht,
+	// alarmiert).
+	ErstNachAnlauf bool `json:"erst_nach_anlauf,omitempty"`
 	// 1.0.8, SNMP-OID: Faktor (0 = 1) und Einheit für die Anzeige. Schwellen
 	// gelten auf den umgerechneten Wert.
 	Factor float64 `json:"faktor,omitempty"`
@@ -185,7 +190,8 @@ var allowedFields = map[string][]string{
 	"tcp_banner": {"host", "port", "tls", "enthaelt", "timeout_s", "ca_pem"},
 	"ntp":        {"host", "port", "abweichung_warnung_ms", "abweichung_kritisch_ms", "timeout_s"},
 	"snmp_oid": {"oid", "rate", "warnung_ueber", "kritisch_ueber", "warnung_unter", "kritisch_unter", "gleich",
-		"zusammenfassung", "vergleichswert", "zahl_aus_text", "zahl_nr", "zahl_nach", "faktor", "einheit", "text_zeigen"},
+		"zusammenfassung", "vergleichswert", "zahl_aus_text", "zahl_nr", "zahl_nach", "faktor", "einheit", "text_zeigen",
+		"erst_nach_anlauf"},
 	"dienst":  {"name"},
 	"prozess": {"name", "mindestens", "hoechstens"},
 	"datei":   {"pfad", "ordner", "warnung_stunden", "kritisch_stunden", "mindestgroesse"},
@@ -250,6 +256,7 @@ func (s *Spec) setFields() []string {
 	add(s.TextIndex != 0, "zahl_nr")
 	add(s.TextAfter != "", "zahl_nach")
 	add(s.TextShow, "text_zeigen")
+	add(s.ErstNachAnlauf, "erst_nach_anlauf")
 	add(s.Factor != 0, "faktor")
 	add(s.Unit != "", "einheit")
 	add(len(s.Exceptions) > 0, "ausnahmen")

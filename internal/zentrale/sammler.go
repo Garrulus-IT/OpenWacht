@@ -194,6 +194,7 @@ func (s *Server) handleCollectorDevices(w http.ResponseWriter, r *http.Request) 
 	if in.State != "" && in.State == out.State {
 		out.Unchanged, out.Devices = true, nil
 	}
+	out.Auslesen = s.auslesen.fuerSammler(ident.ID, s.now())
 	writeJSON(w, http.StatusOK, out)
 }
 
@@ -285,7 +286,7 @@ func (s *Server) handleCollectorResult(w http.ResponseWriter, r *http.Request) {
 		}
 		// Gespeichert wird die geprüfte Struktur, nicht der Text des Agents.
 		var err error
-		if raw, err = json.Marshal(&snap); err != nil || len(raw) > 512<<10 {
+		if raw, err = json.Marshal(&snap); err != nil || len(raw) > maxSNMPSnapshot {
 			writeError(w, http.StatusRequestEntityTooLarge, ErrSnapshotTooLarge.Error())
 			return
 		}

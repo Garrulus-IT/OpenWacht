@@ -49,6 +49,11 @@ filter by name, address or group and “alle” (all). The bar at the bottom act
 - **Wartung …** (maintenance): set maintenance with duration and reason; **Wartung beenden** (end maintenance) for all
   marked devices in maintenance.
 - **Gruppe …** (group): assign to a group or remove from it; only works for devices of one tenant.
+- **Sensor entfernen …** (remove sensor; from 1.0.16): delete a sensor by name on all marked devices, for example
+  “LANCOM: Lüfter”. The list suggests the names of the sensors on the marked devices, with the number of critical ones.
+  With **“Nur dort, wo er gerade kritisch ist”** (only where it is critical right now) the sensors stay on devices where
+  they fit. “Prüfen” (check) first states the number, then it is deleted (with history and state, in the audit log as
+  `check.name_geloescht`).
 
 Each action runs per device with your rights. Whatever fails is listed afterwards with the reason; the rest is done.
 

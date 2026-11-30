@@ -111,6 +111,11 @@ Spalte: Der Wert wird mit dem Faktor malgenommen und mit der Einheit gezeigt (°
 dBm). Beispiel: Ein Switch meldet die PoE-Leistung in Zehntel-Watt, mit Faktor 0,1 und Einheit W steht dort „81 W“.
 **Schwellen gelten auf den umgerechneten Wert**, hier also in Watt.
 
+**„Unter“-Schwellen erst nach dem ersten Anlauf** (ab 1.0.16, Haken am SNMP-OID-Sensor): Die Schwellen „unter“ gelten
+erst, wenn der Wert einmal über 0 lag. Gedacht für Lüfter: Ein Modell ohne Lüfter meldet dauerhaft 0 und bleibt ohne
+Alarm („Noch nie angelaufen“); ein Lüfter, der lief und steht, alarmiert wie gewohnt. Die Zentrale merkt sich den ersten
+Anlauf je Sensor. Ein Lüfter, der schon beim Anlegen des Sensors steht, fällt damit nicht auf.
+
 - Gelesen wird nur lesend (GETNEXT/GETBULK), höchstens 2000 Zeilen je Spalte; bei mehr steht „nur die ersten 2000
   Zeilen“ in der Meldung.
 - Gemeldet und gespeichert werden nur die Kennzahlen, **nie die Indizes der Zeilen** (darin stehen oft Namen) und nie
@@ -158,7 +163,9 @@ an, ohne Umweg über die Seite Sensor-Vorlagen. Für mehrere Geräte auf einmal:
 | **Citrix Cloud Connector** | Dienste Agent System, WatchDog, Agent Discovery, AD Provider, Credential Provider, WebRelay, Message Broker, Remote Broker Provider (`XaXdCloudProxy`), STA, Config Synchronizer, High Availability (Local Host Cache), Remote HCL, Cloud Gateway, Monitor; VDA-Anmeldung auf Port 80 | `-arten dienst` |
 | **Citrix Provisioning** | Dienste Stream Service, SOAP Server, API, TFTP, PXE, Two-Stage Boot; SOAP-Port 54321 | `-arten dienst` |
 | **NetScaler** | über SNMP: CPU (80 %/95 %), Speicher (80 %/90 %), HA-Zustand, virtuelle Server down (ab 1 kritisch), Dienste down (Warnung ab 1), **kürzeste Restlaufzeit aller Zertifikate** (Warnung 30, kritisch 14 Tage), Zahl der Zertifikate; Zertifikat der Verwaltung | keine; SNMPv3 am Gerät ([Kapitel 6](06-snmp.md)) |
-| **LANCOM 3000** (ab 1.0.8) | über SNMP, für Switche der Serie GS-3000 mit LCOS SX 4.x: Temperatur 1 (80/90 °C), Temperatur 2 und 3 (60/70 °C), Lüfter (kritisch unter 300 RPM), CPU über 10 s (85 %/95 %), PoE-Leistung in W, PoE-Budget, PoE-Versorgung an, PoE-Ports im Fehler (Warnung ab 1), PoE-Ports mit Strom, ab 1.0.10 LLDP-Nachbarn (Warnung, wenn keiner mehr da ist; Schwelle auf die übliche Zahl setzen) und die Firmware-Version als Text. Die Schwellen der Temperaturen sind eine Vorbelegung: erst die eigenen Werte ansehen, dann anpassen | keine; SNMPv3 am Gerät ([Kapitel 6](06-snmp.md)) |
+| **LANCOM 3000** (ab 1.0.8) | über SNMP, für Switche der Serie GS-3000 mit LCOS SX 4.x: Temperatur 1 (80/90 °C), Temperatur 2 und 3 (60/70 °C), Lüfter (kritisch unter 300 RPM, ab 1.0.16 erst nach dem ersten Anlauf), CPU über 10 s (85 %/95 %), PoE-Leistung in W, PoE-Budget, PoE-Versorgung an, PoE-Ports im Fehler (Warnung ab 1), PoE-Ports mit Strom, ab 1.0.10 LLDP-Nachbarn (Warnung, wenn keiner mehr da ist; Schwelle auf die übliche Zahl setzen) und die Firmware-Version als Text. Die Schwellen der Temperaturen sind eine Vorbelegung: erst die eigenen Werte ansehen, dann anpassen | keine; SNMPv3 am Gerät ([Kapitel 6](06-snmp.md)) |
+| **LANCOM GS-3510XP**, **GS-3628XUP**, **GS-3652XP** (ab 1.0.16) | dieselben Sensoren wie „LANCOM 3000“, aber nur für das jeweilige Modell (Modell-Filter): Auf eine Gruppe mit gemischten Modellen angewandt, legt jeder Satz nur an seinen Geräten an. Gemessen ist der GS-3628XUP | keine; SNMPv3 am Gerät |
+| **LANCOM GS-4530XP**, **XS-6128QF** (ab 1.0.16) | über SNMP, für LCOS SX 5.x (LCOS-SX-GENERAL-MIB): höchste Temperatur (70/80 °C, Vorbelegung), Temperaturfühler kritisch, Lüfter ausgefallen, langsamster Lüfter (Anzeige), Netzteil ausgefallen, LLDP-Nachbarn; der GS-4530XP dazu PoE. Modelle ohne Lüfter haben keine Zeilen und bleiben bei 0. **Noch nicht an einem Gerät gemessen**: mit „OIDs auslesen“ ([Kapitel 6](06-snmp.md)) prüfen | keine; SNMPv3 am Gerät |
 | **Aruba 2530**, **Aruba 2930**, **Aruba 5400R** (ab 1.0.13) | über SNMP, für Switche mit ArubaOS-Switch: CPU (85 %/95 %), freier Speicher in MB, Hardware gestört (Lüfter, Netzteil, Übertemperatur; ab 1 kritisch) und mit Warnung, PoE-Leistung und PoE-Budget über alle Karten oder Stack-Mitglieder, PoE-Versorgung gestört, PoE-Ports im Fehler und mit Strom, LLDP-Nachbarn und die Firmware-Version als Text. 2930 und 5400R zusätzlich die Temperatur (50/60 °C, Vorbelegung); die 2530 hat keinen Fühler. 5400R zusätzlich Netzteile mit Strom (kritisch unter 2; auf die Zahl der eingebauten setzen) und Netzteil ausgefallen. Die OIDs stammen aus der Doku von HPE und sind noch nicht an jedem Modell gemessen | keine; SNMP am Gerät ([Kapitel 6](06-snmp.md)) |
 
 ![Swyx-Sensoren an einem Gerät](bilder/host-sensoren-swyx.webp)
@@ -224,6 +231,11 @@ Mandant sind nicht begrenzt.
   anlegen, ändern und löschen Operatoren und Admins. Untermandanten sehen die Sätze ihrer Eltern nicht.
 - Um einen Eintrag zu ändern (z. B. einen Dienstnamen), die Vorlage als eigene Vorlage anpassen, den alten Eintrag im
   Satz entfernen und die eigene Vorlage hinzufügen.
+- **Nur für Modelle (ab 1.0.16):** Jeder Eintrag hat ein Feld „alle Modelle“. Stehen dort Texte (mit Komma getrennt,
+  z. B. `GS-3628XUP, GS-3652XP`), legt „Anwenden“ den Sensor nur an Geräten an, deren Systembeschreibung oder
+  sysObjectID einen davon enthält (ohne Groß/klein). Andere Geräte stehen mit „Modell passt nicht“ in der Liste der
+  übersprungenen, Geräte ohne SNMP-Systemdaten mit „Modell unbekannt“. So lässt sich ein Satz auf eine Gruppe mit
+  gemischten Modellen anwenden. Die Systembeschreibung steht im SNMP-Teil des Geräts.
 
 ## Kennfarben
 

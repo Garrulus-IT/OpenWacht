@@ -118,6 +118,8 @@ type snmpCollector struct {
 	client *snmp.Client
 	state  string
 	jobs   map[string]*collectorJob
+	// auslesen: Aufträge „OIDs auslesen“, die schon laufen oder liefen
+	auslesen map[string]bool
 	// poll: Abfrage, in Tests ersetzbar
 	poll func(ctx context.Context, c *snmp.Client, cfg snmp.Config) (*snmp.Snapshot, error)
 }
@@ -244,7 +246,51 @@ func (c *snmpCollector) sync(ctx context.Context) error {
 			j.next = now
 		}
 	}
+	c.starteAuslesen(ctx, resp.Auslesen)
 	return nil
+}
+
+// starteAuslesen (1.0.16): Aufträge „OIDs auslesen“ der Zentrale, nur für
+// Geräte, die dieser Sammler abfragt, mit dessen Zugangsdaten und Netzen.
+// Aufruf mit gehaltenem c.mu; gelesen wird im Hintergrund.
+func (c *snmpCollector) starteAuslesen(ctx context.Context, list []agentproto.CollectorAuslesen) {
+	if c.auslesen == nil {
+		c.auslesen = map[string]bool{}
+	}
+	for _, a := range list {
+		j := c.jobs[a.Quelle]
+		if c.auslesen[a.ID] || !validID(a.ID) || j == nil || c.client == nil {
+			continue
+		}
+		c.auslesen[a.ID] = true
+		go c.auslesenEins(ctx, c.client, j.cfg, a)
+	}
+}
+
+func (c *snmpCollector) auslesenEins(ctx context.Context, client *snmp.Client, cfg snmp.Config, a agentproto.CollectorAuslesen) {
+	res := agentproto.CollectorAuslesenErgebnis{ID: a.ID, Quelle: a.Quelle}
+	if sys, err := client.Probe(ctx, cfg); err == nil {
+		res.System = &agentproto.CollectorSystem{Descr: sys.Descr, ObjectID: sys.ObjectID}
+	}
+	zeilen, gekuerzt, err := client.Auslesen(ctx, cfg, a.Basis)
+	if ctx.Err() != nil {
+		return
+	}
+	if err != nil {
+		c.mu.Lock()
+		nets := c.nets
+		c.mu.Unlock()
+		res.Fehler = collectorError(err, nets)
+	}
+	res.Gekuerzt = gekuerzt
+	for _, z := range zeilen {
+		res.Zeilen = append(res.Zeilen, agentproto.CollectorAuslesenZeile{OID: z.OID, Typ: z.Typ, Wert: z.Wert})
+	}
+	if _, err := postJSON(ctx, c.r.client, c.r.zentrale.String()+agentproto.PathCollectorAuslesen, res, nil); err != nil && ctx.Err() == nil {
+		slog.Warn("Sammler: Ergebnis von „OIDs auslesen“ nicht gesendet", "quelle", a.Quelle, "fehler", err)
+	} else if err == nil {
+		slog.Info("Sammler: OIDs ausgelesen", "quelle", a.Quelle, "zeilen", len(zeilen))
+	}
 }
 
 func (c *snmpCollector) clear() {

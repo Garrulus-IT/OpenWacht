@@ -740,6 +740,10 @@ func (s *Server) handleSNMPProbe(w http.ResponseWriter, r *http.Request) {
 
 // --- Planer ----------------------------------------------------------------------
 
+// maxSNMPSnapshot: Messwerte eines Geräts (1.0.16: 32 MiB statt 512 KiB, damit
+// beliebig viele eigene OIDs und Schnittstellen passen).
+const maxSNMPSnapshot = 32 << 20
+
 type claimedSNMP struct {
 	id, tenant, version, host string
 	port, revision            int
@@ -841,7 +845,7 @@ func (s *Server) pollSNMP(ctx context.Context, c claimedSNMP) {
 		}
 	} else {
 		var err error
-		if raw, err = json.Marshal(snap); err != nil || len(raw) > 512<<10 {
+		if raw, err = json.Marshal(snap); err != nil || len(raw) > maxSNMPSnapshot {
 			pollErr, msg, raw = ErrSnapshotTooLarge, ErrSnapshotTooLarge.Error(), nil
 		} else {
 			names, values = snmp.Series(snap)

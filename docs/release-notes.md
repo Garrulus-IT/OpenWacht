@@ -5,6 +5,17 @@ in German with a translation in brackets. Links point to the [English handbook](
 
 ## Unreleased
 
+- **Fans and models.** Template sets know “only for models”: an entry is only created on devices whose system description
+  or sysObjectID matches. New built-in sets per LANCOM model: GS-3510XP, GS-3628XUP, GS-3652XP (LCOS SX 4.x) and
+  GS-4530XP, XS-6128QF (LCOS SX 5.x, from the MIB, not yet measured). SNMP OID sensors can check “below” thresholds only
+  after the first start: models without fans report 0 and stay without alert; the fan in the set “LANCOM 3000” now does
+  this (migration 0070). Fan sensors already created stay as they are.
+- **Remove a sensor on several devices.** In “Mehrere bearbeiten” delete a sensor by name on all marked devices,
+  optionally only where it is critical right now.
+- **Read OIDs.** Admins read a subtree in the SNMP part of a device and download it as a text file (like snmpwalk),
+  directly from the central server or via the collector (agent from 1.0.16). None of it is stored.
+- **Fixed:** the database rejected own template sets with “Fehlversuche bis zum Alarm” on an entry (“Ungültige
+  Eingabe”).
 - **No more quantity limits.** Devices, sensors, SNMP sensors per device, groups, templates and template sets (also
   sensors per set), trap rules, maintenance windows, alert channels and their recipients (mail and SMS), API tokens, SNMP
   profiles, watched interfaces, allowed networks, alert targets, widgets and pages of the start page are no longer

@@ -521,7 +521,7 @@ func (s *Server) handleChannelRecipients(w http.ResponseWriter, r *http.Request)
 		}
 		rows, err := tx.Query(ctx, `SELECT u.id::text, u.display_name, u.email, ra.role, NOT u.alert_mail, u.alert_mobile_set
 			FROM openwacht.role_assignments ra JOIN openwacht.users u ON u.id = ra.user_id
-			WHERE ra.tenant_id = $1 AND NOT u.disabled ORDER BY lower(u.display_name) LIMIT 1000`, tid)
+			WHERE ra.tenant_id = $1 AND NOT u.disabled ORDER BY lower(u.display_name)`, tid)
 		if err != nil {
 			return 0, nil, err
 		}
