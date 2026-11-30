@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"net"
 	"net/netip"
+	"strconv"
 	"strings"
 	"time"
 
@@ -283,15 +284,25 @@ func laufzeit(ticks uint64) string {
 
 // systemLesen fragt die Systemdaten ab (ein GET).
 func systemLesen(g *gosnmp.GoSNMP, n *Namen) (Geraet, error) {
-	r, err := g.Get([]string{oidSysDescr, oidSysObjectID, oidSysUpTime, oidSysName, oidSysLocation})
+	alle := []string{oidSysDescr, oidSysObjectID, oidSysUpTime, oidSysName, oidSysLocation}
+	r, err := g.Get(alle)
 	if err != nil {
 		return Geraet{}, erklaere(err)
 	}
-	if r.Error != gosnmp.NoError {
+	vars := r.Variables
+	if r.Error == gosnmp.NoSuchName {
+		// v1: ein fehlender Wert verwirft die ganze Antwort, also einzeln
+		vars = nil
+		for _, o := range alle {
+			if e, err := g.Get([]string{o}); err == nil && e.Error == gosnmp.NoError {
+				vars = append(vars, e.Variables...)
+			}
+		}
+	} else if r.Error != gosnmp.NoError {
 		return Geraet{}, fmt.Errorf("Gerät meldet Fehler %s", r.Error)
 	}
 	var d Geraet
-	for _, v := range r.Variables {
+	for _, v := range vars {
 		switch strings.TrimPrefix(v.Name, ".") {
 		case oidSysDescr:
 			d.Descr = pduText(v)
@@ -499,24 +510,18 @@ func Lesen(ctx context.Context, z Zugang, teile []string, n *Namen, zeile func(Z
 			continue
 		}
 		fort(t, anzahl)
-		walk := g.BulkWalk
-		if z.Version == "1" {
-			walk = g.Walk
-		}
-		err := walk(t, func(p gosnmp.SnmpPDU) error {
+		hinweise, err := gehen(ctx, g, t, z.Version == "1", func(p gosnmp.SnmpPDU) error {
 			if anzahl >= MaxZeilen {
 				return errZuViel
-			}
-			if p.Type == gosnmp.EndOfMibView || p.Type == gosnmp.NoSuchObject || p.Type == gosnmp.NoSuchInstance {
-				return nil
 			}
 			anzahl++
 			if anzahl%500 == 0 {
 				fort(t, anzahl)
 			}
 			zeile(n.Zeile(p))
-			return ctx.Err()
+			return nil
 		})
+		fehler = append(fehler, hinweise...)
 		switch {
 		case errors.Is(err, errZuViel):
 			fehler = append(fehler, fmt.Sprintf("%s: nach %d Zeilen gestoppt (Obergrenze je Lauf)", t, MaxZeilen))
@@ -532,3 +537,101 @@ func Lesen(ctx context.Context, z Zugang, teile []string, n *Namen, zeile func(Z
 }
 
 var errZuViel = errors.New("zu viele Zeilen")
+
+// MaxSpruenge: so oft überspringt ein Teilbaum eine Stelle ohne Antwort.
+const MaxSpruenge = 50
+
+// gehen liest den Teilbaum root mit GETBULK (v1: GETNEXT). Anders als der
+// Walk von gosnmp bricht es bei einer Stelle, an der das Gerät nicht
+// antwortet, nicht ab: erst ein zweiter Versuch einzeln mit längerer
+// Wartezeit, dann wird die Stelle übersprungen (erst der Rest der Spalte,
+// dann der Tabelle usw.) und als Hinweis gemeldet. Manche Switche brauchen
+// für einzelne Werte länger, als ein Abfrage-Paket warten mag.
+func gehen(ctx context.Context, g *gosnmp.GoSNMP, root string, v1 bool, f func(gosnmp.SnmpPDU) error) ([]string, error) {
+	var hinweise []string
+	cur := root
+	ebene := 0 // >0: so viele Stellen von cur werden beim nächsten Sprung behalten
+	spruenge := 0
+	wartezeit := g.Timeout
+	defer func() { g.Timeout = wartezeit }()
+	for {
+		if err := ctx.Err(); err != nil {
+			return hinweise, err
+		}
+		var r *gosnmp.SnmpPacket
+		var err error
+		if v1 {
+			r, err = g.GetNext([]string{cur})
+		} else {
+			r, err = g.GetBulk([]string{cur}, 0, g.MaxRepetitions)
+		}
+		if err != nil && istZeitueberschreitung(err) && ctx.Err() == nil {
+			// zweiter Versuch: nur ein Wert, dreifache Wartezeit
+			g.Timeout = 3 * wartezeit
+			r, err = g.GetNext([]string{cur})
+			g.Timeout = wartezeit
+		}
+		if err != nil && istZeitueberschreitung(err) && ctx.Err() == nil {
+			teile := strings.Split(cur, ".")
+			if ebene == 0 {
+				ebene = len(teile) - 1
+			} else {
+				ebene--
+			}
+			if ebene <= len(strings.Split(root, ".")) || spruenge >= MaxSpruenge {
+				return append(hinweise, root+": keine Antwort mehr nach "+cur+", Rest des Teilbaums fehlt"), nil
+			}
+			spruenge++
+			weiter := strings.Join(teile[:ebene], ".")
+			hinweise = append(hinweise, "keine Antwort nach "+cur+": Rest von "+weiter+" übersprungen")
+			cur = weiter + ".4294967295"
+			continue
+		}
+		if err != nil {
+			return hinweise, err
+		}
+		if r.Error != gosnmp.NoError {
+			if r.Error == gosnmp.NoSuchName { // v1: Ende der MIB
+				return hinweise, nil
+			}
+			return hinweise, fmt.Errorf("Gerät meldet Fehler %s", r.Error)
+		}
+		if len(r.Variables) == 0 {
+			return hinweise, nil
+		}
+		ebene = 0
+		for _, p := range r.Variables {
+			oid := strings.TrimPrefix(p.Name, ".")
+			if p.Type == gosnmp.EndOfMibView || !unter(oid, root) {
+				return hinweise, nil
+			}
+			if !oidGroesser(oid, cur) {
+				return hinweise, fmt.Errorf("Gerät liefert die OIDs nicht aufsteigend (nach %s kam %s)", cur, oid)
+			}
+			cur = oid
+			if p.Type == gosnmp.NoSuchObject || p.Type == gosnmp.NoSuchInstance {
+				continue
+			}
+			if err := f(p); err != nil {
+				return hinweise, err
+			}
+		}
+	}
+}
+
+func unter(oid, root string) bool {
+	return strings.HasPrefix(oid, root+".")
+}
+
+// oidGroesser vergleicht zwei OIDs Stelle für Stelle (nicht als Text).
+func oidGroesser(a, b string) bool {
+	x, y := strings.Split(a, "."), strings.Split(b, ".")
+	for i := 0; i < len(x) && i < len(y); i++ {
+		p, _ := strconv.ParseUint(x[i], 10, 64)
+		q, _ := strconv.ParseUint(y[i], 10, 64)
+		if p != q {
+			return p > q
+		}
+	}
+	return len(x) > len(y)
+}

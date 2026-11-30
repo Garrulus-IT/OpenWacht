@@ -30,8 +30,9 @@ import (
 )
 
 // Standard: alles, was das Gerät kennt. So funktioniert es bei jedem Gerät,
-// ohne vorher zu wissen, wo dessen Werte liegen.
-const standardTeilbaeume = "1.3.6.1"
+// ohne vorher zu wissen, wo dessen Werte liegen. LLDP und andere IEEE-MIBs
+// liegen unter 1.0.8802, nicht unter 1.3.6.1.
+const standardTeilbaeume = "1.0.8802,1.3.6.1"
 
 func main() {
 	n := NeueNamen()
