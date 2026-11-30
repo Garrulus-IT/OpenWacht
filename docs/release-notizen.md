@@ -27,10 +27,16 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
   brechen in weitere Reihen um, Teile stehen nebeneinander, bis die Zeile voll ist. Linien über eine Reihe hinweg laufen
   durch eine Gasse am Rand statt quer durch die Karten. Zoom (− / + / 100 %, im Browser gemerkt) und Vollbild.
 - **Lüfter und Modelle.** Vorlagensätze kennen „nur für Modelle“: Ein Eintrag wird nur an Geräten angelegt, deren
-  Systembeschreibung oder sysObjectID passt. Neue eingebaute Sätze je LANCOM-Modell: GS-3510XP, GS-3628XUP, GS-3652XP
-  (LCOS SX 4.x) und GS-4530XP, XS-6128QF (LCOS SX 5.x, nach MIB, noch nicht gemessen). SNMP-OID-Sensoren können
+  Systembeschreibung oder sysObjectID passt. Neue eingebaute Sätze je LANCOM-Modell, an je einem Gerät ausgelesen:
+  GS-3510XP, GS-3628XUP, GS-3652XP (LCOS SX 4.30) und GS-4530XP (LCOS SX
+  5.20, LCOS-SX-GENERAL-MIB je Einheit eines Stacks: Temperaturen, Lüfter, Netzteile, dazu Firmware, PoE über beide
+  Versorgungseinheiten, LLDP); XS-6128QF wie GS-4530XP angenommen, noch nicht ausgelesen. Neuer Haken am SNMP-OID-Sensor „Fehlt die
+  OID am Gerät: OK“: Geräte desselben Modells mit einem Temperaturfühler oder Lüfter weniger bleiben ohne Alarm, ein Satz
+  passt für alle (in den LANCOM-Sätzen für LCOS SX 4 gesetzt für Temperatur 3 und Lüfter). SNMP-OID-Sensoren können
   „Unter“-Schwellen erst nach dem ersten Anlauf prüfen: Modelle ohne Lüfter melden 0 und bleiben ohne Alarm; der Lüfter
   im Satz „LANCOM 3000“ tut das jetzt (Migration 0070). Bereits angelegte Lüfter-Sensoren bleiben, wie sie sind.
+- **Vorlagensatz HP 5400zl.** Für die Chassis 5406zl und 5412zl (ProCurve, K.15) dieselben Sensoren wie „Aruba 5400R“,
+  mit Modell-Filter; an einem 5406zl gemessen. Die OIDs der Sätze „Aruba 2530“ und „Aruba 5400R“ sind damit an Geräten bestätigt (2530-48G-PoEP, 5406zl).
 - **Sensor entfernen für mehrere Geräte.** In „Mehrere bearbeiten“ einen Sensor nach Namen an allen markierten Geräten
   löschen, wahlweise nur dort, wo er gerade kritisch ist.
 - **OIDs auslesen.** Admins lesen im SNMP-Teil eines Geräts einen Teilbaum und laden ihn als Textdatei herunter (wie

@@ -288,12 +288,12 @@ function teileAufbauen(gemerkt) {
   });
 }
 function gewaehlteTeile(nurHaken) {
-  if (!nurHaken && umfang() === "alles") return ["1.3.6.1"];
+  // LLDP und andere IEEE-MIBs liegen unter 1.0.8802, nicht unter 1.3.6.1
+  if (!nurHaken && umfang() === "alles") return ["1.0.8802", "1.3.6.1"];
   const t = [];
   for (const c of document.querySelectorAll("#teile input:checked")) t.push(...c.dataset.oid.split(","));
   if (nurHaken) return [...document.querySelectorAll("#teile input:checked")].map((c) => c.dataset.oid);
   for (const e of $("eigene").value.split(/[,;\s]+/)) if (e.trim()) t.push(e.trim().replace(/^\./, ""));
-  if (t.includes("1.3.6.1")) return ["1.3.6.1"]; // alles enthält den Rest
   return [...new Set(t)];
 }
 

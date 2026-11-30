@@ -346,3 +346,13 @@ func TestAutodiensteSpec(t *testing.T) {
 		t.Error("ExceptionMatch")
 	}
 }
+
+// 1.0.17: „Fehlt die OID: OK“ nur für einen einzelnen Wert.
+func TestFehltOK(t *testing.T) {
+	if _, err := ParseTemplate("snmp_oid", []byte(`{"oid":"1.3.6.1.4.1.2356.14.1.1.1.34.0","fehlt_ok":true,"kritisch_ueber":70}`)); err != nil {
+		t.Errorf("einzelner Wert: %v", err)
+	}
+	if _, err := ParseTemplate("snmp_oid", []byte(`{"oid":"1.3.6.1.2.1.105.1.1.1.6","zusammenfassung":"anzahl","fehlt_ok":true}`)); err == nil {
+		t.Error("Spalte mit fehlt_ok angenommen")
+	}
+}

@@ -176,6 +176,9 @@ func (s *Spec) normalizeOID() error {
 		s.WarnAbove != nil || s.CritAbove != nil || s.WarnBelow != nil || s.CritBelow != nil) {
 		return errors.New("Text anzeigen: nur allein oder mit erwartetem Text, nicht mit Schwellen, Spalte, Rate, Zahl aus Text, Faktor oder Einheit")
 	}
+	if s.FehltOK && s.Aggregate != "" {
+		return errors.New("„Fehlt die OID: OK“ nur für einen einzelnen Wert, nicht für eine Spalte (eine leere Spalte zählt 0)")
+	}
 	if f := math.Abs(s.Factor); s.Factor != 0 && (math.IsNaN(f) || f < 1e-9 || f > 1e9) {
 		return errors.New("Faktor: nicht 0, Betrag zwischen 0,000000001 und 1000000000")
 	}

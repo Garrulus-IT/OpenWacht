@@ -117,6 +117,10 @@ type Spec struct {
 	// dauerhaft 0 und bleiben ohne Alarm; ein Lüfter, der lief und steht,
 	// alarmiert).
 	ErstNachAnlauf bool `json:"erst_nach_anlauf,omitempty"`
+	// 1.0.17, SNMP-OID: Fehlt die OID am Gerät, ist das OK statt unbekannt
+	// (Modelle einer Serie mit einem Fühler oder Lüfter weniger: ein Satz für
+	// alle).
+	FehltOK bool `json:"fehlt_ok,omitempty"`
 	// 1.0.16: Hysterese für Schwellen (Abstand in der Einheit des Messwerts):
 	// Ein Sensor in Warnung oder kritisch wird erst wieder milder, wenn der
 	// Wert die Schwelle um diesen Abstand hinter sich lässt. Die Zentrale
@@ -210,7 +214,7 @@ var allowedFields = map[string][]string{
 	"ntp":        {"host", "port", "abweichung_warnung_ms", "abweichung_kritisch_ms", "timeout_s"},
 	"snmp_oid": {"oid", "rate", "warnung_ueber", "kritisch_ueber", "warnung_unter", "kritisch_unter", "gleich",
 		"zusammenfassung", "vergleichswert", "zahl_aus_text", "zahl_nr", "zahl_nach", "faktor", "einheit", "text_zeigen",
-		"erst_nach_anlauf", "hysterese"},
+		"erst_nach_anlauf", "fehlt_ok", "hysterese"},
 	"dienst":  {"name"},
 	"prozess": {"name", "mindestens", "hoechstens"},
 	"datei":   {"pfad", "ordner", "warnung_stunden", "kritisch_stunden", "mindestgroesse"},
@@ -276,6 +280,7 @@ func (s *Spec) setFields() []string {
 	add(s.TextAfter != "", "zahl_nach")
 	add(s.TextShow, "text_zeigen")
 	add(s.ErstNachAnlauf, "erst_nach_anlauf")
+	add(s.FehltOK, "fehlt_ok")
 	add(s.Hysterese != nil, "hysterese")
 	add(s.Factor != 0, "faktor")
 	add(s.Unit != "", "einheit")

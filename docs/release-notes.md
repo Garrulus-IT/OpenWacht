@@ -28,10 +28,15 @@ in German with a translation in brackets. Links point to the [English handbook](
   devices wrap into further rows, parts stand side by side until the line is full. Lines across a row run through a
   lane at the edge instead of across the cards. Zoom (− / + / 100 %, remembered in the browser) and full screen.
 - **Fans and models.** Template sets know “only for models”: an entry is only created on devices whose system description
-  or sysObjectID matches. New built-in sets per LANCOM model: GS-3510XP, GS-3628XUP, GS-3652XP (LCOS SX 4.x) and
-  GS-4530XP, XS-6128QF (LCOS SX 5.x, from the MIB, not yet measured). SNMP OID sensors can check “below” thresholds only
+  or sysObjectID matches. New built-in sets per LANCOM model, each read from one device: GS-3510XP, GS-3628XUP, GS-3652XP (LCOS SX 4.30) and GS-4530XP (LCOS SX 5.20, LCOS-SX-GENERAL-MIB
+  per unit of a stack: temperatures, fans, power supplies, plus firmware, PoE across both power units, LLDP); XS-6128QF
+  assumed to be like the GS-4530XP, not read yet. New tick on the SNMP OID sensor “OID missing on the device: OK”: devices of the same model with
+  one temperature sensor or fan less stay without alert, one set fits all (set in the LANCOM sets for LCOS SX 4 for
+  temperature 3 and fan). SNMP OID sensors can check “below” thresholds only
   after the first start: models without fans report 0 and stay without alert; the fan in the set “LANCOM 3000” now does
   this (migration 0070). Fan sensors already created stay as they are.
+- **Template set HP 5400zl.** For the 5406zl and 5412zl chassis (ProCurve, K.15) the same sensors as “Aruba 5400R”,
+  with model filter; measured on a 5406zl. The OIDs of the sets “Aruba 2530” and “Aruba 5400R” are thus confirmed on devices (2530-48G-PoEP, 5406zl).
 - **Remove a sensor on several devices.** In “Mehrere bearbeiten” delete a sensor by name on all marked devices,
   optionally only where it is critical right now.
 - **Read OIDs.** Admins read a subtree in the SNMP part of a device and download it as a text file (like snmpwalk),

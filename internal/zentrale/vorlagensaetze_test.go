@@ -5,6 +5,7 @@ package zentrale
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
@@ -16,7 +17,7 @@ import (
 // Jeder Sensor eines eingebauten Satzes ist ein gültiges Vorlagenziel.
 func TestVorlagensaetzeGueltig(t *testing.T) {
 	seen := map[string]bool{}
-	if len(builtinSets) != 24 {
+	if len(builtinSets) != 25 {
 		t.Fatalf("Sätze: %d", len(builtinSets))
 	}
 	for _, set := range builtinSets {
@@ -239,5 +240,59 @@ func TestLeistungsindikatorAPI(t *testing.T) {
 	owner.QueryRow(context.Background(), `SELECT name FROM openwacht.checks WHERE id = $1`, r.body["id"]).Scan(&name)
 	if name != "SwyxServer Active Calls" {
 		t.Errorf("Name: %q", name)
+	}
+}
+
+// LANCOM-Sätze nach dem Auslesen je Modell (30.11.2026): Geräte desselben
+// Modells haben mal einen Lüfter, mal keinen, mal einen Fühler weniger: Lüfter
+// erst nach Anlauf, Temperatur 3 „fehlt: OK“. LCOS SX 5 (GS-4530XP) hat die
+// Tabellen der LCOS-SX-GENERAL-MIB (2356.100), nicht die 2356.14 von LCOS SX 4.
+func TestLancomSaetzeGemessen(t *testing.T) {
+	inhalt := func(id string) (namen []string, ziele string) {
+		set, ok := builtinSet(id)
+		if !ok {
+			t.Fatalf("%s fehlt", id)
+		}
+		for _, v := range set.Sensoren {
+			namen = append(namen, v.Name)
+			ziele += string(v.Ziel) + "\n"
+		}
+		return namen, ziele
+	}
+	for _, id := range []string{"satz-lancom-3000", "satz-lancom-gs3510xp", "satz-lancom-gs3628xup", "satz-lancom-gs3652xp"} {
+		n, z := inhalt(id)
+		if !slices.Contains(n, "LANCOM: Lüfter") || !slices.Contains(n, "LANCOM: Temperatur 3") ||
+			!strings.Contains(z, `"1.3.6.1.4.1.2356.14.1.1.1.34.0","zahl_aus_text":"erste","einheit":"°C","warnung_ueber":60,"kritisch_ueber":70,"fehlt_ok":true`) ||
+			!strings.Contains(z, `"kritisch_unter":300,"erst_nach_anlauf":true,"fehlt_ok":true`) {
+			t.Errorf("%s: %v\n%s", id, n, z)
+		}
+	}
+	for _, id := range []string{"satz-lancom-gs4530xp", "satz-lancom-xs6128qf"} {
+		_, z := inhalt(id)
+		if strings.Contains(z, "2356.14.") || !strings.Contains(z, `"1.3.6.1.4.1.2356.100.1.1.1.1.6","zusammenfassung":"maximum"`) ||
+			!strings.Contains(z, `"1.3.6.1.4.1.2356.100.1.1.4.1.5","zusammenfassung":"anzahl_gleich","vergleichswert":3`) {
+			t.Errorf("%s:\n%s", id, z)
+		}
+	}
+	if _, z := inhalt("satz-lancom-gs4530xp"); !strings.Contains(z, `"1.3.6.1.2.1.105.1.3.1.1.4","zusammenfassung":"summe"`) {
+		t.Errorf("GS-4530XP ohne PoE über beide Einheiten:\n%s", z)
+	}
+}
+
+// HP 5406zl (K.15.12, ausgelesen 30.11.2026): dieselben OIDs wie der 5400R,
+// mit Modell-Filter.
+func TestHP5400zl(t *testing.T) {
+	zl, ok := builtinSet("satz-hp-5400zl")
+	r, _ := builtinSet("satz-aruba-5400r")
+	if !ok || len(zl.Sensoren) != len(r.Sensoren) || !slices.Equal(zl.Modelle, []string{"5406zl", "5412zl"}) {
+		t.Fatalf("%+v", zl)
+	}
+	for i := range zl.Sensoren {
+		if string(zl.Sensoren[i].Ziel) != string(r.Sensoren[i].Ziel) {
+			t.Errorf("%s: %s", zl.Sensoren[i].Name, zl.Sensoren[i].Ziel)
+		}
+	}
+	if !modellPasst(zl.Modelle, "HP J8697A Switch 5406zl, revision K.15.12.0012") || modellPasst(zl.Modelle, "Aruba JL001A 5406R zl2") {
+		t.Error("Modell-Filter")
 	}
 }

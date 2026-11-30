@@ -15,6 +15,8 @@ import (
 	"testing"
 
 	"github.com/gosnmp/gosnmp"
+
+	"github.com/garrulus-it/openwacht/internal/snmp/snmptest"
 )
 
 func TestNamenEingebaut(t *testing.T) {
@@ -415,5 +417,48 @@ func TestMIBHochladen(t *testing.T) {
 	}
 	if o.namen.Name("1.3.6.1.4.1.99999.1.7.0").Name != "testB.0" {
 		t.Error("Name fehlt nach dem Hochladen")
+	}
+}
+
+// Ein Gerät hängt an einem Wert: Der Rest wird trotzdem gelesen, die Stelle
+// als Hinweis gemeldet (GS-4530XP: Lesen brach nach 2356.16.1.1.1.1.18 ab).
+func TestHaengenderWert(t *testing.T) {
+	var pdus []gosnmp.SnmpPDU
+	for _, o := range []string{"1.3.6.1.4.1.2356.16.1.1.1.1.18.0", "1.3.6.1.4.1.2356.16.1.1.1.1.19.0",
+		"1.3.6.1.4.1.2356.16.1.1.1.1.20.0", "1.3.6.1.4.1.2356.16.1.2.1.1.0", "1.3.6.1.4.1.2356.100.1.1.0"} {
+		pdus = append(pdus, gosnmp.SnmpPDU{Name: o, Type: gosnmp.Integer, Value: 1})
+	}
+	a := snmptest.New(t, "c", pdus...)
+	a.Stumm("1.3.6.1.4.1.2356.16.1.1.1.1.19.0")
+	for _, v := range []string{"2c", "1"} {
+		t.Run(v, func(t *testing.T) {
+			t.Parallel()
+			haengenPruefen(t, a, v)
+		})
+	}
+}
+
+func haengenPruefen(t *testing.T, a *snmptest.Agent, v string) {
+	{
+		var gelesen []string
+		z := Zugang{Adresse: "127.0.0.1", Port: int(a.Port()), Version: v, Community: "c", Wartezeit: 1}
+		_, hinweise, err := Lesen(context.Background(), z, []string{"1.3.6.1.4.1"}, NeueNamen(),
+			func(z Zeile) { gelesen = append(gelesen, z.OID) }, func(string, int) {})
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := "1.3.6.1.4.1.2356.16.1.1.1.1.18.0 1.3.6.1.4.1.2356.16.1.2.1.1.0 1.3.6.1.4.1.2356.100.1.1.0 1.3.6.1.4.1.99999"
+		if !strings.HasPrefix(strings.Join(gelesen, " "), want[:len(want)-len(" 1.3.6.1.4.1.99999")]) || len(hinweise) == 0 ||
+			!strings.Contains(strings.Join(hinweise, " "), "übersprungen") {
+			t.Errorf("v%s: %v %v", v, gelesen, hinweise)
+		}
+	}
+}
+
+func TestOIDGroesser(t *testing.T) {
+	for _, c := range [][2]string{{"1.3.6.1.10", "1.3.6.1.9"}, {"1.3.6.1.2.1", "1.3.6.1.2"}, {"1.3.6.2", "1.3.6.1.99"}} {
+		if !oidGroesser(c[0], c[1]) || oidGroesser(c[1], c[0]) {
+			t.Errorf("%v", c)
+		}
 	}
 }

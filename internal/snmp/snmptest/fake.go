@@ -61,6 +61,18 @@ type Agent struct {
 	sorted    []string
 	// Fehlerbild: GETNEXT/GETBULK liefern immer dieselbe OID (Schleife)
 	loop string
+	// Fehlerbild: Antworten mit diesen OIDs bleiben aus (Gerät hängt an einem Wert)
+	stumm map[string]bool
+}
+
+// Stumm: Anfragen, deren Antwort oid enthielte, bleiben unbeantwortet.
+func (f *Agent) Stumm(oid string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.stumm == nil {
+		f.stumm = map[string]bool{}
+	}
+	f.stumm[strings.TrimPrefix(oid, ".")] = true
 }
 
 // New startet eine Gegenstelle mit den Systemdaten und pdus.
@@ -190,6 +202,11 @@ func (f *Agent) answer(msg []byte, from net.Addr) {
 					resp.Variables = append(resp.Variables, p)
 					cur = p.Name
 				}
+			}
+		}
+		for _, v := range resp.Variables {
+			if f.stumm[strings.TrimPrefix(v.Name, ".")] {
+				return
 			}
 		}
 		out, err := resp.MarshalMsg()
