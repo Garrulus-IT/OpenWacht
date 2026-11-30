@@ -500,7 +500,7 @@ var builtinSets = []vorlagenSatz{
 		lancomSX4()),
 	// 1.0.16: dieselben Sensoren je Modell, mit Modell-Filter: Auf eine Gruppe mit gemischten
 	// Modellen angewandt, legt jeder Satz nur an seinen Geräten an.
-	// 1.0.17: an je einem Gerät ausgelesen (30.11.2026, LCOS SX 4.30 bzw. 5.20).
+	// 1.0.16: an je einem Gerät ausgelesen (30.11.2026, LCOS SX 4.30 bzw. 5.20).
 	// Geräte desselben Modells unterscheiden sich: Der GS-3510XP hat mal einen
 	// Lüfter, mal keinen, mal einen Temperaturfühler weniger. Deshalb überall
 	// dieselben Sensoren, tolerant: Lüfter erst nach dem ersten Anlauf,
@@ -518,7 +518,7 @@ var builtinSets = []vorlagenSatz{
 		[]string{"XS-6128QF"}, lancomSX5()),
 	// 1.0.13: Aruba-Switche mit ArubaOS-Switch (früher ProCurve): 2530, 2930 und das
 	// Chassis 5400R. OIDs aus HP-ICF-CHASSIS, NETSWITCH-, STATISTICS- und POWERSUPPLY-MIB
-	// (Stand 28.11.2026). 1.0.17: an einer 2530-48G-PoEP (YA.16.06) und einem 5406zl
+	// (Stand 28.11.2026). 1.0.16: an einer 2530-48G-PoEP (YA.16.06) und einem 5406zl
 	// (K.15.12) gemessen; 2930 und 5400R noch nicht.
 	newSet("satz-aruba-2530", "Aruba 2530", "Aruba-Switche der Serie 2530 mit ArubaOS-Switch über SNMP: CPU, Speicher, "+
 		"Zustand von Lüfter und Netzteil, PoE, LLDP-Nachbarn und Firmware. Die 2530 hat keinen Temperaturfühler. "+
@@ -532,7 +532,7 @@ var builtinSets = []vorlagenSatz{
 		"Temperatur, Netzteile, Lüfter, PoE aller Karten, LLDP-Nachbarn und Firmware. Das Portbild zeigt jede Karte (Slot A bis F) als eigene Zeile. "+
 		"Braucht eine SNMP-Abfrage am Gerät. Alle OIDs an einem HP 5406zl (K.15) gemessen; am 5400R noch nicht.",
 		aruba5400()),
-	// 1.0.17: HP ProCurve 5406zl/5412zl (Vorgänger des 5400R), an einem 5406zl mit
+	// 1.0.16: HP ProCurve 5406zl/5412zl (Vorgänger des 5400R), an einem 5406zl mit
 	// K.15.12 ausgelesen (30.11.2026): dieselben OIDs wie der 5400R.
 	newSetModelle("satz-hp-5400zl", "HP 5400zl", "Nur für HP-Chassis 5406zl und 5412zl (ProCurve, Firmware K.15): legt Sensoren nur an Geräten an, "+
 		"deren Systembeschreibung „5406zl“ oder „5412zl“ enthält. CPU, Speicher, Temperatur, Netzteile, Lüfter, PoE aller Karten, "+
@@ -641,7 +641,7 @@ func lancomSX4() []satzEintrag {
 	}
 }
 
-// lancomSX5 (1.0.17): LANCOM-Switche mit LCOS SX 5.x, gemessen an einem
+// lancomSX5 (1.0.16): LANCOM-Switche mit LCOS SX 5.x, gemessen an einem
 // GS-4530XP (Stack aus zwei Einheiten) mit 5.20. Tabellen der
 // LCOS-SX-GENERAL-MIB (2356.100) je Einheit des Stacks: Temperaturen als Zahl,
 // Lüfter, Netzteile. Zustände nach MonitoringModuleStatus (1 notpresent,
@@ -679,7 +679,7 @@ func lancomSX5() []satzEintrag {
 	}
 }
 
-// lancomPoESX5 (1.0.17): PoE aus der POWER-ETHERNET-MIB über alle
+// lancomPoESX5 (1.0.16): PoE aus der POWER-ETHERNET-MIB über alle
 // Versorgungseinheiten (der GS-4530XP hat zwei).
 func lancomPoESX5() []satzEintrag {
 	return []satzEintrag{

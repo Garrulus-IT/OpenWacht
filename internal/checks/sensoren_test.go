@@ -347,7 +347,7 @@ func TestAutodiensteSpec(t *testing.T) {
 	}
 }
 
-// 1.0.17: „Fehlt die OID: OK“ nur für einen einzelnen Wert.
+// 1.0.16: „Fehlt die OID: OK“ nur für einen einzelnen Wert.
 func TestFehltOK(t *testing.T) {
 	if _, err := ParseTemplate("snmp_oid", []byte(`{"oid":"1.3.6.1.4.1.2356.14.1.1.1.34.0","fehlt_ok":true,"kritisch_ueber":70}`)); err != nil {
 		t.Errorf("einzelner Wert: %v", err)

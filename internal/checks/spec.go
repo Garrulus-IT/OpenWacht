@@ -117,7 +117,7 @@ type Spec struct {
 	// dauerhaft 0 und bleiben ohne Alarm; ein Lüfter, der lief und steht,
 	// alarmiert).
 	ErstNachAnlauf bool `json:"erst_nach_anlauf,omitempty"`
-	// 1.0.17, SNMP-OID: Fehlt die OID am Gerät, ist das OK statt unbekannt
+	// 1.0.16, SNMP-OID: Fehlt die OID am Gerät, ist das OK statt unbekannt
 	// (Modelle einer Serie mit einem Fühler oder Lüfter weniger: ein Satz für
 	// alle).
 	FehltOK bool `json:"fehlt_ok,omitempty"`
