@@ -206,14 +206,29 @@ In der Liste der Wandanzeigen (nur Admins des Mandanten):
 
 ![Wandanzeige](bilder/wandanzeige.webp)
 
+Die Übersicht ist für den Blick aus der Entfernung gebaut:
+
+- **Laut ist nur, was ein Problem hat.** Geräte mit Warnung, Kritisch, Bestätigt oder Unbekannt stehen einzeln, breit,
+  mit Namen und Zustandsform und ragen über den Rand. Geräte, die OK oder in Wartung sind, stehen je Gruppe als ein
+  dunkles Feld mit ihrer Zahl („44 OK“, „5 Wartung“).
+- **Die Breite folgt der Wichtigkeit, nicht der Zahl der Geräte.** Eine Gruppe mit Problemen wird größer; 4000 gesunde
+  Geräte verdrängen nichts.
+- **Bei sehr vielen Problemen** fallen Geräte derselben Gruppe mit demselben Zustand zu einem Feld zusammen („37
+  Kritisch“), bei einer Störung überall bleibt je Gruppe ein Feld („12 Probleme“) in der Farbe des schlimmsten Zustands.
+  Die Namen stehen dann in der Liste „Aktuell“. So bleibt die Anzeige auch mit mehreren tausend Geräten lesbar.
+- **Schrift und Abstände wachsen mit dem Bildschirm:** Auf einem Bildschirm mit 2160 Zeilen ist alles doppelt so groß
+  wie bei 1080 Zeilen. Die Sonne nutzt die volle Höhe, der Rest der Breite gehört der Leiste.
+
 Rechts daneben (bei hochkant gestelltem Bildschirm darunter):
 
 - **Uhr** mit Sekunden, dazu „Stand“ der letzten Daten. Bleiben die Sekunden stehen, ist die Seite eingefroren
   (Browser hängt); fehlt die Verbindung zur Zentrale, erscheint ein roter Hinweis, nach zwei Minuten wird das
   Diagramm grau.
-- **Zahlen je Zustand**, Zustände ohne Gerät treten zurück.
+- **Zahlen je Zustand**, Zustände ohne Gerät treten zurück; Kritisch und Warnung stehen als volle Farbfläche.
 - **Aktuell:** die Geräte, die nicht OK sind, schlimmste zuerst, mit Mandant und Gruppe und gegebenenfalls dem Namen der
-  Kennfarbe; höchstens zwölf, der Rest als Zahl.
+  Kennfarbe. Die Liste füllt den Platz der Leiste, auf breiten Bildschirmen in mehreren Spalten. Passt nicht alles,
+  fallen Geräte derselben Gruppe mit demselben Zustand zu einer Zeile zusammen („12 Geräte“), zuerst bei Unbekannt,
+  zuletzt bei Kritisch; der Rest steht als Zahl.
 - **Kennfarben:** alle Kennfarben, die die Anzeige kennt, mit der Zahl der Geräte, die gerade in dieser Farbe stehen.
   Die Anzeige zeigt weiter nur Namen und Farben, keine Sensoren und keine Meldungen.
 

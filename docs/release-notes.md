@@ -5,6 +5,12 @@ in German with a translation in brackets. Links point to the [English handbook](
 
 ## Unreleased
 
+- **Wall display readable from a distance.** The overview merges devices without problems per group into one dark
+  field with their number; devices with problems stand alone, wide, with name and state shape. OK and maintenance are
+  quiet, Warnung and Kritisch loud. Type and spacing grow with the screen, the sun uses the full height, the list
+  “Aktuell” the rest (several columns, as many lines as fit). With very many problems, devices of a group merge so the
+  display stays readable with several thousand devices. The view “Alle Namen” (all names) still shows every device
+  ([chapter 4](handbook/04-hosts.md#dashboard-and-wall-display)).
 - **Repeatable tests (B7).** `go test -count=N` runs every repetition of the central server tests on a fresh test
   database; a database test counted audit entries absolutely.
 - **Network map without horizontal scrolling.** The network map under Topologie adapts to the width: levels with many

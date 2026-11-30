@@ -209,13 +209,28 @@ In the list of wall displays (admins of the tenant only):
 
 ![Wall display](../handbuch/bilder/wandanzeige.webp)
 
+The overview is built to be read from a distance:
+
+- **Only problems are loud.** Devices in Warnung, Kritisch, Bestätigt or Unbekannt stand alone, wide, with name and
+  state shape, and stick out over the rim. Devices that are OK or in maintenance appear per group as one dark field
+  with their number (“44 OK”, “5 Wartung”).
+- **Width follows importance, not the number of devices.** A group with problems grows; 4000 healthy devices crowd
+  out nothing.
+- **With very many problems**, devices of the same group in the same state merge into one field (“37 Kritisch”); if
+  there is trouble everywhere, one field per group remains (“12 Probleme”) in the colour of the worst state. The names
+  are then in the list “Aktuell”. This keeps the display readable with several thousand devices.
+- **Type and spacing grow with the screen:** on a screen with 2160 lines everything is twice as large as with 1080
+  lines. The sun uses the full height, the rest of the width belongs to the side bar.
+
 On the right next to it (below on a portrait screen):
 
 - **Clock** with seconds, plus “Stand” (as of) of the last data. If the seconds stop, the page is frozen (browser hangs);
   if the connection to the central server is missing, a red notice appears, after two minutes the chart turns grey.
-- **Numbers per state**; states without devices recede.
+- **Numbers per state**; states without devices recede; Kritisch and Warnung are full colour fields.
 - **Aktuell** (current): the devices that are not OK, worst first, with tenant and group and, where applicable, the name
-  of the identifier colour; at most twelve, the rest as a number.
+  of the identifier colour. The list fills the side bar, in several columns on wide screens. If not everything fits,
+  devices of the same group in the same state merge into one line (“12 Geräte”), first for Unbekannt, last for
+  Kritisch; the rest is shown as a number.
 - **Identifier colours:** all identifier colours the display knows, with the number of devices currently in this
   colour. As before, the display only shows names and colours, no sensors and no messages.
 

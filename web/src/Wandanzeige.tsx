@@ -7,7 +7,7 @@
 // Schlüssel sofort aus der Adresszeile und dem Verlauf. Danach fragt sie alle
 // 30 Sekunden den Zustand ab.
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api, ApiError, type AnzeigeDaten, type AnzeigeKennfarbe, type AnzeigeKnoten, type AnzeigeStatus } from "./api";
 import { segmentStil, Sonne, statusText, zerlegen } from "./Sonne";
 import { spielen, tonFreigeben, tonFrei, tonFuer } from "./Ton";
@@ -45,8 +45,8 @@ function Uhr() {
   );
 }
 
-// Höchstens so viele Geräte in der Liste „Aktuell“; der Rest als Zahl.
-const MAX_PROBLEME = 12;
+// So viele Zeilen hat die Liste „Aktuell“, bis die Seite ihren Platz gemessen hat.
+const PLATZ_ANFANG = 12;
 const PROBLEM: AnzeigeStatus[] = ["crit", "quittiert", "warn", "unknown"];
 
 // Legende: Geräte je Zustand, schlimmster zuerst. Die Form trägt den Zustand
@@ -104,21 +104,86 @@ function probleme(baum: AnzeigeKnoten): Problem[] {
   return out;
 }
 
+// Eine Zeile der Liste: ein Gerät oder mehrere Geräte derselben Gruppe mit
+// demselben Zustand.
+interface Zeile extends Problem {
+  zahl?: number;
+}
+
+// zeilen: passt die Liste nicht auf den Bildschirm, fallen Geräte derselben
+// Gruppe mit demselben Zustand zu einer Zeile zusammen: zuerst die harmlosen
+// Zustände, darin die größten Gruppen. Kritische Geräte behalten so am
+// längsten ihren Namen. Reicht auch das nicht, endet die Liste mit „+ n weitere“.
+function zeilen(liste: Problem[], platz: number): { zeilen: Zeile[]; rest: number } {
+  if (liste.length <= platz) return { zeilen: liste, rest: 0 };
+  const schluessel = (p: Problem) => p.status + "\u0000" + p.pfad;
+  const gruppen = new Map<string, number>();
+  for (const p of liste) gruppen.set(schluessel(p), (gruppen.get(schluessel(p)) ?? 0) + 1);
+  const folge = [...gruppen]
+    .filter(([, n]) => n > 1)
+    .sort(([a, na], [b, nb]) => PROBLEM.indexOf(b.split("\u0000")[0] as AnzeigeStatus) - PROBLEM.indexOf(a.split("\u0000")[0] as AnzeigeStatus) || nb - na);
+  const zusammen = new Set<string>();
+  let n = liste.length;
+  for (const [k, zahl] of folge) {
+    if (n <= platz) break;
+    zusammen.add(k);
+    n -= zahl - 1;
+  }
+  const out: Zeile[] = [];
+  const fertig = new Set<string>();
+  for (const p of liste) {
+    const k = schluessel(p);
+    if (!zusammen.has(k)) out.push(p);
+    else if (!fertig.has(k)) {
+      fertig.add(k);
+      const zahl = gruppen.get(k) ?? 0;
+      out.push({ name: `${zahl} Geräte`, pfad: p.pfad, status: p.status, zahl });
+    }
+  }
+  if (out.length <= platz) return { zeilen: out, rest: 0 };
+  const sichtbar = out.slice(0, Math.max(0, platz - 1));
+  return { zeilen: sichtbar, rest: liste.length - sichtbar.reduce((m, z) => m + (z.zahl ?? 1), 0) };
+}
+
+// platzMessen: wie viele Zeilen die Liste auf diesem Bildschirm fasst
+// (Spalten mal Zeilen des Rasters). Folgt der Größe des Fensters.
+function platzMessen(ul: HTMLUListElement): number {
+  const stil = getComputedStyle(ul);
+  const spalten = Math.max(1, stil.gridTemplateColumns.split(" ").filter(Boolean).length);
+  const abstand = parseFloat(stil.rowGap) || 0;
+  const hoehe = ul.firstElementChild instanceof HTMLElement ? ul.firstElementChild.offsetHeight : 0;
+  if (hoehe === 0 || ul.clientHeight === 0) return PLATZ_ANFANG;
+  return Math.max(1, Math.floor((ul.clientHeight + abstand) / (hoehe + abstand))) * spalten;
+}
+
 function Probleme({ baum, neu }: { baum: AnzeigeKnoten; neu: number }) {
-  const liste = probleme(baum);
+  const alle = probleme(baum);
+  const [platz, setPlatz] = useState(PLATZ_ANFANG);
+  const ul = useRef<HTMLUListElement>(null);
+  const leer = alle.length === 0;
+  useLayoutEffect(() => {
+    const el = ul.current;
+    if (!el) return;
+    const messen = () => setPlatz(platzMessen(el));
+    messen();
+    const beobachter = new ResizeObserver(messen);
+    beobachter.observe(el);
+    return () => beobachter.disconnect();
+  }, [leer]);
+  const { zeilen: liste, rest } = zeilen(alle, platz);
   return (
     <section className="wand-block" aria-labelledby="wand-aktuell">
       <h2 id="wand-aktuell" className="wand-block-titel">
         Aktuell
       </h2>
-      {liste.length === 0 ? (
+      {leer ? (
         <p className="wand-alles-ok">
           <span className="signal wand-signal-ok" aria-hidden="true" />
           Alle Geräte sind OK.
         </p>
       ) : (
-        <ul className="wand-probleme">
-          {liste.slice(0, MAX_PROBLEME).map((p, i) => {
+        <ul className="wand-probleme" ref={ul}>
+          {liste.map((p, i) => {
             const st = segmentStil(p.farbe);
             return (
               <li key={p.pfad + "\u0000" + p.name + i} className={`wand-problem wand-problem-${p.status}${st.kenn}`} style={st.style}>
@@ -134,7 +199,7 @@ function Probleme({ baum, neu }: { baum: AnzeigeKnoten; neu: number }) {
               </li>
             );
           })}
-          {liste.length > MAX_PROBLEME && <li className="wand-problem-mehr">+ {liste.length - MAX_PROBLEME} weitere</li>}
+          {rest > 0 && <li className="wand-problem-mehr">+ {rest} weitere</li>}
         </ul>
       )}
       {neu > 0 && <p className="wand-neu">{neu === 1 ? "1 neuer Alarm" : `${neu} neue Alarme`} in der letzten Minute</p>}
@@ -411,7 +476,7 @@ export function Wandanzeige({ vorschau }: { vorschau?: string } = {}) {
   const { daten, geholt } = zustand;
   const veraltet = jetzt - geholt > VERALTET_MS;
   const hervor = new Set([...neu].filter(([, seit]) => jetzt - seit < NEU_MS).map(([k]) => k));
-  const klasse = ["wand", veraltet && "wand-veraltet", namen && "wand-namen", ruhig && "wand-ruhig"].filter(Boolean).join(" ");
+  const klasse = ["wand", veraltet && "wand-veraltet", namen ? "wand-namen" : "wand-teilung", ruhig && "wand-ruhig"].filter(Boolean).join(" ");
   const bedienung = (
     <Bedienung
       namen={namen}
@@ -450,7 +515,7 @@ export function Wandanzeige({ vorschau }: { vorschau?: string } = {}) {
   return (
     <div className={klasse} ref={wandRef}>
       <main className="wand-flaeche">
-        <Sonne baum={daten.baum} neu={hervor} titel={`Zustand von ${daten.baum.name}`} mitte="marke" />
+        <Sonne baum={daten.baum} neu={hervor} titel={`Zustand von ${daten.baum.name}`} mitte="marke" dicht />
       </main>
       {bedienung}
       <aside className="wand-seite" aria-label="Übersicht">

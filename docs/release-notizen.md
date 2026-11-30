@@ -4,6 +4,12 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 
 ## Unveröffentlicht
 
+- **Wandanzeige aus der Entfernung lesbar.** Die Übersicht fasst Geräte ohne Problem je Gruppe zu einem dunklen Feld
+  mit ihrer Zahl zusammen; Geräte mit Problem stehen einzeln, breit, mit Namen und Zustandsform. OK und Wartung sind
+  leise, Warnung und Kritisch laut. Schrift und Abstände wachsen mit dem Bildschirm, die Sonne nutzt die volle Höhe,
+  die Liste „Aktuell“ den Rest (mehrere Spalten, so viele Zeilen wie passen). Bei sehr vielen Problemen fallen Geräte
+  einer Gruppe zusammen, damit die Anzeige auch mit mehreren tausend Geräten lesbar bleibt. Die Ansicht „Alle Namen“
+  zeigt weiter jedes Gerät ([Kapitel 4](handbuch/04-hosts.md#dashboard-und-wandanzeige)).
 - **Tests wiederholbar (B7).** `go test -count=N` läuft für die Zentrale in jeder Wiederholung auf einer frischen
   Testdatenbank; ein Test der Datenbank zählte Audit-Einträge absolut.
 - **Netzbild ohne Querscrollen.** Das Netzbild unter Topologie passt sich der Breite an: Ebenen mit vielen Geräten

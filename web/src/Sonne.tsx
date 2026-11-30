@@ -3,7 +3,13 @@
 // Sonnendiagramm der Wandanzeige: innen der Mandant, nach außen
 // Untermandanten, Gruppen (auch verschachtelt) und Geräte. Jedes Gerät
 // trägt den schlimmsten Zustand seiner Sensoren, jeder Ring den schlimmsten
-// Zustand darunter. Jedes Gerät ist gleich breit. Nur Namen und Farben.
+// Zustand darunter. Nur Namen, Formen und Farben.
+//
+// Zwei Aufteilungen: zerlegen() gibt jedem Gerät dieselbe Breite (Widget im
+// Dashboard, Ansicht „Namen“). verdichten() ist für den Blick aus der
+// Entfernung gedacht (Übersicht der Wandanzeige): Geräte ohne Problem
+// stehen je Gruppe als ein ruhiges Feld mit ihrer Zahl, jedes Gerät mit
+// Problem bekommt ein eigenes, breites Feld mit Namen und Zustandsform.
 
 import { useId, type CSSProperties } from "react";
 import { schriftAuf } from "./kennfarbe";
@@ -42,6 +48,16 @@ export interface Segment {
   blatt: boolean;
   farbe?: string;
   kennfarbe?: string;
+  // nur verdichten(): Zahl der Geräte in einem zusammengefassten Feld und
+  // ihre Schlüssel (wie zerlegen() sie vergibt, für die Hervorhebung)
+  zahl?: number;
+  mitglieder?: string[];
+  // Beschriftungen in der Reihenfolge des Vorzugs; fehlt: der Name
+  texte?: string[];
+  // Zustandsform an der Außenkante (Gerät oder Feld mit Problem)
+  form?: boolean;
+  // Feld „n Probleme“: Geräte in verschiedenen Zuständen, Farbe des schlimmsten
+  gemischt?: boolean;
 }
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -88,6 +104,217 @@ export function zerlegen(wurzel: AnzeigeKnoten): { segmente: Segment[]; tiefe: n
     }
   };
   gehe(wurzel, [wurzel.name], 0, 0, 2 * Math.PI);
+  return { segmente, tiefe };
+}
+
+// --- Verdichtete Aufteilung ---------------------------------------------------------------
+//
+// Winkel sind hier kein Maß für die Zahl der Geräte, sondern für das, was
+// jemand aus der Entfernung lesen muss:
+//   - Ein Gerät mit Problem bekommt WUNSCH Bogenmaß (bei sehr vielen weniger,
+//     aber alle zusammen höchstens MAX_ANTEIL des Kreises).
+//   - Geräte ohne Problem teilen sich den Rest; ein Feld mit n Geräten zählt
+//     mit √n, damit 4000 gesunde Arbeitsplätze nicht alles andere verdrängen.
+//   - Mehr als MAX_FELDER Felder mit Problem passen nicht lesbar auf den
+//     Kreis. Dann fallen die längsten Reihen (gleiche Gruppe, gleicher
+//     Zustand) zu je einem Feld „37 Kritisch“ zusammen, die Namen stehen in
+//     der Liste daneben. Reicht das nicht (Störung überall), bleibt je
+//     Gruppe ein Feld „12 Probleme“ in der Farbe des schlimmsten Zustands.
+//   - Ein Feld mit vielen Geräten ist breiter als eines mit wenigen, aber
+//     nur mit dem Logarithmus: Ein ausgefallenes Netz mit 100 Geräten soll
+//     auffallen, ohne den Kreis zu füllen.
+//   - Eine Gruppe ohne Problem, für deren Kinder der Winkel nicht reicht,
+//     wird ein einziges Feld bis zum Außenrand.
+// Damit bleibt die Zahl der Felder klein, egal wie viele Geräte es sind.
+const WUNSCH = 0.085;
+const MAX_ANTEIL = 0.62;
+const MAX_FELDER = 110;
+const MIN_KIND = 0.02;
+const RUHIG = new Set<AnzeigeStatus>(["ok", "wartung"]);
+// Reihenfolge der Felder in einer Gruppe und Breite eines Geräts je Zustand
+const REIHE: AnzeigeStatus[] = ["crit", "quittiert", "warn", "unknown", "wartung", "ok"];
+const BREITE: Record<AnzeigeStatus, number> = { crit: 1, warn: 1, quittiert: 0.8, unknown: 0.7, ok: 0, wartung: 0 };
+const breiteFeld = (st: AnzeigeStatus, n: number) => BREITE[st] * (1 + Math.log2(n) / 2);
+
+const zahlText: Record<AnzeigeStatus, string> = { ...statusText, wartung: "Wartung" };
+
+interface Teil {
+  k: AnzeigeKnoten;
+  name: string;
+  pfad: string[];
+  tiefe: number;
+  status: AnzeigeStatus;
+  blatt: boolean;
+  laut: number; // Breite der Felder mit Problem darunter
+  leise: number; // Gewicht der Felder ohne Problem darunter
+  geraete: number;
+  kinder: Teil[];
+  zahl?: number;
+  mitglieder?: string[];
+  gemischt?: boolean; // Feld mit Geräten in verschiedenen Zuständen
+}
+
+function schluesselVon(pfad: string[], tiefe: number): string {
+  return pfad.join("\u0000") + "\u0000" + tiefe;
+}
+
+// reihen: Geräte je Gruppe und Zustand, in der Reihenfolge der Zentrale.
+function reihen(k: AnzeigeKnoten): Map<AnzeigeStatus, AnzeigeKnoten[]> {
+  const m = new Map<AnzeigeStatus, AnzeigeKnoten[]>();
+  for (const c of k.kinder ?? []) {
+    if (c.art !== "geraet" || (c.kinder?.length ?? 0) > 0) continue;
+    const l = m.get(c.status);
+    if (l) l.push(c);
+    else m.set(c.status, [c]);
+  }
+  return m;
+}
+
+// Stufe der Verdichtung: Reihen mit Problem bis zur Länge einzeln bleiben
+// einzelne Geräte; jeGruppe: nur noch ein Feld je Gruppe für alle Probleme.
+interface Stufe {
+  einzeln: number;
+  jeGruppe: boolean;
+}
+
+function stufe(wurzel: AnzeigeKnoten): Stufe {
+  const laengen: number[] = [];
+  const gehe = (k: AnzeigeKnoten) => {
+    for (const [st, l] of reihen(k)) if (!RUHIG.has(st)) laengen.push(l.length);
+    for (const c of k.kinder ?? []) if ((c.kinder?.length ?? 0) > 0) gehe(c);
+  };
+  gehe(wurzel);
+  const felder = (g: number) => laengen.reduce((n, l) => n + (l <= g ? l : 1), 0);
+  if (felder(Infinity) <= MAX_FELDER) return { einzeln: Infinity, jeGruppe: false };
+  for (const g of [...new Set(laengen)].sort((a, b) => b - a)) if (felder(g) <= MAX_FELDER) return { einzeln: g, jeGruppe: false };
+  return { einzeln: 1, jeGruppe: felder(1) > MAX_FELDER };
+}
+
+function teile(k: AnzeigeKnoten, pfad: string[], tiefe: number, g: Stufe): Teil {
+  const kinder: Teil[] = [];
+  const blatt = (c: AnzeigeKnoten, mehr: Partial<Teil>): Teil => ({
+    k: c,
+    name: c.name,
+    pfad: [...pfad, c.name],
+    tiefe: tiefe + 1,
+    status: c.status,
+    blatt: true,
+    laut: 0,
+    leise: 0,
+    geraete: 1,
+    kinder: [],
+    ...mehr,
+  });
+  // Untergruppen in der Reihenfolge der Zentrale (auch leere, als ruhiges Feld)
+  for (const c of k.kinder ?? []) {
+    if ((c.kinder?.length ?? 0) > 0) kinder.push(teile(c, [...pfad, c.name], tiefe + 1, g));
+    else if (c.art !== "geraet") kinder.push(blatt(c, RUHIG.has(c.status) ? { leise: 1, geraete: 0 } : { laut: BREITE[c.status], geraete: 0 }));
+  }
+  // Geräte: schlimmster Zustand zuerst
+  const r = reihen(k);
+  const schluessel = (l: AnzeigeKnoten[]) => l.map((c) => schluesselVon([...pfad, c.name], tiefe + 1));
+  if (g.jeGruppe) {
+    // alle Probleme der Gruppe als ein Feld im schlimmsten Zustand
+    const laut = REIHE.filter((st) => !RUHIG.has(st)).flatMap((st) => r.get(st) ?? []);
+    const erster = laut[0];
+    if (erster && laut.length > 1) {
+      const gleich = laut.every((c) => c.status === erster.status);
+      for (const st of REIHE) if (!RUHIG.has(st)) r.delete(st);
+      kinder.push(
+        blatt(erster, {
+          name: gleich ? `${laut.length} ${zahlText[erster.status]}` : `${laut.length} Probleme`,
+          pfad,
+          zahl: laut.length,
+          geraete: laut.length,
+          gemischt: !gleich,
+          mitglieder: schluessel(laut),
+          laut: breiteFeld(erster.status, laut.length),
+        }),
+      );
+    }
+  }
+  for (const st of REIHE) {
+    const l = r.get(st);
+    if (!l) continue;
+    const ruhig = RUHIG.has(st);
+    if (l.length === 1 || (!ruhig && l.length <= g.einzeln)) {
+      for (const c of l) kinder.push(blatt(c, ruhig ? { leise: 1 } : { laut: BREITE[st] }));
+      continue;
+    }
+    const erster = l[0] as AnzeigeKnoten;
+    kinder.push(
+      blatt(erster, {
+        name: `${l.length} ${zahlText[st]}`,
+        pfad,
+        zahl: l.length,
+        geraete: l.length,
+        mitglieder: schluessel(l),
+        ...(ruhig ? { leise: Math.sqrt(l.length) } : { laut: breiteFeld(st, l.length) }),
+      }),
+    );
+  }
+  const geraete = kinder.reduce((n, c) => n + c.geraete, 0);
+  const laut = kinder.reduce((n, c) => n + c.laut, 0);
+  // Ohne Problem darunter zählt die Gruppe als Ganzes mit √n.
+  const leise = laut === 0 ? Math.sqrt(Math.max(1, geraete)) : kinder.reduce((n, c) => n + c.leise, 0);
+  return { k, name: k.name, pfad, tiefe, status: k.status, blatt: false, laut, leise, geraete, kinder };
+}
+
+// verdichten: Segmente wie zerlegen(), aber Geräte ohne Problem je Gruppe als
+// ein Feld und Winkel nach Wichtigkeit (siehe oben).
+export function verdichten(wurzel: AnzeigeKnoten): { segmente: Segment[]; tiefe: number } {
+  const baum = teile(wurzel, [wurzel.name], 0, stufe(wurzel));
+  const voll = 2 * Math.PI;
+  let anteil = 0;
+  if (baum.laut > 0) {
+    anteil = baum.leise === 0 ? 1 : Math.max(Math.min(MAX_ANTEIL, (baum.laut * WUNSCH) / voll), baum.laut / (baum.laut + baum.leise));
+  }
+  const jeLaut = baum.laut > 0 ? (anteil * voll) / baum.laut : 0;
+
+  const segmente: Segment[] = [];
+  let tiefe = 0;
+  const feld = (t: Teil, a0: number, a1: number, mehr: Partial<Segment>) => {
+    tiefe = Math.max(tiefe, t.tiefe);
+    segmente.push({
+      schluessel: schluesselVon(t.pfad, t.tiefe) + (t.zahl ? "\u0000" + t.status : ""),
+      pfad: t.pfad,
+      name: t.name,
+      art: t.k.art,
+      status: t.status,
+      tiefe: t.tiefe,
+      a0,
+      a1,
+      blatt: t.blatt,
+      farbe: t.zahl ? undefined : t.k.farbe,
+      kennfarbe: t.zahl ? undefined : t.k.kennfarbe,
+      ...mehr,
+    });
+  };
+  const gehe = (t: Teil, a0: number, a1: number) => {
+    if (t.blatt) {
+      const laut = !RUHIG.has(t.status);
+      if (t.zahl) feld(t, a0, a1, { zahl: t.zahl, mitglieder: t.mitglieder, texte: [t.name, String(t.zahl)], form: laut, gemischt: t.gemischt });
+      else feld(t, a0, a1, { form: laut && t.k.art === "geraet" });
+      return;
+    }
+    // Gruppe ohne Problem, zu schmal für ihre Kinder: ein Feld bis außen
+    if (t.tiefe > 0 && t.laut === 0 && t.kinder.length > 0 && (a1 - a0) / t.kinder.length < MIN_KIND) {
+      feld(t, a0, a1, { blatt: true, zahl: t.geraete });
+      return;
+    }
+    if (t.tiefe > 0) feld(t, a0, a1, {});
+    // Kinder: mit Problem nach Breite, ohne Problem teilen sie sich den Rest
+    const summeLeise = t.kinder.reduce((n, c) => n + c.leise, 0);
+    const laut = t.laut * jeLaut;
+    const rest = Math.max(0, a1 - a0 - laut);
+    let a = a0;
+    for (const c of t.kinder) {
+      const b = a + c.laut * jeLaut + (summeLeise > 0 ? (rest * c.leise) / summeLeise : 0);
+      gehe(c, a, b);
+      a = b;
+    }
+  };
+  gehe(baum, 0, voll);
   return { segmente, tiefe };
 }
 
@@ -168,7 +395,7 @@ function kuerzen(name: string, platz: number, schrift: number, min: number): { t
   return { text: name.slice(0, n - 1).trimEnd() + "…", schrift };
 }
 
-export function beschriftung(name: string, r0: number, r1: number, a0: number, a1: number, min = MIN_SCHRIFT): Beschriftung | null {
+export function beschriftung(name: string, r0: number, r1: number, a0: number, a1: number, min = MIN_SCHRIFT, max = MAX_SCHRIFT): Beschriftung | null {
   const dicke = r1 - r0;
   const mitte = (r0 + r1) / 2;
   const spanne = Math.min(a1 - a0, Math.PI);
@@ -177,7 +404,7 @@ export function beschriftung(name: string, r0: number, r1: number, a0: number, a
   const kandidaten: Beschriftung[] = [];
   // tangential: Schrifthöhe durch die Ringdicke begrenzt
   {
-    const schrift = Math.min(MAX_SCHRIFT, dicke * 0.5);
+    const schrift = Math.min(max, dicke * 0.5);
     if (schrift >= min) {
       const t = kuerzen(name, bogen * 0.88, schrift, min);
       if (t) kandidaten.push({ art: "tangential", ...t });
@@ -185,7 +412,7 @@ export function beschriftung(name: string, r0: number, r1: number, a0: number, a
   }
   // radial: Schrifthöhe durch die Bogenbreite am Innenrand begrenzt
   {
-    const schrift = Math.min(MAX_SCHRIFT, innenBogen * 0.8);
+    const schrift = Math.min(max, innenBogen * 0.8);
     if (schrift >= min) {
       const t = kuerzen(name, dicke * 0.9, schrift, min);
       if (t) kandidaten.push({ art: "radial", ...t });
@@ -200,16 +427,85 @@ function sichtbar(b: Beschriftung): number {
   return b.text.endsWith("…") ? b.text.length - 1 : b.text.length + 0.5;
 }
 
+// Verdichtete Aufteilung: Geräte mit Problem dürfen größer geschrieben sein
+// als die Ringe, sie sind das, was aus der Entfernung gelesen wird.
+const MAX_SCHRIFT_LAUT = 24;
+// … und kleiner als so wird dort nichts geschrieben: Was aus der Entfernung
+// niemand liest, bleibt weg (Farbe und Form tragen den Zustand).
+const MIN_SCHRIFT_DICHT = 9;
+
+// erste Beschriftung, die ungekürzt passt, sonst die letzte (kürzeste). Bei
+// Feldern mit Problem lieber kleiner schreiben als kürzen: Der ganze Name
+// eines Geräts zählt dort mehr als die größte Schrift.
+function beschriften(s: Segment, r0: number, r1: number, min: number, max: number): Beschriftung | null {
+  let b: Beschriftung | null = null;
+  for (const text of s.texte ?? [s.name]) {
+    for (const m of s.form ? [max, max * 0.8, max * 0.64] : [max]) {
+      const versuch = beschriftung(text, r0, r1, s.a0, s.a1, min, m);
+      if (versuch && !versuch.text.endsWith("…")) return versuch;
+      b = b && !s.texte ? b : versuch;
+    }
+  }
+  // Eine gekürzte Zahl („12…“) wäre falsch, dann lieber nichts.
+  return s.texte ? null : b;
+}
+
+// Zustandsformen wie web/public/formen/ (Raster 16), hier als Pfade, weil
+// sie im SVG der Sonne stehen. Aufrecht, nicht mit dem Segment gedreht.
+const FORM_MAX = 20;
+const FORM_MIN = 7;
+const FORM_RAND = 6;
+
+// formPlatz: Kantenlänge der Form an der Außenkante, 0 = passt nicht.
+function formPlatz(s: Segment, r1: number): number {
+  if (!s.form) return 0;
+  const g = Math.min(FORM_MAX, (r1 - FORM_RAND - FORM_MAX / 2) * (s.a1 - s.a0) * 0.62);
+  return g >= FORM_MIN ? g : 0;
+}
+
+function Form(props: { status: AnzeigeStatus; x: number; y: number; g: number; className: string; style?: CSSProperties }) {
+  const t = `translate(${(props.x - props.g / 2).toFixed(2)} ${(props.y - props.g / 2).toFixed(2)}) scale(${(props.g / 16).toFixed(3)})`;
+  const linie = { fill: "none", stroke: "currentColor" } as const;
+  let form;
+  switch (props.status) {
+    case "warn":
+      form = <path d="M8 1 15.5 14.5H.5z" fill="currentColor" />;
+      break;
+    case "crit":
+      form = <path d="M5.1 1h5.8L15 5.1v5.8L10.9 15H5.1L1 10.9V5.1z" fill="currentColor" />;
+      break;
+    case "quittiert":
+      form = (
+        <>
+          <path d="M5.5 2h5L14 5.5v5L10.5 14h-5L2 10.5v-5z" {...linie} strokeWidth="1.6" strokeLinejoin="round" />
+          <path d="m5 8.2 2 2 4-4.2" {...linie} strokeWidth="1.8" />
+        </>
+      );
+      break;
+    case "unknown":
+      form = <path d="M2 2h12v12H2z" {...linie} strokeWidth="2" strokeDasharray="3 2" />;
+      break;
+    default:
+      return null;
+  }
+  return (
+    <g className={props.className} style={props.style} transform={t}>
+      {form}
+    </g>
+  );
+}
+
 function grad(a: number) {
   return (a * 180) / Math.PI;
 }
 
 // mitte: "name" zeigt den Mandanten (Dashboard-Widget), "marke" Bildzeichen
 // und Wortmarke (Wandanzeige, Corporate Design). alleNamen: auch kleine
-// Segmente beschriften (Ansicht „Namen“ der Wandanzeige).
-export function Sonne(props: { baum: AnzeigeKnoten; neu: Set<string>; titel: string; mitte?: "name" | "marke"; alleNamen?: boolean }) {
+// Segmente beschriften (Ansicht „Namen“ der Wandanzeige). dicht: verdichtete
+// Aufteilung für den Blick aus der Entfernung (Übersicht der Wandanzeige).
+export function Sonne(props: { baum: AnzeigeKnoten; neu: Set<string>; titel: string; mitte?: "name" | "marke"; alleNamen?: boolean; dicht?: boolean }) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
-  const { segmente, tiefe } = zerlegen(props.baum);
+  const { segmente, tiefe } = props.dicht ? verdichten(props.baum) : zerlegen(props.baum);
   const r = radien(tiefe);
   const wurzel = props.baum;
   const wStil = segmentStil(wurzel.farbe);
@@ -217,12 +513,12 @@ export function Sonne(props: { baum: AnzeigeKnoten; neu: Set<string>; titel: str
   const [w0, w1] = ring(r, 0);
   const mitteText = kuerzen(wurzel.name, LOCH * 1.8, 26, 26 * SCHRUMPFEN);
   return (
-    <svg className="sonne" viewBox="-500 -500 1000 1000" role="img" aria-label={props.titel}>
+    <svg className={props.dicht ? "sonne sonne-dicht" : "sonne"} viewBox="-500 -500 1000 1000" role="img" aria-label={props.titel}>
       <title>{props.titel}</title>
       <circle className="sonne-grund" cx="0" cy="0" r={AUSSEN + FUGE} />
       <circle className="sonne-scheibe" cx="0" cy="0" r={LOCH - FUGE / 2} />
       <path
-        className={`sonne-seg sonne-${wurzel.status}${wStil.kenn}`}
+        className={`sonne-seg sonne-${wurzel.status} sonne-ring${wStil.kenn}`}
         style={wStil.style}
         d={sektor(w0 + FUGE / 2, w1 - FUGE / 2, 0, 2 * Math.PI)}
         fillRule="evenodd"
@@ -245,45 +541,55 @@ export function Sonne(props: { baum: AnzeigeKnoten; neu: Set<string>; titel: str
       )}
       {segmente.map((s, i) => {
         const [r0, r1] = band(r, s);
-        const neu = props.neu.has(s.schluessel);
+        const neu = props.neu.has(s.schluessel) || (s.mitglieder?.some((m) => props.neu.has(m)) ?? false);
         const st = segmentStil(s.farbe);
+        const wo = s.pfad.slice(1).join(" › ");
+        const geraete = s.zahl === 1 ? "1 Gerät" : `${s.zahl} Geräte`;
+        const was = !s.zahl ? statusText[s.status] : s.gemischt ? `${geraete} mit Problem, schlimmster Zustand ${statusText[s.status]}` : `${geraete} ${statusText[s.status]}`;
         return (
           <path
             key={s.schluessel + i}
-            className={`sonne-seg sonne-${s.status}${neu ? " sonne-neu" : ""}${st.kenn}`}
+            className={`sonne-seg sonne-${s.status}${s.blatt ? "" : " sonne-ring"}${neu ? " sonne-neu" : ""}${st.kenn}`}
             style={st.style}
             d={sektor(r0, r1, s.a0, s.a1)}
             fillRule="evenodd"
           >
-            <title>{`${s.pfad.slice(1).join(" › ")}: ${statusText[s.status]}${s.kennfarbe ? ` · ${s.kennfarbe}` : ""}`}</title>
+            <title>{`${wo}: ${was}${s.kennfarbe ? ` · ${s.kennfarbe}` : ""}`}</title>
           </path>
         );
       })}
       <g className="sonne-texte" aria-hidden="true">
         {segmente.map((s, i) => {
-          const [r0, r1] = band(r, s);
-          const b = beschriftung(s.name, r0, r1, s.a0, s.a1, props.alleNamen ? MIN_SCHRIFT_NAMEN : MIN_SCHRIFT);
-          if (!b) return null;
-          const mitte = (r0 + r1) / 2;
+          const [r0, aussen] = band(r, s);
           const am = (s.a0 + s.a1) / 2;
           const st = segmentStil(s.farbe);
-          const cls = `sonne-text sonne-text-${s.status}${st.kenn}`;
+          const cls = `sonne-text sonne-text-${s.status}${s.blatt ? "" : " sonne-text-ring"}${st.kenn}`;
+          // Zustandsform an der Außenkante, die Schrift rückt nach innen
+          const g = formPlatz(s, aussen);
+          const r1 = g ? aussen - FORM_RAND - g - FORM_RAND / 2 : aussen;
+          const [fx, fy] = punkt(aussen - FORM_RAND - g / 2, am).split(" ").map(Number) as [number, number];
+          const form = g ? <Form key={s.schluessel + i + "f"} status={s.status} x={fx} y={fy} g={g} className={`sonne-form sonne-text-${s.status}${st.kenn}`} style={st.style} /> : null;
+          const b = beschriften(s, r0, r1, props.alleNamen ? MIN_SCHRIFT_NAMEN : props.dicht ? MIN_SCHRIFT_DICHT : MIN_SCHRIFT, s.form ? MAX_SCHRIFT_LAUT : MAX_SCHRIFT);
+          if (!b) return form;
+          const mitte = (r0 + r1) / 2;
           if (b.art === "radial") {
             const links = am > Math.PI;
             const drehung = grad(am) + (links ? 90 : -90);
             const [x, y] = punkt(mitte, am).split(" ");
             return (
-              <text
-                key={s.schluessel + i}
-                className={cls}
-                style={st.style}
-                fontSize={b.schrift.toFixed(1)}
-                textAnchor="middle"
-                dy="0.35em"
-                transform={`translate(${x} ${y}) rotate(${drehung.toFixed(2)})`}
-              >
-                {b.text}
-              </text>
+              <g key={s.schluessel + i}>
+                <text
+                  className={cls}
+                  style={st.style}
+                  fontSize={b.schrift.toFixed(1)}
+                  textAnchor="middle"
+                  dy="0.35em"
+                  transform={`translate(${x} ${y}) rotate(${drehung.toFixed(2)})`}
+                >
+                  {b.text}
+                </text>
+                {form}
+              </g>
             );
           }
           // tangential: Bogen in Leserichtung, unten rückwärts
@@ -300,6 +606,7 @@ export function Sonne(props: { baum: AnzeigeKnoten; neu: Set<string>; titel: str
                   {b.text}
                 </textPath>
               </text>
+              {form}
             </g>
           );
         })}

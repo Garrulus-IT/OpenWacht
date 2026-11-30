@@ -110,4 +110,10 @@
   --wand-best: #a8615c;
   --wand-unbek: #6c7682;
   --wand-wartung: #9a7fd0;
+  /* leise Flächen (kein Problem) und helle Schrift darauf */
+  --wand-ok-leise: #184034;
+  --wand-text-ok: #7fd0a6;
+  --wand-wartung-leise: #3b3558;
+  --wand-text-wartung: #cdbcee;
+  --wand-unbek-leise: #313942;
 }
