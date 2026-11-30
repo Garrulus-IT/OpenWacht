@@ -542,6 +542,8 @@ export function CheckFormular(props: {
   const [textZeigen, setTextZeigen] = useState(z.text_zeigen ?? false);
   // 1.0.16: „Unter“-Schwellen erst nach dem ersten Anlauf (Lüfter)
   const [anlauf, setAnlauf] = useState(z.erst_nach_anlauf ?? false);
+  // 1.0.17: fehlt die OID am Gerät, ist das OK (Modelle mit einem Fühler weniger)
+  const [fehltOk, setFehltOk] = useState(z.fehlt_ok ?? false);
   const [objekt, setObjekt] = useState(z.objekt ?? "");
   const [indikator, setIndikator] = useState(z.indikator ?? "");
   const [instanz, setInstanz] = useState(z.instanz ?? "");
@@ -657,6 +659,7 @@ export function CheckFormular(props: {
             : {}),
           ...(text ? { text_zeigen: true } : { faktor: zahl(faktor), ...(einheit ? { einheit } : {}) }),
           ...(anlauf && vergleich === "zahl" && !text && !rate ? { erst_nach_anlauf: true } : {}),
+          ...(fehltOk && !spalte ? { fehlt_ok: true } : {}),
         });
       }
       case "dienst":
@@ -1008,6 +1011,12 @@ export function CheckFormular(props: {
                   „Unter“-Schwellen erst nach dem ersten Anlauf (z. B. Lüfter: Modelle ohne Lüfter melden immer 0 und bleiben ohne
                   Alarm; ein Lüfter, der lief und steht, alarmiert)
                 </span>
+              </label>
+            )}
+            {!spalte && (
+              <label className="haken">
+                <input type="checkbox" checked={fehltOk} onChange={(e) => setFehltOk(e.target.checked)} />
+                <span>Fehlt die OID am Gerät, ist das OK (z. B. Modelle einer Serie mit einem Temperaturfühler oder Lüfter weniger)</span>
               </label>
             )}
             {!spalte && !rate && !ausText && textZeigen && (

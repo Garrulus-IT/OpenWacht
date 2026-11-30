@@ -250,6 +250,9 @@ func evalOID(sp checks.Spec, cur, prev *snmp.Snapshot, rebooted bool, anlauf fun
 		return res, false
 	}
 	if e.Missing {
+		if sp.FehltOK {
+			return checks.Result{Status: checks.OK, Message: "an diesem Gerät nicht vorhanden"}, true
+		}
 		return checks.Result{Status: checks.Unknown, Message: "OID fehlt am Gerät"}, true
 	}
 	var num *float64

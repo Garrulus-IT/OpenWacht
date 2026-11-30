@@ -48,6 +48,8 @@ func TestEvalOID(t *testing.T) {
 	}{
 		{"nicht gelesen", `{"oid":"1.3.6.1.4.1.99.2.0"}`, num, nil, false, false, "", ""},
 		{"fehlt", `{"oid":"` + o + `"}`, snapAt(now, snmp.ExtraValue{OID: o, Missing: true}), nil, false, true, checks.Unknown, "fehlt"},
+		{"fehlt erlaubt", `{"oid":"` + o + `","fehlt_ok":true,"zahl_aus_text":"erste","kritisch_ueber":90}`,
+			snapAt(now, snmp.ExtraValue{OID: o, Missing: true}), nil, false, true, checks.OK, "nicht vorhanden"},
 		{"vorhanden", `{"oid":"` + o + `"}`, num, nil, false, true, checks.OK, "vorhanden"},
 		{"Warnung", `{"oid":"` + o + `","warnung_ueber":40,"kritisch_ueber":50}`, num, nil, false, true, checks.Warn, "über 40"},
 		{"kritisch", `{"oid":"` + o + `","warnung_ueber":30,"kritisch_ueber":40}`, num, nil, false, true, checks.Crit, "über 40"},

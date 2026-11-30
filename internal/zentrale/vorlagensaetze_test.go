@@ -243,8 +243,9 @@ func TestLeistungsindikatorAPI(t *testing.T) {
 	}
 }
 
-// LANCOM-Sätze nach dem Auslesen je Modell (30.11.2026): Der GS-3510XP hat
-// keinen Lüfter und keinen dritten Fühler; LCOS SX 5 (GS-4530XP) liefert die
+// LANCOM-Sätze nach dem Auslesen je Modell (30.11.2026): Geräte desselben
+// Modells haben mal einen Lüfter, mal keinen, mal einen Fühler weniger: Lüfter
+// erst nach Anlauf, Temperatur 3 „fehlt: OK“. LCOS SX 5 (GS-4530XP) liefert die
 // Systemdaten unter 2356.16, nicht unter 2356.14 oder 2356.100.
 func TestLancomSaetzeGemessen(t *testing.T) {
 	inhalt := func(id string) (namen []string, ziele string) {
@@ -258,13 +259,12 @@ func TestLancomSaetzeGemessen(t *testing.T) {
 		}
 		return namen, ziele
 	}
-	n, _ := inhalt("satz-lancom-gs3510xp")
-	if slices.Contains(n, "LANCOM: Lüfter") || slices.Contains(n, "LANCOM: Temperatur 3") || !slices.Contains(n, "LANCOM: Temperatur 2") {
-		t.Errorf("GS-3510XP: %v", n)
-	}
-	for _, id := range []string{"satz-lancom-gs3628xup", "satz-lancom-gs3652xp"} {
-		if n, _ := inhalt(id); !slices.Contains(n, "LANCOM: Lüfter") || !slices.Contains(n, "LANCOM: Temperatur 3") {
-			t.Errorf("%s: %v", id, n)
+	for _, id := range []string{"satz-lancom-3000", "satz-lancom-gs3510xp", "satz-lancom-gs3628xup", "satz-lancom-gs3652xp"} {
+		n, z := inhalt(id)
+		if !slices.Contains(n, "LANCOM: Lüfter") || !slices.Contains(n, "LANCOM: Temperatur 3") ||
+			!strings.Contains(z, `"1.3.6.1.4.1.2356.14.1.1.1.34.0","zahl_aus_text":"erste","einheit":"°C","warnung_ueber":60,"kritisch_ueber":70,"fehlt_ok":true`) ||
+			!strings.Contains(z, `"kritisch_unter":300,"erst_nach_anlauf":true,"fehlt_ok":true`) {
+			t.Errorf("%s: %v\n%s", id, n, z)
 		}
 	}
 	for _, id := range []string{"satz-lancom-gs4530xp", "satz-lancom-xs6128qf"} {

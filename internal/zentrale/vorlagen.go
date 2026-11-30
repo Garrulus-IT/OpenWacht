@@ -502,8 +502,12 @@ var builtinSets = []vorlagenSatz{
 	// 1.0.16: dieselben Sensoren je Modell, mit Modell-Filter: Auf eine Gruppe mit gemischten
 	// Modellen angewandt, legt jeder Satz nur an seinen Geräten an.
 	// 1.0.17: an je einem Gerät ausgelesen (30.11.2026, LCOS SX 4.30 bzw. 5.20).
+	// Geräte desselben Modells unterscheiden sich: Der GS-3510XP hat mal einen
+	// Lüfter, mal keinen, mal einen Temperaturfühler weniger. Deshalb überall
+	// dieselben Sensoren, tolerant: Lüfter erst nach dem ersten Anlauf,
+	// Temperatur 3 „fehlt: OK“.
 	newSetModelle("satz-lancom-gs3510xp", "LANCOM GS-3510XP", lancomModellNotiz("GS-3510XP", "LCOS SX 4.x; an diesem Modell gemessen")+
-		" Ohne Lüfter und ohne dritten Temperaturfühler.", []string{"GS-3510XP"}, lancomGS3510XP()),
+		" Geräte ohne Lüfter oder ohne dritten Temperaturfühler bleiben ohne Alarm.", []string{"GS-3510XP"}, lancomSX4()),
 	newSetModelle("satz-lancom-gs3628xup", "LANCOM GS-3628XUP", lancomModellNotiz("GS-3628XUP", "LCOS SX 4.x; an diesem Modell gemessen"),
 		[]string{"GS-3628XUP"}, lancomSX4()),
 	newSetModelle("satz-lancom-gs3652xp", "LANCOM GS-3652XP", lancomModellNotiz("GS-3652XP", "LCOS SX 4.x; an diesem Modell gemessen"),
@@ -597,11 +601,11 @@ func lancomSX4() []satzEintrag {
 			`{"oid":"1.3.6.1.4.1.2356.14.1.1.1.23.0","zahl_aus_text":"erste","einheit":"°C","warnung_ueber":60,"kritisch_ueber":70}`,
 			"lcsSystemInfoTemperature2", 300},
 		{"LANCOM: Temperatur 3", "snmp_oid",
-			`{"oid":"1.3.6.1.4.1.2356.14.1.1.1.34.0","zahl_aus_text":"erste","einheit":"°C","warnung_ueber":60,"kritisch_ueber":70}`,
-			"lcsSystemInfoTemperature3; fehlt beim GS-3510XP", 300},
+			`{"oid":"1.3.6.1.4.1.2356.14.1.1.1.34.0","zahl_aus_text":"erste","einheit":"°C","warnung_ueber":60,"kritisch_ueber":70,"fehlt_ok":true}`,
+			"lcsSystemInfoTemperature3; fehlt an manchen Geräten (z. B. GS-3510XP), dann OK", 300},
 		{"LANCOM: Lüfter", "snmp_oid",
-			`{"oid":"1.3.6.1.4.1.2356.14.1.1.1.17.0","zahl_aus_text":"erste","einheit":"RPM","kritisch_unter":300,"erst_nach_anlauf":true}`,
-			"lcsSystemInfoFanSpeed („1500RPM“); kritisch, wenn der Lüfter lief und steht; Modelle ohne Lüfter melden 0 und bleiben ohne Alarm", 300},
+			`{"oid":"1.3.6.1.4.1.2356.14.1.1.1.17.0","zahl_aus_text":"erste","einheit":"RPM","kritisch_unter":300,"erst_nach_anlauf":true,"fehlt_ok":true}`,
+			"lcsSystemInfoFanSpeed („1500RPM“); kritisch, wenn der Lüfter lief und steht; Geräte ohne Lüfter melden 0 und bleiben ohne Alarm", 300},
 		{"LANCOM: CPU (10 s)", "snmp_oid",
 			`{"oid":"1.3.6.1.4.1.2356.14.1.1.1.24.0","zahl_aus_text":"nach","zahl_nach":"10s:","einheit":"%","warnung_ueber":85,"kritisch_ueber":95}`,
 			"lcsSystemInfoCPULoad, Mittel über 10 Sekunden", 60},
@@ -626,26 +630,19 @@ func lancomSX4() []satzEintrag {
 	}
 }
 
-// lancomGS3510XP (1.0.17): wie LCOS SX 4.x, aber ausgelesen ohne Lüfter
-// (meldet „0RPM“) und ohne dritten Temperaturfühler.
-func lancomGS3510XP() []satzEintrag {
-	var out []satzEintrag
-	for _, e := range lancomSX4() {
-		if e.name != "LANCOM: Temperatur 3" && e.name != "LANCOM: Lüfter" {
-			out = append(out, e)
-		}
-	}
-	return out
-}
-
 // lancomSX5 (1.0.17): LANCOM-Switche mit LCOS SX 5.x, gemessen an einem
 // GS-4530XP mit 5.20. Die Systemdaten stehen unter 2356.16.1.1.1.1 (nicht in
 // der 2356.14 von LCOS SX 4.x); die Temperaturen als Text („57.6 C“).
 func lancomSX5() []satzEintrag {
+	// Fühler 2 bis 4 „fehlt: OK“: Geräte einer Serie haben nicht alle gleich viele.
 	t := func(nr, oid string, warn, krit int, notiz string) satzEintrag {
+		fehlt := ""
+		if nr != "1" {
+			fehlt = `,"fehlt_ok":true`
+		}
 		return satzEintrag{"LANCOM: Temperatur " + nr, "snmp_oid",
 			`{"oid":"1.3.6.1.4.1.2356.16.1.1.1.1.` + oid + `.0","zahl_aus_text":"erste","einheit":"°C","warnung_ueber":` +
-				strconv.Itoa(warn) + `,"kritisch_ueber":` + strconv.Itoa(krit) + `}`, notiz, 300}
+				strconv.Itoa(warn) + `,"kritisch_ueber":` + strconv.Itoa(krit) + fehlt + `}`, notiz, 300}
 	}
 	return []satzEintrag{
 		t("1", "15", 80, 90, "erster Fühler, der wärmste (im Betrieb um 58 °C); Schwellen sind eine Vorbelegung"),

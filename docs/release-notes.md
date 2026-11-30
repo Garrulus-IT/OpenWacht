@@ -28,10 +28,11 @@ in German with a translation in brackets. Links point to the [English handbook](
   devices wrap into further rows, parts stand side by side until the line is full. Lines across a row run through a
   lane at the edge instead of across the cards. Zoom (− / + / 100 %, remembered in the browser) and full screen.
 - **Fans and models.** Template sets know “only for models”: an entry is only created on devices whose system description
-  or sysObjectID matches. New built-in sets per LANCOM model, each read from one device: GS-3510XP (without fan and
-  third temperature sensor), GS-3628XUP, GS-3652XP (LCOS SX 4.30) and GS-4530XP (LCOS SX 5.20: four temperatures,
+  or sysObjectID matches. New built-in sets per LANCOM model, each read from one device: GS-3510XP, GS-3628XUP, GS-3652XP (LCOS SX 4.30) and GS-4530XP (LCOS SX 5.20: four temperatures,
   firmware, PoE across both power units, LLDP; fans and power supplies not read yet); XS-6128QF assumed to be like the
-  GS-4530XP, not read yet. SNMP OID sensors can check “below” thresholds only
+  GS-4530XP, not read yet. New tick on the SNMP OID sensor “OID missing on the device: OK”: devices of the same model with
+  one temperature sensor or fan less stay without alert, one set fits all (set in the LANCOM sets for temperature 3, fan
+  and for LCOS SX 5 sensors 2 to 4). SNMP OID sensors can check “below” thresholds only
   after the first start: models without fans report 0 and stay without alert; the fan in the set “LANCOM 3000” now does
   this (migration 0070). Fan sensors already created stay as they are.
 - **Remove a sensor on several devices.** In “Mehrere bearbeiten” delete a sensor by name on all marked devices,
