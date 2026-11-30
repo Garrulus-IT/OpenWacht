@@ -35,6 +35,8 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
   passt für alle (in den LANCOM-Sätzen für LCOS SX 4 gesetzt für Temperatur 3 und Lüfter). SNMP-OID-Sensoren können
   „Unter“-Schwellen erst nach dem ersten Anlauf prüfen: Modelle ohne Lüfter melden 0 und bleiben ohne Alarm; der Lüfter
   im Satz „LANCOM 3000“ tut das jetzt (Migration 0070). Bereits angelegte Lüfter-Sensoren bleiben, wie sie sind.
+- **Vorlagensatz HP 5400zl.** Für die Chassis 5406zl und 5412zl (ProCurve, K.15) dieselben Sensoren wie „Aruba 5400R“,
+  mit Modell-Filter; an einem 5406zl gemessen. Damit sind auch die OIDs der Aruba-Sätze an einem Gerät bestätigt.
 - **Sensor entfernen für mehrere Geräte.** In „Mehrere bearbeiten“ einen Sensor nach Namen an allen markierten Geräten
   löschen, wahlweise nur dort, wo er gerade kritisch ist.
 - **OIDs auslesen.** Admins lesen im SNMP-Teil eines Geräts einen Teilbaum und laden ihn als Textdatei herunter (wie

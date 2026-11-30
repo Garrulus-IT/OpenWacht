@@ -17,7 +17,7 @@ import (
 // Jeder Sensor eines eingebauten Satzes ist ein gültiges Vorlagenziel.
 func TestVorlagensaetzeGueltig(t *testing.T) {
 	seen := map[string]bool{}
-	if len(builtinSets) != 24 {
+	if len(builtinSets) != 25 {
 		t.Fatalf("Sätze: %d", len(builtinSets))
 	}
 	for _, set := range builtinSets {
@@ -276,5 +276,23 @@ func TestLancomSaetzeGemessen(t *testing.T) {
 	}
 	if _, z := inhalt("satz-lancom-gs4530xp"); !strings.Contains(z, `"1.3.6.1.2.1.105.1.3.1.1.4","zusammenfassung":"summe"`) {
 		t.Errorf("GS-4530XP ohne PoE über beide Einheiten:\n%s", z)
+	}
+}
+
+// HP 5406zl (K.15.12, ausgelesen 30.11.2026): dieselben OIDs wie der 5400R,
+// mit Modell-Filter.
+func TestHP5400zl(t *testing.T) {
+	zl, ok := builtinSet("satz-hp-5400zl")
+	r, _ := builtinSet("satz-aruba-5400r")
+	if !ok || len(zl.Sensoren) != len(r.Sensoren) || !slices.Equal(zl.Modelle, []string{"5406zl", "5412zl"}) {
+		t.Fatalf("%+v", zl)
+	}
+	for i := range zl.Sensoren {
+		if string(zl.Sensoren[i].Ziel) != string(r.Sensoren[i].Ziel) {
+			t.Errorf("%s: %s", zl.Sensoren[i].Name, zl.Sensoren[i].Ziel)
+		}
+	}
+	if !modellPasst(zl.Modelle, "HP J8697A Switch 5406zl, revision K.15.12.0012") || modellPasst(zl.Modelle, "Aruba JL001A 5406R zl2") {
+		t.Error("Modell-Filter")
 	}
 }

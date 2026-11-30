@@ -35,6 +35,8 @@ in German with a translation in brackets. Links point to the [English handbook](
   temperature 3 and fan). SNMP OID sensors can check “below” thresholds only
   after the first start: models without fans report 0 and stay without alert; the fan in the set “LANCOM 3000” now does
   this (migration 0070). Fan sensors already created stay as they are.
+- **Template set HP 5400zl.** For the 5406zl and 5412zl chassis (ProCurve, K.15) the same sensors as “Aruba 5400R”,
+  with model filter; measured on a 5406zl. This also confirms the OIDs of the Aruba sets on a device.
 - **Remove a sensor on several devices.** In “Mehrere bearbeiten” delete a sensor by name on all marked devices,
   optionally only where it is critical right now.
 - **Read OIDs.** Admins read a subtree in the SNMP part of a device and download it as a text file (like snmpwalk),

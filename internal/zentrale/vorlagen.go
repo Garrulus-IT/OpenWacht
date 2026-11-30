@@ -529,16 +529,27 @@ var builtinSets = []vorlagenSatz{
 		append(arubaGemeinsam(), arubaTemperatur())),
 	newSet("satz-aruba-5400r", "Aruba 5400R", "Aruba-Chassis 5406R/5412R zl2 mit ArubaOS-Switch über SNMP: CPU, Speicher, "+
 		"Temperatur, Netzteile, Lüfter, PoE aller Karten, LLDP-Nachbarn und Firmware. Das Portbild zeigt jede Karte (Slot A bis F) als eigene Zeile. "+
-		"Braucht eine SNMP-Abfrage am Gerät. OIDs nach Doku, am Gerät prüfen.",
-		append(arubaGemeinsam(), arubaTemperatur(),
-			satzEintrag{"Aruba: Netzteile mit Strom", "snmp_oid",
-				`{"oid":"1.3.6.1.4.1.11.2.14.11.5.1.55.1.1.1.2","zusammenfassung":"anzahl_gleich","vergleichswert":3,"kritisch_unter":2}`,
-				"hpicfPsState 3 = psPowered; kritisch, wenn weniger als zwei Netzteile Strom liefern. " +
-					"Die Schwelle auf die Zahl der eingebauten Netzteile setzen", 300},
-			satzEintrag{"Aruba: Netzteil ausgefallen", "snmp_oid",
-				`{"oid":"1.3.6.1.4.1.11.2.14.11.5.1.55.1.1.1.2","zusammenfassung":"anzahl_gleich","vergleichswert":4,"kritisch_ueber":0}`,
-				"hpicfPsState 4 = psFailed, gezählt über alle Schächte", 300},
-		)),
+		"Braucht eine SNMP-Abfrage am Gerät. Alle OIDs an einem HP 5406zl (K.15) gemessen; am 5400R noch nicht.",
+		aruba5400()),
+	// 1.0.17: HP ProCurve 5406zl/5412zl (Vorgänger des 5400R), an einem 5406zl mit
+	// K.15.12 ausgelesen (30.11.2026): dieselben OIDs wie der 5400R.
+	newSetModelle("satz-hp-5400zl", "HP 5400zl", "Nur für HP-Chassis 5406zl und 5412zl (ProCurve, Firmware K.15): legt Sensoren nur an Geräten an, "+
+		"deren Systembeschreibung „5406zl“ oder „5412zl“ enthält. CPU, Speicher, Temperatur, Netzteile, Lüfter, PoE aller Karten, "+
+		"LLDP-Nachbarn und Firmware. An einem 5406zl mit K.15.12 gemessen. Braucht eine SNMP-Abfrage am Gerät.",
+		[]string{"5406zl", "5412zl"}, aruba5400()),
+}
+
+// aruba5400: Chassis 5400R und 5400zl (gemessen am 5406zl, K.15.12).
+func aruba5400() []satzEintrag {
+	return append(arubaGemeinsam(), arubaTemperatur(),
+		satzEintrag{"Aruba: Netzteile mit Strom", "snmp_oid",
+			`{"oid":"1.3.6.1.4.1.11.2.14.11.5.1.55.1.1.1.2","zusammenfassung":"anzahl_gleich","vergleichswert":3,"kritisch_unter":2}`,
+			"hpicfPsState 3 = psPowered; kritisch, wenn weniger als zwei Netzteile Strom liefern. " +
+				"Die Schwelle auf die Zahl der eingebauten Netzteile setzen", 300},
+		satzEintrag{"Aruba: Netzteil ausgefallen", "snmp_oid",
+			`{"oid":"1.3.6.1.4.1.11.2.14.11.5.1.55.1.1.1.2","zusammenfassung":"anzahl_gleich","vergleichswert":4,"kritisch_ueber":0}`,
+			"hpicfPsState 4 = psFailed, gezählt über alle Schächte", 300},
+	)
 }
 
 // arubaGemeinsam: Sensoren, die alle Aruba-Switche mit ArubaOS-Switch liefern (1.0.13).
