@@ -332,7 +332,7 @@ async function main() {
   lauf("go", ["build", "-o", join(bin, "xapiattrappe"), "./tools/xapiattrappe"]);
   lauf("go", ["build", "-o", join(bin, "citrixattrappe"), "./tools/citrixattrappe"]);
   lauf("go", ["build", "-o", join(bin, "brevisattrappe"), "./tools/brevisattrappe"]);
-  const zentrale = join(bin, `${PROG}-zentrale_linux_amd64`);
+  const zentrale = join(bin, "linux", `${PROG}-zentrale_linux_amd64`); // Bauergebnis je Betriebssystem (1.0.13)
   const simagent = join(bin, "simagent");
 
   schritt("Datenbank");
@@ -1215,6 +1215,18 @@ async function kennfarbenDemo(api: Api, demo: Demo) {
 
 // Wandanzeige im Querformat eines Leitstellen-Bildschirms (immer dunkel).
 async function wandanzeige(admin: Page, api: Api, demo: Demo) {
+  // Lageplan, Plakat und Fokus (1.0.17): je eine Anzeige mit dieser Ansicht, mit Meldungen
+  for (const ansicht of ["lageplan", "plakat", "fokus"]) {
+    if (!gewollt("wandanzeige-" + ansicht)) continue;
+    const x = await api.rufe<{ link: string }>("POST", `/api/v1/mandanten/${demo.haupt}/anzeigen`, { name: "Flur", netz: "", mit_untermandanten: true, ansicht, meldungen: true });
+    const c = await browser.newContext({ viewport: { width: 1920, height: 1080 }, colorScheme: "dark", locale: "de-DE", timezoneId: "Europe/Berlin" });
+    const pg = await c.newPage();
+    await pg.goto(x.link);
+    await pg.locator(".wa-flaeche > *").first().waitFor();
+    await warte(3500);
+    await foto(pg, "wandanzeige-" + ansicht, { breite: 1600 });
+    await c.close();
+  }
   if (!gewollt("wandanzeige") && !gewollt("wandanzeige-verwaltung") && !gewollt("wandanzeige-namen")) return;
   const a = await api.rufe<{ link: string }>("POST", `/api/v1/mandanten/${demo.haupt}/anzeigen`, { name: "Leitstand", netz: "", mit_untermandanten: true });
   const ctx = await browser.newContext({ viewport: { width: 1600, height: 900 }, colorScheme: "dark", locale: "de-DE", timezoneId: "Europe/Berlin" });

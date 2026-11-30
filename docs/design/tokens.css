@@ -116,4 +116,11 @@
   --wand-wartung-leise: #3b3558;
   --wand-text-wartung: #cdbcee;
   --wand-unbek-leise: #313942;
+  /* Fernsicht (1.0.17): Die Schriftskala geht auf der Wandanzeige mit derselben
+     großen Terz weiter, für Ansichten, die aus 5 m gelesen werden. */
+  --s5: 3.0625rem;  /* 49 px */
+  --s6: 3.8125rem;  /* 61 px */
+  --s7: 4.75rem;    /* 76 px */
+  --s8: 5.9375rem;  /* 95 px */
+  --s9: 7.4375rem;  /* 119 px */
 }

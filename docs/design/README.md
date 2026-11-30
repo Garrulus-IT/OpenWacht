@@ -116,6 +116,9 @@ Alle Werte stehen in [`tokens.css`](tokens.css). Kontrast in Klammern, gemessen 
   (`--wand-unbek-leise`, Schrift 9,4:1).
 - Wandanzeige, Maß: Schriftskala und Abstände gelten bei 1080 Zeilen unverändert und wachsen darüber mit dem
   Bildschirm (`--wand-em`), damit die Anzeige aus derselben Entfernung lesbar bleibt.
+- Wandanzeige, Fernsicht (1.0.17): Für Ansichten, die aus etwa 5 m gelesen werden (Lageplan, Plakat, Fokus), geht die
+  Schriftskala mit derselben großen Terz weiter: 49 / 61 / 76 / 95 / 119 px (`--s5` … `--s9`). Diese Größen gelten
+  nur auf der Wandanzeige, nicht in der Oberfläche.
 
 ## 4. Schrift
 
@@ -188,7 +191,7 @@ Regeln: Ursache zuerst, dann nächster Schritt. Fachbegriffe nur, wenn der Admin
 | App-Icon, Startbildschirm | `zeichen-app.svg` |
 | Mail | immer hell, Kopfbalken in Zustandsfarbe mit weißer Schrift ≥ 4,5:1 (Warnung `--text-warn`, Unbekannt `--leise`), Link `--marke` |
 | PNG-Graph | Linie `--marke`, Schwellen gestrichelt in Warnung und Kritisch, Achsen `--leise` |
-| Wandanzeige | immer dunkel, `zeichen.svg` in der Mitte des Sonnendiagramms, Formen auf auffälligen Hosts |
+| Wandanzeige | immer dunkel, `zeichen.svg` in der Mitte des Sonnendiagramms, Formen auf auffälligen Hosts; Lageplan, Plakat und Fokus mit Zeichen und Name in der Kopfzeile |
 | Handbuch, Website | Titel mit Zeichen, Wortmarke und Siegel |
 | Favicon | `zeichen-klein.svg` (als `web/public/favicon.svg`) |
 | Home-Bildschirm | `web/public/apple-touch-icon.png` (180 px), `icon-192.png`, `icon-512.png`, `manifest.json` mit `display: browser` |

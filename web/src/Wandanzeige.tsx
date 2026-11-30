@@ -12,6 +12,7 @@ import { api, ApiError, type AnzeigeDaten, type AnzeigeKennfarbe, type AnzeigeKn
 import { segmentStil, Sonne, statusText, zerlegen } from "./Sonne";
 import { spielen, tonFreigeben, tonFrei, tonFuer } from "./Ton";
 import { mitBasis } from "./basis";
+import { istWandAnsicht, WandAnsicht, WandKopf } from "./WandAnsichten";
 
 const TAKT_MS = 30_000;
 // Ohne frische Daten so lange gilt die Anzeige als veraltet.
@@ -286,15 +287,17 @@ function vollbildUmschalten(el: HTMLElement | null) {
 
 // Knöpfe am Rand: Vollbild (F) und Ansicht (N). Nach RUHIG_MS ohne Bewegung
 // unsichtbar, damit am Bildschirm nur der Zustand steht.
-function Bedienung(props: { namen: boolean; vollbild: boolean; ruhig: boolean; onNamen: () => void; onVollbild: () => void }) {
+function Bedienung(props: { namen: boolean; vollbild: boolean; ruhig: boolean; ohneNamen?: boolean; onNamen: () => void; onVollbild: () => void }) {
   return (
     <div className={props.ruhig ? "wand-bedienung wand-bedienung-ruhig" : "wand-bedienung"}>
       <button type="button" onClick={props.onVollbild} aria-keyshortcuts="F" title="Vollbild (Taste F)">
         {props.vollbild ? "Vollbild beenden" : "Vollbild"}
       </button>
-      <button type="button" onClick={props.onNamen} aria-pressed={props.namen} aria-keyshortcuts="N" title="Ansicht wechseln (Taste N)">
-        {props.namen ? "Übersicht" : "Alle Namen"}
-      </button>
+      {!props.ohneNamen && (
+        <button type="button" onClick={props.onNamen} aria-pressed={props.namen} aria-keyshortcuts="N" title="Ansicht wechseln (Taste N)">
+          {props.namen ? "Übersicht" : "Alle Namen"}
+        </button>
+      )}
     </div>
   );
 }
@@ -486,6 +489,36 @@ export function Wandanzeige({ vorschau }: { vorschau?: string } = {}) {
       onVollbild={() => vollbildUmschalten(wandRef.current)}
     />
   );
+  // Lageplan, Plakat und Fokus (1.0.17): eigene Seite mit Kopfzeile; die
+  // Ansicht „Alle Namen“ gibt es nur beim Sonnendiagramm.
+  if (istWandAnsicht(daten.ansicht)) {
+    return (
+      <div className={["wand", "wand-ansicht", `wand-ansicht-${daten.ansicht}`, veraltet && "wand-veraltet", ruhig && "wand-ruhig"].filter(Boolean).join(" ")} ref={wandRef}>
+        <WandKopf baum={daten.baum} anzeige={daten.anzeige}>
+          {vorschau !== undefined && <p className="wand-vorschau">Vorschau</p>}
+          {vorschau === undefined && daten.ton && daten.ton.ton !== "aus" && !tonAn && (
+            <button type="button" className="wand-ton" onClick={() => void tonFreigeben().then(setTonAn)}>
+              Ton einschalten
+            </button>
+          )}
+          <div className="wa-uhr">
+            <p className="wand-datum">{datum(jetzt)}</p>
+            <Uhr />
+          </div>
+        </WandKopf>
+        {stoerung !== null && (
+          <p className="wand-stoerung wa-stoerung" role="alert">
+            Keine Verbindung zur Zentrale seit {uhrzeit(stoerung)}
+            {veraltet ? " – die Anzeige ist veraltet" : ""}
+          </p>
+        )}
+        <main className="wa-flaeche">
+          <WandAnsicht art={daten.ansicht} baum={daten.baum} jetzt={jetzt} />
+        </main>
+        <Bedienung namen={false} ohneNamen vollbild={vollbild} ruhig={ruhig} onNamen={namenUmschalten} onVollbild={() => vollbildUmschalten(wandRef.current)} />
+      </div>
+    );
+  }
   if (namen) {
     return (
       <div className={klasse} ref={wandRef}>

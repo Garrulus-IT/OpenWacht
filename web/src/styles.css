@@ -1838,6 +1838,12 @@ button.sparkzeile-knopf:hover,
   --s2: calc(1.5625 * var(--wand-em));
   --s3: calc(1.9375 * var(--wand-em));
   --s4: calc(2.4375 * var(--wand-em));
+  /* Fernsicht (1.0.17): dieselbe große Terz weiter, nur auf der Wandanzeige */
+  --s5: calc(3.0625 * var(--wand-em));
+  --s6: calc(3.8125 * var(--wand-em));
+  --s7: calc(4.75 * var(--wand-em));
+  --s8: calc(5.9375 * var(--wand-em));
+  --s9: calc(7.4375 * var(--wand-em));
   --a1: calc(0.25 * var(--wand-em));
   --a2: calc(0.5 * var(--wand-em));
   --a3: calc(0.75 * var(--wand-em));
@@ -4999,6 +5005,475 @@ td > .kenn-marke:first-child {
   color: var(--wand-tinte);
   font: inherit;
   cursor: pointer;
+}
+
+/* --- Wandanzeige: Lageplan, Plakat, Fokus (1.0.17) ---------------------------------
+   Eigene Seite mit Kopfzeile. Laut ist nur, was ein Problem hat; ruhige Geräte
+   und Orte treten zurück. Alle Maße aus der Skala der Wandanzeige. */
+.wand-ansicht {
+  flex-direction: column;
+  background: var(--wand-grund);
+}
+
+.wa-kopf {
+  display: flex;
+  align-items: center;
+  gap: var(--a5);
+  padding: var(--a3) var(--a6);
+  background: var(--wand-scheibe);
+  border-bottom: 1px solid var(--wand-unbek-leise);
+}
+.wa-kopf p {
+  margin: 0;
+}
+.wa-marke {
+  font-size: var(--s4);
+}
+.wa-marke .zeichen {
+  width: calc(4 * var(--wand-em));
+}
+.wa-anzeige {
+  color: var(--wand-leise);
+  font-size: var(--s2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wa-zaehler {
+  display: flex;
+  gap: var(--a5);
+  margin: 0 0 0 auto;
+  padding: 0;
+  list-style: none;
+}
+.wa-zahl {
+  display: flex;
+  align-items: center;
+  gap: var(--a2);
+  font-family: var(--mono);
+  font-size: var(--s4);
+  line-height: 1;
+}
+.wa-zahl .signal {
+  width: var(--s3);
+  height: var(--s3);
+  margin: 0;
+}
+.wa-zahl-leise {
+  color: var(--wand-leise);
+}
+.wa-zahl-leise .wand-signal-ok,
+.wa-leise.wand-signal-ok,
+.wa-platz-ok .signal {
+  background: var(--wand-ok-leise);
+}
+.wa-uhr {
+  text-align: right;
+}
+.wa-uhr .wand-uhr {
+  font-size: var(--s5);
+}
+.wa-stoerung {
+  margin: 0;
+}
+.wa-flaeche {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  padding: var(--a5) var(--a6) var(--a6);
+}
+.wa-flaeche > * {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.wand-veraltet .wa-flaeche {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+.wa-leer {
+  margin: auto;
+  color: var(--wand-leise);
+  font-size: var(--s2);
+  text-align: center;
+}
+.wa-meldung {
+  overflow: hidden;
+  font-size: var(--s1);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wa-dauer {
+  color: var(--wand-leise);
+  font-size: var(--s1);
+  white-space: nowrap;
+}
+.wa-haupt-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+.wa-haupt-text b,
+.wa-platz-text b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Lageplan */
+.wa-lageplan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--a4);
+}
+.wa-reihe {
+  flex: 1;
+  display: flex;
+  gap: var(--a4);
+  min-height: 0;
+}
+.wa-raum {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--a3) var(--a4);
+  overflow: hidden;
+  border: 1px solid var(--wand-unbek-leise);
+  border-radius: var(--r-gross);
+}
+.wa-raum-laut {
+  border-color: var(--wand-leise);
+}
+.wa-raum-kopf {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--a3);
+  margin: 0 0 var(--a3);
+  color: var(--wand-leise);
+  font-size: var(--s3);
+  font-weight: 400;
+  line-height: 1.15;
+}
+.wa-raum-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wa-raum-laut .wa-raum-name {
+  color: var(--wand-tinte);
+  font-weight: 700;
+}
+.wa-raum-zahl {
+  font-family: var(--mono);
+  font-size: var(--s2);
+}
+.wa-plaetze {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--a6), 1fr));
+  gap: var(--a3);
+  align-content: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wa-platz {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--a6);
+}
+.wa-platz .signal {
+  width: var(--a4);
+  height: var(--a4);
+  margin: 0;
+}
+.wa-platz-wartung .signal {
+  background: var(--wand-wartung-leise);
+}
+.wa-platz-problem {
+  grid-column: 1 / -1;
+  justify-content: flex-start;
+  gap: var(--a4);
+}
+.wa-platz-problem .signal {
+  width: var(--s5);
+  height: var(--s5);
+}
+.wa-platz-crit .signal {
+  width: var(--s6);
+  height: var(--s6);
+}
+.wa-platz-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+.wa-platz-text b {
+  font-size: var(--s3);
+}
+
+/* Plakat */
+.wa-plakat {
+  --wa-f: 1;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wa-zeile {
+  flex: 1 1 0;
+  display: grid;
+  grid-template-columns: minmax(0, 40fr) minmax(0, 38fr) minmax(0, 22fr);
+  gap: var(--a5);
+  align-items: center;
+  min-height: 0;
+  border-bottom: 1px solid var(--wand-unbek-leise);
+}
+.wa-zeile-crit {
+  flex-grow: 2.4;
+}
+.wa-zeile-warn,
+.wa-zeile-quittiert {
+  flex-grow: 1.6;
+}
+.wa-zeile-unknown {
+  flex-grow: 1.4;
+}
+.wa-ort {
+  overflow: hidden;
+  color: var(--wand-leise);
+  font-size: calc(var(--s4) * var(--wa-f));
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wa-zeile-crit .wa-ort {
+  color: var(--wand-krit);
+  font-size: calc(var(--s8) * var(--wa-f));
+  font-weight: 700;
+}
+.wa-zeile-warn .wa-ort {
+  color: var(--wand-warn);
+  font-size: calc(var(--s6) * var(--wa-f));
+  font-weight: 700;
+}
+.wa-zeile-quittiert .wa-ort {
+  color: var(--wand-best);
+  font-size: calc(var(--s6) * var(--wa-f));
+  font-weight: 700;
+}
+.wa-zeile-unknown .wa-ort {
+  font-size: calc(var(--s5) * var(--wa-f));
+}
+.wa-haupt,
+.wa-neben {
+  display: flex;
+  align-items: center;
+  gap: var(--a4);
+  min-width: 0;
+}
+.wa-haupt .signal {
+  width: calc(var(--s5) * var(--wa-f));
+  height: calc(var(--s5) * var(--wa-f));
+  margin: 0;
+}
+.wa-zeile-crit .wa-haupt .signal {
+  width: calc(var(--s7) * var(--wa-f));
+  height: calc(var(--s7) * var(--wa-f));
+}
+.wa-haupt b {
+  font-size: calc(var(--s4) * var(--wa-f));
+}
+.wa-zeile-crit .wa-haupt b {
+  font-size: calc(var(--s5) * var(--wa-f));
+}
+.wa-haupt .wa-meldung {
+  font-size: calc(var(--s2) * var(--wa-f));
+}
+.wa-neben .signal {
+  width: calc(var(--s3) * var(--wa-f));
+  height: calc(var(--s3) * var(--wa-f));
+  margin: 0;
+}
+.wa-neben b {
+  font-size: calc(var(--s3) * var(--wa-f));
+}
+.wa-neben .wa-meldung {
+  color: var(--wand-leise);
+}
+.wa-ruhe {
+  grid-column: 2 / -1;
+  color: var(--wand-leise);
+  font-size: calc(var(--s2) * var(--wa-f));
+}
+
+/* Fokus */
+.wa-fokus {
+  display: flex;
+  flex-direction: column;
+  gap: var(--a5);
+}
+.wa-fokus-haupt {
+  flex: 1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  column-gap: var(--a7);
+  align-items: center;
+  min-height: 0;
+}
+.wa-fokus-haupt p {
+  margin: 0;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.wa-fokus-lage {
+  grid-column: 1 / -1;
+  color: var(--wand-leise);
+  font-size: var(--s2);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.wa-fokus-form.signal,
+.wa-fokus-zeichen {
+  width: calc(16 * var(--wand-em));
+  height: calc(16 * var(--wand-em));
+  margin: 0 0 0 var(--a6);
+}
+.wa-fokus-zeichen {
+  height: auto;
+}
+.wa-fokus-ruhe {
+  grid-template-rows: 1fr;
+}
+.wa-fokus-ort {
+  font-size: var(--s9);
+  font-weight: 700;
+}
+.wa-fokus-geraet {
+  font-size: var(--s7);
+  font-weight: 700;
+}
+.wa-fokus-crit .wa-fokus-geraet {
+  color: var(--wand-krit);
+}
+.wa-fokus-warn .wa-fokus-geraet {
+  color: var(--wand-warn);
+}
+.wa-fokus-quittiert .wa-fokus-geraet {
+  color: var(--wand-best);
+}
+.wa-fokus-meldung {
+  font-size: var(--s6);
+}
+.wa-fokus-seit {
+  color: var(--wand-leise);
+  font-size: var(--s4);
+}
+.wa-fokus-weitere {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--a4) var(--a7);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wa-fokus-weitere li {
+  display: flex;
+  align-items: center;
+  gap: var(--a4);
+  min-width: 0;
+}
+.wa-fokus-weitere .signal {
+  width: var(--s5);
+  height: var(--s5);
+  margin: 0;
+}
+.wa-fokus-weitere b {
+  font-size: var(--s3);
+}
+.wa-fokus-weitere .wa-meldung {
+  color: var(--wand-leise);
+  font-size: var(--s2);
+}
+.wa-fokus-rest {
+  color: var(--wand-leise);
+  font-size: var(--s2);
+}
+.wa-ortsleiste {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(12 * var(--wand-em)), 1fr));
+  gap: var(--a4);
+  margin: 0;
+  padding: var(--a4) 0 0;
+  border-top: 1px solid var(--wand-unbek-leise);
+  list-style: none;
+}
+.wa-ortsfeld {
+  display: flex;
+  flex-direction: column;
+  gap: var(--a2);
+  min-width: 0;
+  padding-left: var(--a4);
+  border-left: 1px solid var(--wand-unbek-leise);
+}
+.wa-ortsfeld-name {
+  overflow: hidden;
+  color: var(--wand-leise);
+  font-size: var(--s2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wa-ortsfeld-laut .wa-ortsfeld-name {
+  color: var(--wand-tinte);
+  font-weight: 700;
+}
+.wa-ortsfeld-formen {
+  display: flex;
+  align-items: center;
+  gap: var(--a2);
+  min-height: var(--s5);
+}
+.wa-ortsfeld-formen .signal {
+  width: var(--s5);
+  height: var(--s5);
+  margin: 0;
+}
+.wa-ortsfeld-formen .wa-leise {
+  width: var(--s2);
+  height: var(--s2);
+}
+.wa-mehr {
+  font-size: var(--s2);
+}
+.wa-ortsfeld-zahl {
+  color: var(--wand-leise);
+  font-size: var(--s1);
+}
+
+/* Auswahl der Ansicht in der Verwaltung */
+.ansicht-wahl {
+  display: grid;
+  gap: var(--a2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ansicht-wahl legend {
+  padding: 0;
+  font-weight: 700;
+}
+.ansicht-hilfe {
+  display: block;
 }
 
 /* --- Topologie (1.0.3) ---------------------------------------------------------- */

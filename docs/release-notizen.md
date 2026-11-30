@@ -4,6 +4,13 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 
 ## Unveröffentlicht
 
+- **Wandanzeige: Ansicht je Anzeige.** Neben dem Sonnendiagramm gibt es **Lageplan** (jede Gruppe ein Raum, jedes
+  Gerät an festem Platz), **Plakat** (Gruppen untereinander, die Schrift wächst mit der Schwere) und **Fokus** (die
+  wichtigste Meldung füllt die Wand). Admins wählen je Anzeige unter Einrichten → Wandanzeigen → „Ansicht“;
+  bestehende Anzeigen behalten das Sonnendiagramm. Neu ist auch **„Meldungen zeigen“** (ab Werk aus): Erst damit
+  bekommt eine Anzeige Sensor und Meldung des auffälligen Geräts; ohne den Haken weiter nur Gerät, Zustand und neu
+  „seit wann“ (Migration 0073, [Kapitel 4](handbuch/04-hosts.md#dashboard-und-wandanzeige)). Die Desktop-App stellt
+  die Ansicht noch nicht ein.
 - **Desktop-App: Update über die Zentrale, Zwischenablage, CSV.** Die App findet ein neueres Setup auf der Zentrale
   und installiert es nach Rückfrage, nur mit signierten Prüfsummen (`SHA256SUMS.sig`; die Zentrale liefert dafür
   `SHA256SUMS` und `SHA256SUMS.sig` unter Downloads aus). Kopiertes landet nicht im Verlauf der Zwischenablage und
