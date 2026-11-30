@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"net/netip"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -653,6 +654,9 @@ func CheckAgentCAKey(master, keyEnc []byte) error {
 
 // --- Einstellungen → Sicherungen, Adresse (Etappe 21b) -------------------------
 
+// backupVerzeichnis: Ordner der Sicherungen (installieren legt ihn an).
+const backupVerzeichnis = "/var/backups/openwacht"
+
 func (s *Server) handleBackupsGet(w http.ResponseWriter, r *http.Request) {
 	s.handle(w, r, "einstellungen sicherungen", func(ctx context.Context, tx pgx.Tx) (int, any, error) {
 		if err := requireOperator(ctx, tx); err != nil {
@@ -679,7 +683,14 @@ func (s *Server) handleBackupsGet(w http.ResponseWriter, r *http.Request) {
 			}
 			list = append(list, e)
 		}
-		return http.StatusOK, map[string]any{"sicherungen": list, "verzeichnis": "/var/backups/openwacht"}, rows.Err()
+		out := map[string]any{"sicherungen": list, "verzeichnis": backupVerzeichnis}
+		// Freier Platz (1.0.16): der Ordner selbst, sonst der darüber (gleiche
+		// Platte, falls der Ordner für die Zentrale nicht lesbar ist).
+		for _, d := range diskUsage([]string{backupVerzeichnis, filepath.Dir(backupVerzeichnis)}) {
+			out["platz"] = map[string]any{"frei": d.free, "belegt_prozent": d.pct}
+			break
+		}
+		return http.StatusOK, out, rows.Err()
 	})
 }
 

@@ -19,7 +19,8 @@ remains. Files belong to `svc_openwacht_db` with permissions 0600.
 
 ![Settings: installation and backups](../handbuch/bilder/einstellungen.webp)
 
-The list of backups with size and state is under **Einstellungen → Sicherungen** (Settings → Backups; operator only).
+The list of backups with size and state is under **Einstellungen → Sicherungen** (Settings → Backups; operator only):
+the last three, older ones expandable, plus the free space and roughly how many more backups it holds (from 1.0.16).
 Back up immediately:
 
 ```bash

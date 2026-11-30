@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/pem"
 	"net/http"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -185,6 +186,14 @@ func TestSicherungenListe(t *testing.T) {
 	list := r.body["sicherungen"].([]any)
 	if len(list) != 2 || list[0].(map[string]any)["ok"] != false || list[1].(map[string]any)["groesse"].(float64) != 1234 {
 		t.Fatalf("%v", list)
+	}
+	// 1.0.16: freier Platz im Ordner der Sicherungen (unter Linux; im Test der
+	// darüberliegende Ordner, weil /var/backups/openwacht fehlt)
+	if runtime.GOOS == "linux" {
+		p, _ := r.body["platz"].(map[string]any)
+		if p == nil || p["frei"].(float64) <= 0 || p["belegt_prozent"].(float64) <= 0 {
+			t.Errorf("Platz fehlt: %v", r.body["platz"])
+		}
 	}
 	setOperator(t, "v_it", false)
 	expectStatus(t, "ohne Betreiber", c.do("GET", "/api/v1/einstellungen/sicherungen", nil), 403)

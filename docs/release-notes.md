@@ -71,7 +71,8 @@ in German with a translation in brackets. Links point to the [English handbook](
 - **Host list: agent version.** The row of a host shows the version of its agent (“Agent 1.0.15 meldet sich”), agents
   older than the central server with “(älter)”; the detail view marks the version as older than the central server.
 - **Settings › Backups:** the list shows the last three backups, older ones can be expanded, plus the space the existing
-  backups take up together.
+  backups take up together, and the free space with an estimate of how many more backups it holds (warning from 90 %
+  or fewer than three).
 - **Administration reorganised.** Instead of “Benutzer und Mandanten” (users and tenants) with six tabs and “Downloads”
   next to it, the sidebar shows **Mandanten** (tenants), **Benutzer und Zugänge** (users and access: users, API tokens,
   sign-in AD/SSO) and **Agents** (tokens, updates, downloads); the desktop app likewise. Old addresses (`/verwaltung/…`,

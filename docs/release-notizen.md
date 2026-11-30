@@ -72,7 +72,8 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 - **Hostliste: Version des Agents.** Die Zeile eines Hosts nennt die Version seines Agents („Agent 1.0.15 meldet sich“),
   ältere als die Zentrale mit „(älter)“; im Detail steht „älter als die Zentrale“ bei der Version.
 - **Einstellungen › Sicherungen:** Die Liste zeigt die letzten drei Sicherungen, ältere zum Aufklappen, dazu den Platz,
-  den die vorhandenen Sicherungen zusammen belegen.
+  den die vorhandenen Sicherungen zusammen belegen, und den freien Platz mit Schätzung, für wie viele weitere
+  Sicherungen er reicht (Warnung ab 90 % oder unter drei).
 - **Verwaltung neu aufgeteilt.** Statt „Benutzer und Mandanten“ mit sechs Reitern und „Downloads“ daneben stehen in der
   Seitenleiste **Mandanten**, **Benutzer und Zugänge** (Benutzer, API-Tokens, Anmeldung AD/SSO) und **Agents** (Tokens,
   Updates, Downloads); in der Desktop-App ebenso. Alte Adressen (`/verwaltung/…`, `/downloads`) führen auf die neue Stelle.
