@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -500,15 +501,17 @@ var builtinSets = []vorlagenSatz{
 		lancomSX4()),
 	// 1.0.16: dieselben Sensoren je Modell, mit Modell-Filter: Auf eine Gruppe mit gemischten
 	// Modellen angewandt, legt jeder Satz nur an seinen Geräten an.
-	newSetModelle("satz-lancom-gs3510xp", "LANCOM GS-3510XP", lancomModellNotiz("GS-3510XP", "LCOS SX 4.x"),
-		[]string{"GS-3510XP"}, lancomSX4()),
+	// 1.0.17: an je einem Gerät ausgelesen (30.11.2026, LCOS SX 4.30 bzw. 5.20).
+	newSetModelle("satz-lancom-gs3510xp", "LANCOM GS-3510XP", lancomModellNotiz("GS-3510XP", "LCOS SX 4.x; an diesem Modell gemessen")+
+		" Ohne Lüfter und ohne dritten Temperaturfühler.", []string{"GS-3510XP"}, lancomGS3510XP()),
 	newSetModelle("satz-lancom-gs3628xup", "LANCOM GS-3628XUP", lancomModellNotiz("GS-3628XUP", "LCOS SX 4.x; an diesem Modell gemessen"),
 		[]string{"GS-3628XUP"}, lancomSX4()),
-	newSetModelle("satz-lancom-gs3652xp", "LANCOM GS-3652XP", lancomModellNotiz("GS-3652XP", "LCOS SX 4.x"),
+	newSetModelle("satz-lancom-gs3652xp", "LANCOM GS-3652XP", lancomModellNotiz("GS-3652XP", "LCOS SX 4.x; an diesem Modell gemessen"),
 		[]string{"GS-3652XP"}, lancomSX4()),
-	newSetModelle("satz-lancom-gs4530xp", "LANCOM GS-4530XP", lancomModellNotiz("GS-4530XP", "LCOS SX 5.x; OIDs nach LCOS-SX-GENERAL-MIB, am Gerät prüfen")+
-		" Mit PoE.", []string{"GS-4530XP"}, append(lancomSX5(), lancomPoE()...)),
-	newSetModelle("satz-lancom-xs6128qf", "LANCOM XS-6128QF", lancomModellNotiz("XS-6128QF", "LCOS SX 5.x; OIDs nach LCOS-SX-GENERAL-MIB, am Gerät prüfen"),
+	newSetModelle("satz-lancom-gs4530xp", "LANCOM GS-4530XP", lancomModellNotiz("GS-4530XP", "LCOS SX 5.x; an diesem Modell gemessen")+
+		" Mit PoE (zwei Versorgungseinheiten). Lüfter und Netzteile fehlen noch (nicht ausgelesen).", []string{"GS-4530XP"},
+		append(lancomSX5(), lancomPoESX5()...)),
+	newSetModelle("satz-lancom-xs6128qf", "LANCOM XS-6128QF", lancomModellNotiz("XS-6128QF", "LCOS SX 5.x; wie GS-4530XP angenommen, am XS-6128QF noch nicht ausgelesen"),
 		[]string{"XS-6128QF"}, lancomSX5()),
 	// 1.0.13: Aruba-Switche mit ArubaOS-Switch (früher ProCurve): 2530, 2930 und das
 	// Chassis 5400R. OIDs aus HP-ICF-CHASSIS, NETSWITCH-, STATISTICS- und POWERSUPPLY-MIB
@@ -595,7 +598,7 @@ func lancomSX4() []satzEintrag {
 			"lcsSystemInfoTemperature2", 300},
 		{"LANCOM: Temperatur 3", "snmp_oid",
 			`{"oid":"1.3.6.1.4.1.2356.14.1.1.1.34.0","zahl_aus_text":"erste","einheit":"°C","warnung_ueber":60,"kritisch_ueber":70}`,
-			"lcsSystemInfoTemperature3", 300},
+			"lcsSystemInfoTemperature3; fehlt beim GS-3510XP", 300},
 		{"LANCOM: Lüfter", "snmp_oid",
 			`{"oid":"1.3.6.1.4.1.2356.14.1.1.1.17.0","zahl_aus_text":"erste","einheit":"RPM","kritisch_unter":300,"erst_nach_anlauf":true}`,
 			"lcsSystemInfoFanSpeed („1500RPM“); kritisch, wenn der Lüfter lief und steht; Modelle ohne Lüfter melden 0 und bleiben ohne Alarm", 300},
@@ -623,40 +626,58 @@ func lancomSX4() []satzEintrag {
 	}
 }
 
-// lancomPoE: PoE aus der POWER-ETHERNET-MIB (Standard, auch LCOS SX 5).
-func lancomPoE() []satzEintrag {
+// lancomGS3510XP (1.0.17): wie LCOS SX 4.x, aber ausgelesen ohne Lüfter
+// (meldet „0RPM“) und ohne dritten Temperaturfühler.
+func lancomGS3510XP() []satzEintrag {
 	var out []satzEintrag
 	for _, e := range lancomSX4() {
-		if strings.Contains(e.target, "1.3.6.1.2.1.105.") {
+		if e.name != "LANCOM: Temperatur 3" && e.name != "LANCOM: Lüfter" {
 			out = append(out, e)
 		}
 	}
 	return out
 }
 
-// lancomSX5 (1.0.16): LANCOM-Switche mit LCOS SX 5.x. Tabellen der
-// LCOS-SX-GENERAL-MIB (Temperaturen, Lüfter, Netzteile, je Einheit eines
-// Stacks); noch nicht an einem Gerät gemessen.
+// lancomSX5 (1.0.17): LANCOM-Switche mit LCOS SX 5.x, gemessen an einem
+// GS-4530XP mit 5.20. Die Systemdaten stehen unter 2356.16.1.1.1.1 (nicht in
+// der 2356.14 von LCOS SX 4.x); die Temperaturen als Text („57.6 C“).
 func lancomSX5() []satzEintrag {
+	t := func(nr, oid string, warn, krit int, notiz string) satzEintrag {
+		return satzEintrag{"LANCOM: Temperatur " + nr, "snmp_oid",
+			`{"oid":"1.3.6.1.4.1.2356.16.1.1.1.1.` + oid + `.0","zahl_aus_text":"erste","einheit":"°C","warnung_ueber":` +
+				strconv.Itoa(warn) + `,"kritisch_ueber":` + strconv.Itoa(krit) + `}`, notiz, 300}
+	}
 	return []satzEintrag{
-		{"LANCOM: Temperatur (höchste)", "snmp_oid",
-			`{"oid":"1.3.6.1.4.1.2356.100.1.1.1.1.6","zusammenfassung":"maximum","einheit":"°C","warnung_ueber":70,"kritisch_ueber":80}`,
-			"lcsMonitoringTempSensorTemperature, höchster Wert aller Fühler; Schwellen sind eine Vorbelegung", 300},
-		{"LANCOM: Temperaturfühler kritisch", "snmp_oid",
-			`{"oid":"1.3.6.1.4.1.2356.100.1.1.1.1.5","zusammenfassung":"anzahl_gleich","vergleichswert":3,"kritisch_ueber":0}`,
-			"lcsMonitoringTempSensorState 3 = critical, gezählt über alle Fühler", 300},
-		{"LANCOM: Lüfter ausgefallen", "snmp_oid",
-			`{"oid":"1.3.6.1.4.1.2356.100.1.1.3.1.5","zusammenfassung":"anzahl_gleich","vergleichswert":3,"kritisch_ueber":0}`,
-			"lcsMonitoringFanState 3 = failed; Modelle ohne Lüfter haben keine Zeilen und bleiben bei 0", 300},
-		{"LANCOM: Lüfter (langsamster)", "snmp_oid",
-			`{"oid":"1.3.6.1.4.1.2356.100.1.1.3.1.6","zusammenfassung":"minimum","einheit":"RPM"}`,
-			"lcsMonitoringFanSpeed, niedrigste Drehzahl (nur Anzeige)", 300},
-		{"LANCOM: Netzteil ausgefallen", "snmp_oid",
-			`{"oid":"1.3.6.1.4.1.2356.100.1.1.4.1.5","zusammenfassung":"anzahl_gleich","vergleichswert":3,"kritisch_ueber":0}`,
-			"lcsMonitoringPSUState 3 = failed, gezählt über alle Netzteile", 300},
+		t("1", "15", 80, 90, "erster Fühler, der wärmste (im Betrieb um 58 °C); Schwellen sind eine Vorbelegung"),
+		t("2", "16", 60, 70, "zweiter Fühler (im Betrieb um 45 °C)"),
+		t("3", "17", 60, 70, "dritter Fühler (im Betrieb um 35 °C)"),
+		t("4", "18", 60, 70, "vierter Fühler (im Betrieb um 32 °C)"),
+		{"LANCOM: Firmware", "snmp_oid", `{"oid":"1.3.6.1.4.1.2356.16.1.1.1.1.13.0","text_zeigen":true}`,
+			"Firmware-Version als Text (nur Anzeige)", 3600},
 		{"LANCOM: LLDP-Nachbarn", "snmp_oid",
 			`{"oid":"1.0.8802.1.1.2.1.4.1.1.4","zusammenfassung":"anzahl","warnung_unter":1}`,
 			"lldpRemTable: Zahl der Nachbarn; Schwelle auf die übliche Zahl des Geräts setzen", 300},
+	}
+}
+
+// lancomPoESX5 (1.0.17): PoE aus der POWER-ETHERNET-MIB über alle
+// Versorgungseinheiten (der GS-4530XP hat zwei).
+func lancomPoESX5() []satzEintrag {
+	return []satzEintrag{
+		{"LANCOM: PoE-Leistung", "snmp_oid",
+			`{"oid":"1.3.6.1.2.1.105.1.3.1.1.4","zusammenfassung":"summe","einheit":"W"}`,
+			"pethMainPseConsumptionPower, Summe aller Versorgungseinheiten; nur Anzeige, Schwelle je nach Budget selbst setzen", 300},
+		{"LANCOM: PoE-Budget", "snmp_oid", `{"oid":"1.3.6.1.2.1.105.1.3.1.1.2","zusammenfassung":"summe","einheit":"W"}`,
+			"pethMainPsePower, Summe aller Versorgungseinheiten (nur Anzeige)", 3600},
+		{"LANCOM: PoE-Versorgung gestört", "snmp_oid",
+			`{"oid":"1.3.6.1.2.1.105.1.3.1.1.3","zusammenfassung":"anzahl_gleich","vergleichswert":3,"kritisch_ueber":0}`,
+			"pethMainPseOperStatus 3 = gestört, gezählt über alle Versorgungseinheiten", 300},
+		{"LANCOM: PoE-Ports im Fehler", "snmp_oid",
+			`{"oid":"1.3.6.1.2.1.105.1.1.1.6","zusammenfassung":"anzahl_gleich","vergleichswert":4,"warnung_ueber":0}`,
+			"pethPsePortDetectionStatus 4 = fault, gezählt über alle Ports", 300},
+		{"LANCOM: PoE-Ports mit Strom", "snmp_oid",
+			`{"oid":"1.3.6.1.2.1.105.1.1.1.6","zusammenfassung":"anzahl_gleich","vergleichswert":3}`,
+			"Ports, die gerade ein Gerät versorgen (nur Anzeige)", 300},
 	}
 }
 

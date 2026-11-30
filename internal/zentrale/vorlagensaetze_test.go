@@ -5,6 +5,7 @@ package zentrale
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
@@ -239,5 +240,40 @@ func TestLeistungsindikatorAPI(t *testing.T) {
 	owner.QueryRow(context.Background(), `SELECT name FROM openwacht.checks WHERE id = $1`, r.body["id"]).Scan(&name)
 	if name != "SwyxServer Active Calls" {
 		t.Errorf("Name: %q", name)
+	}
+}
+
+// LANCOM-Sätze nach dem Auslesen je Modell (30.11.2026): Der GS-3510XP hat
+// keinen Lüfter und keinen dritten Fühler; LCOS SX 5 (GS-4530XP) liefert die
+// Systemdaten unter 2356.16, nicht unter 2356.14 oder 2356.100.
+func TestLancomSaetzeGemessen(t *testing.T) {
+	inhalt := func(id string) (namen []string, ziele string) {
+		set, ok := builtinSet(id)
+		if !ok {
+			t.Fatalf("%s fehlt", id)
+		}
+		for _, v := range set.Sensoren {
+			namen = append(namen, v.Name)
+			ziele += string(v.Ziel) + "\n"
+		}
+		return namen, ziele
+	}
+	n, _ := inhalt("satz-lancom-gs3510xp")
+	if slices.Contains(n, "LANCOM: Lüfter") || slices.Contains(n, "LANCOM: Temperatur 3") || !slices.Contains(n, "LANCOM: Temperatur 2") {
+		t.Errorf("GS-3510XP: %v", n)
+	}
+	for _, id := range []string{"satz-lancom-gs3628xup", "satz-lancom-gs3652xp"} {
+		if n, _ := inhalt(id); !slices.Contains(n, "LANCOM: Lüfter") || !slices.Contains(n, "LANCOM: Temperatur 3") {
+			t.Errorf("%s: %v", id, n)
+		}
+	}
+	for _, id := range []string{"satz-lancom-gs4530xp", "satz-lancom-xs6128qf"} {
+		_, z := inhalt(id)
+		if strings.Contains(z, "2356.100.") || strings.Contains(z, "2356.14.") || !strings.Contains(z, "2356.16.1.1.1.1.15.0") {
+			t.Errorf("%s:\n%s", id, z)
+		}
+	}
+	if _, z := inhalt("satz-lancom-gs4530xp"); !strings.Contains(z, `"1.3.6.1.2.1.105.1.3.1.1.4","zusammenfassung":"summe"`) {
+		t.Errorf("GS-4530XP ohne PoE über beide Einheiten:\n%s", z)
 	}
 }
