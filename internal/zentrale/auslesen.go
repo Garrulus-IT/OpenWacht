@@ -201,14 +201,16 @@ func (s *Server) handleSNMPAuslesen(w http.ResponseWriter, r *http.Request) {
 		writeDBError(w, "snmp auslesen", err)
 		return
 	}
+	// Antwort vor dem Start bauen: Danach ändert der Hintergrund den Auftrag.
+	out := auslesenOut(x)
 	if x.sammler == "" {
 		// Von der Zentrale aus: im Hintergrund, die Oberfläche fragt nach.
-		go s.auslesenDirekt(x, cfg)
+		go s.auslesenDirekt(*x, cfg)
 	}
-	writeJSON(w, http.StatusAccepted, auslesenOut(x))
+	writeJSON(w, http.StatusAccepted, out)
 }
 
-func (s *Server) auslesenDirekt(x *auslesenAuftrag, cfg snmp.Config) {
+func (s *Server) auslesenDirekt(x auslesenAuftrag, cfg snmp.Config) {
 	ctx := context.Background()
 	c := s.snmpFor(x.tenant)
 	var sys *snmp.System
@@ -220,7 +222,7 @@ func (s *Server) auslesenDirekt(x *auslesenAuftrag, cfg snmp.Config) {
 		s.auslesen.fertig(x.id, nil, clipRunes(err.Error(), 300), s.now())
 		return
 	}
-	s.auslesen.fertig(x.id, snmp.AuslesenText(auslesenKopf(x, sys, s.now()), zeilen, gekuerzt), "", s.now())
+	s.auslesen.fertig(x.id, snmp.AuslesenText(auslesenKopf(&x, sys, s.now()), zeilen, gekuerzt), "", s.now())
 }
 
 func auslesenOut(x *auslesenAuftrag) map[string]any {
