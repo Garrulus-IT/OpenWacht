@@ -456,6 +456,8 @@ export interface SnmpSchnittstelle {
   hc: boolean;
   ein_bps: number | null;
   aus_bps: number | null;
+  // 1.0.16: 32-Bit-Zähler, der zwischen zwei Abfragen mehrfach übergelaufen sein kann: Raten nur Untergrenze
+  untergrenze?: boolean;
   fehler_neu: number | null;
   // 1.0.11: Sekunden seit dem letzten Wechsel des Zustands, falls das Gerät es meldet
   seit_s?: number;

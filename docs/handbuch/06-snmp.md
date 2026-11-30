@@ -12,6 +12,11 @@ Gelesen werden feste Werte (keine MIB-Dateien): Name, Laufzeit (Neustart), CPU, 
 Schnittstellen mit Verkehr, Temperaturen, Toner, USV und RAID bei Synology. „Schnittstelle down“ alarmiert nur
 für Ports, die man als überwacht markiert. Antwortet ein Gerät drei Intervalle nicht, gibt es „antwortet nicht“.
 
+**Verkehr mit 32-Bit-Zählern (ab 1.0.16):** Hat ein Gerät für einen Port nur 32-Bit-Zähler (ohne `ifHCInOctets`),
+läuft der Zähler an schnellen Ports zwischen zwei Abfragen womöglich mehrfach über, an 1 Gbit/s alle 34 Sekunden. Wie
+oft, verraten die Zähler nicht. OpenWacht zeigt den Verkehr dann als Untergrenze mit „≥“; genau wird er mit
+64-Bit-Zählern (SNMP v2c oder v3 statt v1) oder einem kürzeren Abfrageintervall.
+
 **Bild der Ports (ab 1.0.10):** Hat ein Gerät mindestens acht physische Ports, steht über der Tabelle der
 Schnittstellen ein Bild wie die Frontplatte: zwei Reihen, ungerade Ports oben, gerade unten, Uplinks rechts abgesetzt.
 Die Nummer zählt die physischen Ports in der Reihenfolge des Geräts; der Name des Geräts für den Port steht in den

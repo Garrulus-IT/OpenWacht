@@ -78,6 +78,9 @@ in German with a translation in brackets. Links point to the [English handbook](
   `/downloads`) lead to the new place.
 - **Agent updates for agents before 1.0.0:** instead of “will be updated at the next report” the page says that they need
   the MSI or package installed by hand once; they usually do not know an update key yet.
+- **SNMP: traffic with 32-bit counters.** If a 32-bit counter can wrap several times between two polls (fast ports
+  without 64-bit counters), the traffic was silently too low. Now it is shown as a lower bound with “≥” and a note
+  ([chapter 6](handbook/06-snmp.md)).
 
 ## 1.0.14
 

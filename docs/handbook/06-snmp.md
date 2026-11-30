@@ -12,6 +12,11 @@ Fixed values are read (no MIB files): name, uptime (restart), CPU, memory, disks
 temperatures, toner, UPS and RAID on Synology. “Interface down” only alerts for ports marked as monitored. If a device
 does not answer for three intervals, it becomes “antwortet nicht” (not responding).
 
+**Traffic with 32-bit counters (from 1.0.16):** If a device has only 32-bit counters for a port (no `ifHCInOctets`),
+the counter may wrap several times between two polls on fast ports, every 34 seconds at 1 Gbit/s. The counters do not
+reveal how often. OpenWacht then shows the traffic as a lower bound with “≥”; it becomes exact with 64-bit counters
+(SNMP v2c or v3 instead of v1) or a shorter poll interval.
+
 **Port picture (from 1.0.10):** If a device has at least eight physical ports, a picture like the front panel appears
 above the interface table: two rows, odd ports at the top, even ports at the bottom, uplinks set apart on the right.
 The number counts the physical ports in the device’s order; the device’s own name for the port is in the details. Each

@@ -78,6 +78,9 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
   Updates, Downloads); in der Desktop-App ebenso. Alte Adressen (`/verwaltung/…`, `/downloads`) führen auf die neue Stelle.
 - **Agent-Updates bei Agents vor 1.0.0:** Statt „wird beim nächsten Melden aktualisiert“ steht dort, dass sie einmal
   das MSI bzw. Paket von Hand brauchen; sie kennen meist noch keinen Update-Schlüssel.
+- **SNMP: Verkehr mit 32-Bit-Zählern.** Kann ein 32-Bit-Zähler zwischen zwei Abfragen mehrfach überlaufen (schnelle
+  Ports ohne 64-Bit-Zähler), war der Verkehr still zu niedrig. Jetzt steht er als Untergrenze mit „≥“ und Hinweis da
+  ([Kapitel 6](handbuch/06-snmp.md)).
 
 ## 1.0.14
 
