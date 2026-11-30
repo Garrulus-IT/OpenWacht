@@ -81,6 +81,9 @@ in German with a translation in brackets. Links point to the [English handbook](
 - **SNMP: traffic with 32-bit counters.** If a 32-bit counter can wrap several times between two polls (fast ports
   without 64-bit counters), the traffic was silently too low. Now it is shown as a lower bound with “≥” and a note
   ([chapter 6](handbook/06-snmp.md)).
+- **Rejected reports visible:** if the central server rejects an agent’s report (usually: wrong clock), the reason is shown
+  at the host, e.g. “Uhr des Agents geht 20 Min. vor” (agent clock 20 min ahead), instead of just “not reporting”
+  (migration 0067).
 
 ## 1.0.14
 

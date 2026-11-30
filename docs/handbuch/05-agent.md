@@ -302,3 +302,8 @@ grau.
 
 `openwacht-agent pruefen` sammelt einmal und zeigt die Werte, ohne zu senden. Meldet sich ein Agent 3 Minuten nicht,
 gibt es den Alarm „meldet sich nicht“.
+
+**Abgelehnte Meldungen (ab 1.0.16):** Nimmt die Zentrale die Meldung eines Agents nicht an, steht der Grund beim Host
+(„Meldung abgelehnt: …“) und im Detail des Agents, bis wieder eine Meldung angenommen wird. Häufigster Grund ist eine
+falsche Uhr: Mehr als 10 Minuten vor oder 24 Stunden nach der Zentrale lehnt sie ab („Uhr des Agents geht 20 Min.
+vor“). Dann die Zeit des Rechners und seinen Zeitserver prüfen.

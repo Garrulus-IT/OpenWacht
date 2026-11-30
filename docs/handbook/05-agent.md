@@ -304,3 +304,8 @@ its allowed networks and only of its tenant. If it fails, there is an alert on t
 
 `openwacht-agent pruefen` collects once and shows the values without sending. If an agent does not report for 3
 minutes, there is the alert “meldet sich nicht” (not reporting).
+
+**Rejected reports (from 1.0.16):** If the central server does not accept an agent’s report, the reason is shown at the
+host (“Meldung abgelehnt: …”, report rejected) and in the agent’s details until a report is accepted again. The most
+common reason is a wrong clock: more than 10 minutes ahead of or 24 hours behind the central server is rejected (“Uhr
+des Agents geht 20 Min. vor”, agent clock 20 min ahead). Then check the computer’s time and its time server.

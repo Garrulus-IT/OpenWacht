@@ -167,6 +167,8 @@ export interface Agent {
   zertifikat_bis: string;
   messwerte: Messwerte | null;
   wartung: Wartung | null;
+  // 1.0.16: letzte Meldung abgelehnt (z. B. Uhr falsch), seitdem keine angenommen
+  abgelehnt?: { am: string; grund: string } | null;
 }
 
 export interface AgentToken {

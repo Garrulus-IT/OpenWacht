@@ -676,6 +676,7 @@ function GeraetZeile(props: {
         <span className="klein">
           {props.mandant && <span className="mandant-marke">{props.mandant}</span>}
           {art.join(" · ")}
+          {a?.abgelehnt && <span className="text-warn"> · Meldung abgelehnt: {a.abgelehnt.grund}</span>}
           {g.wartung && (
             <>
               {" "}
@@ -1312,6 +1313,12 @@ function AgentTeil(props: {
   const [bestaetigen, setBestaetigen] = useState(false);
   return (
     <div className="geraet-agent">
+      {a.abgelehnt && (
+        <p className="meldung meldung-warnung" role="status">
+          Die Zentrale hat die letzte Meldung dieses Agents abgelehnt ({new Date(a.abgelehnt.am).toLocaleString("de-DE")}):{" "}
+          {a.abgelehnt.grund}
+        </p>
+      )}
       {m && (
         <dl className="eckdaten">
           <div>

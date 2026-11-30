@@ -329,6 +329,14 @@ func (s *Server) handleAgentReport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := snap.Validate(s.now()); err != nil {
+		grund := err.Error()
+		if d := snap.CollectedAt.Sub(s.now()); !snap.CollectedAt.IsZero() && (d > 10*time.Minute || d < -24*time.Hour) {
+			grund = uhrAbweichung(d)
+		}
+		// Grund für die Oberfläche festhalten; ein Fehler dabei ändert die Antwort nicht.
+		if _, e := s.pool.Exec(r.Context(), `SELECT openwacht.agent_report_rejected($1, $2)`, ident.ID, grund); e != nil {
+			slog.Warn("Ablehnung nicht gespeichert", "agent", ident.ID, "fehler", e)
+		}
 		writeError(w, http.StatusBadRequest, "Messwerte abgelehnt: "+err.Error())
 		return
 	}
@@ -505,6 +513,13 @@ type agentOut struct {
 	ZertifikatBis time.Time        `json:"zertifikat_bis"`
 	Messwerte     *json.RawMessage `json:"messwerte"`
 	Wartung       *wartungOut      `json:"wartung"`
+	// Abgelehnt (1.0.16): letzte Meldung abgelehnt, seitdem keine angenommen
+	Abgelehnt *abgelehntOut `json:"abgelehnt"`
+}
+
+type abgelehntOut struct {
+	Am    time.Time `json:"am"`
+	Grund string    `json:"grund"`
 }
 
 func (s *Server) handleAgentList(w http.ResponseWriter, r *http.Request) {
@@ -519,7 +534,8 @@ func (s *Server) handleAgentList(w http.ResponseWriter, r *http.Request) {
 			return 0, nil, err
 		}
 		rows, err := tx.Query(ctx, `SELECT a.id::text, a.tenant_id::text, a.device_id::text, a.hostname, host(a.last_addr),
-				a.created_at, a.last_seen, a.revoked_at, a.cert_not_after, a.snapshot
+				a.created_at, a.last_seen, a.revoked_at, a.cert_not_after, a.snapshot,
+				CASE WHEN a.rejected_at > coalesce(a.last_seen, '-infinity') THEN a.rejected_at END, a.rejected_reason
 			FROM openwacht.agents a
 			WHERE ($1 = '' OR a.tenant_id = $1::uuid) ORDER BY a.hostname`, filter)
 		if err != nil {
@@ -528,8 +544,13 @@ func (s *Server) handleAgentList(w http.ResponseWriter, r *http.Request) {
 		list, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (agentOut, error) {
 			var a agentOut
 			var snap []byte
+			var abgAm *time.Time
+			var abgGrund *string
 			err := row.Scan(&a.ID, &a.MandantID, &a.GeraetID, &a.Hostname, &a.Adresse, &a.Registriert, &a.ZuletztDa, &a.Gesperrt,
-				&a.ZertifikatBis, &snap)
+				&a.ZertifikatBis, &snap, &abgAm, &abgGrund)
+			if abgAm != nil && abgGrund != nil && a.Gesperrt == nil {
+				a.Abgelehnt = &abgelehntOut{Am: *abgAm, Grund: *abgGrund}
+			}
 			if a.Gesperrt == nil {
 				a.Wartung = maint["a:"+a.ID]
 			}
@@ -615,4 +636,23 @@ func (s *Server) handleAgentDelete(w http.ResponseWriter, r *http.Request) {
 		}
 		return http.StatusNoContent, nil, nil
 	})
+}
+
+// uhrAbweichung: Grund für eine Meldung mit unplausiblem Zeitstempel, mit
+// Richtung und Größe der Abweichung („Uhr des Agents geht 20 Min. vor“).
+func uhrAbweichung(d time.Duration) string {
+	richtung := "vor"
+	if d < 0 {
+		richtung, d = "nach", -d
+	}
+	var wie string
+	switch {
+	case d < 2*time.Hour:
+		wie = fmt.Sprintf("%d Min.", int(d.Round(time.Minute)/time.Minute))
+	case d < 48*time.Hour:
+		wie = fmt.Sprintf("%d Std.", int(d.Round(time.Hour)/time.Hour))
+	default:
+		wie = fmt.Sprintf("%d Tage", int(d/(24*time.Hour)))
+	}
+	return fmt.Sprintf("Uhr des Agents geht %s %s (Zeit des Rechners und Zeitserver prüfen)", wie, richtung)
 }

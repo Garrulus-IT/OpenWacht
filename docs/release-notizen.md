@@ -81,6 +81,8 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 - **SNMP: Verkehr mit 32-Bit-Zählern.** Kann ein 32-Bit-Zähler zwischen zwei Abfragen mehrfach überlaufen (schnelle
   Ports ohne 64-Bit-Zähler), war der Verkehr still zu niedrig. Jetzt steht er als Untergrenze mit „≥“ und Hinweis da
   ([Kapitel 6](handbuch/06-snmp.md)).
+- **Abgelehnte Meldungen sichtbar:** Lehnt die Zentrale die Meldung eines Agents ab (meist: Uhr falsch), steht der Grund
+  beim Host, z. B. „Uhr des Agents geht 20 Min. vor“, statt nur „meldet sich nicht“ (Migration 0067).
 
 ## 1.0.14
 
