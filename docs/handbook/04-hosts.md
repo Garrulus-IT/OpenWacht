@@ -110,6 +110,10 @@ LLDP only has to be switched on at the switches.
 
 - Every device appears as a card with its state; a click opens it under Hosts. The device with the most connections is
   at the top, the others in levels below it.
+- From 1.0.16 the picture adapts to the width and never scrolls sideways: a level with more devices than fit side by
+  side wraps into further rows; lines across a row run through a lane at the edge. Above the picture, **− / +** change
+  the size of the cards (**100 %** resets, the browser remembers the choice), **Vollbild** (full screen) uses the whole
+  screen.
 - Every line is a reported connection, with the port at both ends. A thick line stands for several connections between
   the same devices (for example a bundle).
 - A neighbour is assigned to a device if its LLDP name matches the device's name in OpenWacht or the name the device

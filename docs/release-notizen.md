@@ -4,6 +4,9 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 
 ## Unveröffentlicht
 
+- **Netzbild ohne Querscrollen.** Das Netzbild unter Topologie passt sich der Breite an: Ebenen mit vielen Geräten
+  brechen in weitere Reihen um, Teile stehen nebeneinander, bis die Zeile voll ist. Linien über eine Reihe hinweg laufen
+  durch eine Gasse am Rand statt quer durch die Karten. Zoom (− / + / 100 %, im Browser gemerkt) und Vollbild.
 - **Lüfter und Modelle.** Vorlagensätze kennen „nur für Modelle“: Ein Eintrag wird nur an Geräten angelegt, deren
   Systembeschreibung oder sysObjectID passt. Neue eingebaute Sätze je LANCOM-Modell: GS-3510XP, GS-3628XUP, GS-3652XP
   (LCOS SX 4.x) und GS-4530XP, XS-6128QF (LCOS SX 5.x, nach MIB, noch nicht gemessen). SNMP-OID-Sensoren können

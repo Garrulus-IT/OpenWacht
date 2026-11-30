@@ -106,6 +106,10 @@ den Switches eingeschaltet sein.
 
 - Jedes Gerät steht als Karte mit seinem Zustand; ein Klick öffnet es unter Hosts. Das Gerät mit den meisten
   Verbindungen steht oben, die anderen in Ebenen darunter.
+- Ab 1.0.16 passt sich das Bild der Breite an und scrollt nie seitlich: Eine Ebene mit mehr Geräten, als nebeneinander
+  passen, bricht in weitere Reihen um; Linien über eine Reihe hinweg laufen durch eine Gasse am Rand. Über dem Bild
+  ändern **− / +** die Größe der Karten (**100 %** setzt zurück, der Browser merkt sich die Wahl), **Vollbild** nutzt
+  den ganzen Bildschirm.
 - Jede Linie ist eine gemeldete Verbindung, an beiden Enden steht der Port. Eine dicke Linie steht für mehrere
   Verbindungen zwischen denselben Geräten (zum Beispiel ein Bündel).
 - Ein Nachbar wird einem Gerät zugeordnet, wenn sein LLDP-Name zum Namen des Geräts in OpenWacht passt oder zu dem

@@ -5,6 +5,9 @@ in German with a translation in brackets. Links point to the [English handbook](
 
 ## Unreleased
 
+- **Network map without horizontal scrolling.** The network map under Topologie adapts to the width: levels with many
+  devices wrap into further rows, parts stand side by side until the line is full. Lines across a row run through a
+  lane at the edge instead of across the cards. Zoom (− / + / 100 %, remembered in the browser) and full screen.
 - **Fans and models.** Template sets know “only for models”: an entry is only created on devices whose system description
   or sysObjectID matches. New built-in sets per LANCOM model: GS-3510XP, GS-3628XUP, GS-3652XP (LCOS SX 4.x) and
   GS-4530XP, XS-6128QF (LCOS SX 5.x, from the MIB, not yet measured). SNMP OID sensors can check “below” thresholds only
