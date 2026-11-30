@@ -4,6 +4,10 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 
 ## Unveröffentlicht
 
+- **Hysterese und Flatter-Schutz.** Sensoren mit Schwellen bekommen eine Hysterese: Sie werden erst milder, wenn der
+  Wert die Schwelle um diesen Abstand hinter sich lässt. Wechselt ein Sensor in 30 Minuten viermal oder öfter den
+  Zustand, wird er erst nach drei guten Ergebnissen in Folge wieder OK. Beides entscheidet die Zentrale, auch für
+  ältere Agents (Migration 0072).
 - **Verlauf der Messwerte.** Sensoren mit einer Zahl als Messwert (Temperatur, Lüfter, PoE, Leistungsindikatoren,
   Dateialter, JSON-Werte …) haben im Verlauf einen Graphen mit Mittel, Minimum und Maximum, verdichtet auf 5 Minuten
   und 1 Stunde wie die übrigen Verläufe; auch für ältere Agents (Migration 0071).

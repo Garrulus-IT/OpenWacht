@@ -23,6 +23,9 @@ import { WartungHinweis, WartungMarke, WartungSteuerung } from "./Wartung";
 // (Standard der Zentrale seit 1.0.6; Warnungen gehen sofort raus).
 export const STANDARD_FEHLVERSUCHE = 3;
 
+// Hinweis zum Feld „Hysterese“ (1.0.16)
+const hystHilfe = "Ein Sensor in Warnung oder kritisch wird erst wieder milder, wenn der Wert die Schwelle um diesen Abstand hinter sich lässt";
+
 // Einheiten für eigene SNMP-Werte (1.0.8), wie checks.Units in der Zentrale.
 export const EINHEITEN = ["°C", "%", "W", "V", "A", "RPM", "MB", "GB", "s", "ms", "bit/s", "dBm"];
 
@@ -248,6 +251,7 @@ export function schwellenText(c: { typ: CheckTyp; ziel: CheckZiel }): string {
       if (z.kritisch_ueber !== undefined) teile.push(`Fehler über ${zahl(z.kritisch_ueber)}`);
       if (z.warnung_unter !== undefined) teile.push(`Warnung unter ${zahl(z.warnung_unter)}`);
       if (z.kritisch_unter !== undefined) teile.push(`Fehler unter ${zahl(z.kritisch_unter)}`);
+      if (z.hysterese !== undefined) teile.push(`Hysterese ${zahl(z.hysterese)}`);
       if (z.gleich !== undefined) teile.push(`erwartet „${z.gleich}“`);
       break;
     case "prozess":
@@ -510,6 +514,8 @@ export function CheckFormular(props: {
   const [kUeber, setKUeber] = useState(t0(z.kritisch_ueber));
   const [wUnter, setWUnter] = useState(t0(z.warnung_unter));
   const [kUnter, setKUnter] = useState(t0(z.kritisch_unter));
+  // 1.0.16: Hysterese der Schwellen (die Zentrale wertet sie aus)
+  const [hyst, setHyst] = useState(t0(z.hysterese));
   const [gleich, setGleich] = useState(z.gleich ?? "");
   const [mind, setMind] = useState(t0(z.mindestens));
   const [hoechst, setHoechst] = useState(t0(z.hoechstens));
@@ -599,7 +605,13 @@ export function CheckFormular(props: {
           json_pfad: jsonPfad.trim(),
           ...(codes.length ? { erwarte_status: codes } : {}),
           ...(vergleich === "zahl"
-            ? { warnung_ueber: zahl(wUeber), kritisch_ueber: zahl(kUeber), warnung_unter: zahl(wUnter), kritisch_unter: zahl(kUnter) }
+            ? {
+                warnung_ueber: zahl(wUeber),
+                kritisch_ueber: zahl(kUeber),
+                warnung_unter: zahl(wUnter),
+                kritisch_unter: zahl(kUnter),
+                hysterese: zahl(hyst) || undefined,
+              }
             : {}),
           ...(vergleich === "gleich" ? { gleich } : {}),
           ...t,
@@ -631,7 +643,13 @@ export function CheckFormular(props: {
           ...(spalte ? { zusammenfassung: spalte } : {}),
           ...(spalte.startsWith("anzahl_") ? { vergleichswert: zahl(vergleichswert) } : {}),
           ...(vergleich === "zahl" && !text
-            ? { warnung_ueber: zahl(wUeber), kritisch_ueber: zahl(kUeber), warnung_unter: zahl(wUnter), kritisch_unter: zahl(kUnter) }
+            ? {
+                warnung_ueber: zahl(wUeber),
+                kritisch_ueber: zahl(kUeber),
+                warnung_unter: zahl(wUnter),
+                kritisch_unter: zahl(kUnter),
+                hysterese: zahl(hyst) || undefined,
+              }
             : {}),
           ...(vergleich === "gleich" && !rate && !spalte && !ausText ? { gleich } : {}),
           ...(ausText && !spalte && !rate
@@ -665,6 +683,7 @@ export function CheckFormular(props: {
           kritisch_ueber: zahl(kUeber),
           warnung_unter: zahl(wUnter),
           kritisch_unter: zahl(kUnter),
+          hysterese: zahl(hyst) || undefined,
         });
       case "datei":
         return nurGesetzt({
@@ -1099,6 +1118,10 @@ export function CheckFormular(props: {
                   <span>Fehler unter</span>
                   <input inputMode="decimal" value={kUnter} onChange={(e) => setKUnter(e.target.value)} />
                 </label>
+                <label className="feld" title={hystHilfe}>
+                  <span>Hysterese (optional)</span>
+                  <input inputMode="decimal" value={hyst} placeholder="z. B. 3" onChange={(e) => setHyst(e.target.value)} />
+                </label>
               </>
             )}
             {vergleich === "gleich" && (
@@ -1214,6 +1237,10 @@ export function CheckFormular(props: {
             <label className="feld">
               <span>Fehler unter</span>
               <input inputMode="decimal" value={kUnter} onChange={(e) => setKUnter(e.target.value)} />
+            </label>
+            <label className="feld" title={hystHilfe}>
+              <span>Hysterese (optional)</span>
+              <input inputMode="decimal" value={hyst} placeholder="z. B. 5" onChange={(e) => setHyst(e.target.value)} />
             </label>
             <p className="klein formular-voll">
               Englische Namen wie in der Herstellerdoku; sie gelten auch auf deutschem Windows. Mit „*“ meldet der Agent nur die

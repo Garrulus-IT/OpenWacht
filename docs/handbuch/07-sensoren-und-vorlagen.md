@@ -276,3 +276,14 @@ Gerät und Gruppe, im Dashboard und auf der Wandanzeige.
 Platte und Arbeitsspeicher: Warnung ab 90 %, kritisch ab 95 %; CPU (Mittel über 15 Minuten): 90 % und 98 %;
 Entwarnung jeweils 2 Punkte darunter. Ändern lassen sich die Schwellen für die ganze Installation (Einstellungen), je
 Mandant und je Gerät (Aktionsmenü „Schwellen …“).
+
+**Hysterese für Sensoren (ab 1.0.16):** Sensoren mit Schwellen „über“ oder „unter“ (SNMP eigene OID, HTTP-JSON,
+Leistungsindikator) haben ein Feld **Hysterese**: ein Abstand in der Einheit des Messwerts. Ein Sensor in Warnung oder
+kritisch wird erst wieder milder, wenn der Wert die verletzte Schwelle um diesen Abstand hinter sich lässt. Beispiel:
+kritisch über 70 °C mit Hysterese 3 bleibt kritisch, bis 67 °C oder weniger gemessen werden. Die Zentrale wertet das aus,
+auch für Sensoren auf älteren Agents.
+
+**Flattern (ab 1.0.16, für alle Sensoren):** Wechselt ein Sensor in 30 Minuten viermal oder öfter den Zustand, wird er
+erst nach drei guten Ergebnissen in Folge wieder OK; die Meldung lautet dann „Flattert …, jetzt n von 3“. Alarme folgen
+dem Zustand und melden deshalb nicht bei jedem Wechsel neu. „Fehlversuche bis zum Alarm“ dämpft die andere Richtung.
+Der Verlauf zeigt weiter jedes Ergebnis, wie es kam.

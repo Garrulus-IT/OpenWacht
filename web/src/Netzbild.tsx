@@ -61,11 +61,8 @@ export function finder(geraete: Geraet[], quellen: Snmp[]) {
     nachName.set(k, alt === undefined || alt === id ? id : null); // null = mehrdeutig
   };
   for (const g of geraete) merke(g.name, g.id);
-  for (const q of quellen)
-    if (sichtbar.has(q.geraet_id))
-      merke(q.messwerte?.system?.name, q.geraet_id);
-  return (name: string | undefined) =>
-    name ? nachName.get(schluessel(name)) : undefined;
+  for (const q of quellen) if (sichtbar.has(q.geraet_id)) merke(q.messwerte?.system?.name, q.geraet_id);
+  return (name: string | undefined) => (name ? nachName.get(schluessel(name)) : undefined);
 }
 
 export function netz(geraete: Geraet[], quellen: Snmp[]): Netz {
@@ -159,11 +156,7 @@ const lueckeY = 96;
 // bleibt in der Breite maxW: Eine Ebene mit mehr Geräten, als nebeneinander
 // passen, bricht in weitere Reihen um, und die Teile stehen nebeneinander,
 // bis die Zeile voll ist, dann darunter. Nie seitlich scrollen.
-export function anordnen(
-  n: Netz,
-  name: (id: string) => string,
-  maxW = Infinity,
-): { plaetze: Platz[]; w: number; h: number } {
+export function anordnen(n: Netz, name: (id: string) => string, maxW = Infinity): { plaetze: Platz[]; w: number; h: number } {
   const nachbarn = new Map<string, Set<string>>();
   for (const id of n.knoten) nachbarn.set(id, new Set());
   for (const k of n.kanten) {
@@ -171,19 +164,14 @@ export function anordnen(
     nachbarn.get(k.b)?.add(k.a);
   }
   const grad = (id: string) => nachbarn.get(id)?.size ?? 0;
-  const spalten = Math.max(
-    1,
-    Math.floor((maxW + lueckeX) / (breite + lueckeX)),
-  );
+  const spalten = Math.max(1, Math.floor((maxW + lueckeX) / (breite + lueckeX)));
   const offen = new Set(n.knoten);
   const plaetze: Platz[] = [];
   let x0 = 0;
   let y0 = 0;
   let zeileH = 0;
   let w = 0;
-  const reihenfolge = [...n.knoten].sort(
-    (a, b) => grad(b) - grad(a) || name(a).localeCompare(name(b), "de"),
-  );
+  const reihenfolge = [...n.knoten].sort((a, b) => grad(b) - grad(a) || name(a).localeCompare(name(b), "de"));
   for (const start of reihenfolge) {
     if (!offen.has(start)) continue;
     const ebenen: string[][] = [];
@@ -193,9 +181,7 @@ export function anordnen(
       ebenen.push(aktuell);
       const naechste: string[] = [];
       for (const id of aktuell) {
-        for (const x of [...(nachbarn.get(id) ?? [])].sort((a, b) =>
-          name(a).localeCompare(name(b), "de"),
-        )) {
+        for (const x of [...(nachbarn.get(id) ?? [])].sort((a, b) => name(a).localeCompare(name(b), "de"))) {
           if (offen.has(x)) {
             offen.delete(x);
             naechste.push(x);
@@ -206,9 +192,7 @@ export function anordnen(
     }
     // Reihen: jede Ebene, zu breite in Stücken zu höchstens „spalten“ Geräten
     const reihen: string[][] = [];
-    for (const e of ebenen)
-      for (let i = 0; i < e.length; i += spalten)
-        reihen.push(e.slice(i, i + spalten));
+    for (const e of ebenen) for (let i = 0; i < e.length; i += spalten) reihen.push(e.slice(i, i + spalten));
     const max = Math.max(...reihen.map((r) => r.length));
     const teilBreite = max * breite + (max - 1) * lueckeX;
     const teilHoehe = reihen.length * hoehe + (reihen.length - 1) * lueckeY;
@@ -238,9 +222,7 @@ export function anordnen(
 function standVon(g: Geraet, sensoren: Sensor[]): Stand {
   if (g.wartung) return "wartung";
   if (sensoren.length === 0) return "neu";
-  return sensoren
-    .map((s) => s.status as Anzeige)
-    .reduce((a, b) => (rang[b] < rang[a] ? b : a));
+  return sensoren.map((s) => s.status as Anzeige).reduce((a, b) => (rang[b] < rang[a] ? b : a));
 }
 
 // kurve: Punkt auf der Verbindungskurve (kubische Bézierkurve mit senkrechten
@@ -249,10 +231,8 @@ function kurve(x1: number, y1: number, x2: number, y2: number, t: number) {
   const my = (y1 + y2) / 2;
   const u = 1 - t;
   return {
-    x:
-      u * u * u * x1 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x2,
-    y:
-      u * u * u * y1 + 3 * u * u * t * my + 3 * u * t * t * my + t * t * t * y2,
+    x: u * u * u * x1 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x2,
+    y: u * u * u * y1 + 3 * u * u * t * my + 3 * u * t * t * my + t * t * t * y2,
   };
 }
 
@@ -281,9 +261,7 @@ export function Netzbild(props: {
 }) {
   const { geraete, quellen, sensoren } = props;
   // gerade geöffnetes „Ins Monitoring aufnehmen“: Switch und Nachbar
-  const [aufnahme, setAufnahme] = useState<{ sw: string; k: Kandidat } | null>(
-    null,
-  );
+  const [aufnahme, setAufnahme] = useState<{ sw: string; k: Kandidat } | null>(null);
   // Gerät unter der Maus oder im Fokus: Seine Verbindungen treten hervor.
   const [aktiv, setAktiv] = useState<string | null>(null);
   // 1.0.16: Das Bild passt sich der Breite an (nie seitlich scrollen); Zoom
@@ -310,42 +288,23 @@ export function Netzbild(props: {
   useEffect(() => {
     const el = rahmen.current;
     if (!el || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(([e]) =>
-      setCw(Math.floor(e?.contentRect.width ?? 0)),
-    );
+    const ro = new ResizeObserver(([e]) => setCw(Math.floor(e?.contentRect.width ?? 0)));
     ro.observe(el);
     return () => ro.disconnect();
   });
   useEffect(() => {
-    const f = () =>
-      setVoll(
-        document.fullscreenElement !== null &&
-          document.fullscreenElement === rahmen.current,
-      );
+    const f = () => setVoll(document.fullscreenElement !== null && document.fullscreenElement === rahmen.current);
     document.addEventListener("fullscreenchange", f);
     return () => document.removeEventListener("fullscreenchange", f);
   }, []);
   const rand = 28;
   // Spalten statt Pixel als Abhängigkeit: Kleine Änderungen der Breite ordnen nicht neu.
-  const spalten = Math.max(
-    1,
-    Math.floor(
-      ((cw > 0 ? cw : 1200) / zoom - 2 * rand + lueckeX) / (breite + lueckeX),
-    ),
-  );
+  const spalten = Math.max(1, Math.floor(((cw > 0 ? cw : 1200) / zoom - 2 * rand + lueckeX) / (breite + lueckeX)));
   const bild = useMemo(() => {
     const n = netz(geraete, quellen);
     const nachId = new Map(geraete.map((g) => [g.id, g]));
-    const lage = anordnen(
-      n,
-      (id) => nachId.get(id)?.name ?? "",
-      spalten * (breite + lueckeX) - lueckeX,
-    );
-    const ports = new Map(
-      quellen
-        .filter((q) => q.messwerte)
-        .map((q) => [q.geraet_id, physischePorts(q.messwerte!.schnittstellen)]),
-    );
+    const lage = anordnen(n, (id) => nachId.get(id)?.name ?? "", spalten * (breite + lueckeX) - lueckeX);
+    const ports = new Map(quellen.filter((q) => q.messwerte).map((q) => [q.geraet_id, physischePorts(q.messwerte!.schnittstellen)]));
     return {
       n,
       nachId,
@@ -357,8 +316,7 @@ export function Netzbild(props: {
   const { n, nachId, lage, ort, ports } = bild;
   if (n.knoten.length === 0) return null;
   const jeGeraet = new Map<string, Sensor[]>();
-  for (const s of sensoren)
-    jeGeraet.set(s.geraet_id, [...(jeGeraet.get(s.geraet_id) ?? []), s]);
+  for (const s of sensoren) jeGeraet.set(s.geraet_id, [...(jeGeraet.get(s.geraet_id) ?? []), s]);
   const mitFremden = [...n.fremde.entries()]
     .map(([id, liste]) => ({ g: nachId.get(id), liste }))
     .filter((x): x is { g: Geraet; liste: Fremder[] } => !!x.g)
@@ -376,9 +334,7 @@ export function Netzbild(props: {
       const b = ort.get(k.b);
       if (!a || !b) return null;
       const dreh = a.y > b.y || (a.y === b.y && a.x > b.x);
-      return dreh
-        ? { k, o: b, u: a, portsO: k.portsB, portsU: k.portsA }
-        : { k, o: a, u: b, portsO: k.portsA, portsU: k.portsB };
+      return dreh ? { k, o: b, u: a, portsO: k.portsB, portsU: k.portsA } : { k, o: a, u: b, portsO: k.portsA, portsU: k.portsB };
     })
     .filter((x): x is NonNullable<typeof x> => x !== null);
   for (const l of lagen) {
@@ -387,9 +343,7 @@ export function Netzbild(props: {
     oben.set(l.u.id, [...(oben.get(l.u.id) ?? []), l.o.id]);
   }
   const anker = (liste: Map<string, string[]>, von: Platz, zu: Platz) => {
-    const ziele = (liste.get(von.id) ?? [])
-      .slice()
-      .sort((x, y) => (ort.get(x)?.x ?? 0) - (ort.get(y)?.x ?? 0));
+    const ziele = (liste.get(von.id) ?? []).slice().sort((x, y) => (ort.get(x)?.x ?? 0) - (ort.get(y)?.x ?? 0));
     return von.x + (breite * (ziele.indexOf(zu.id) + 1)) / (ziele.length + 1);
   };
   const fw = lage.w + rand * 2;
@@ -402,21 +356,10 @@ export function Netzbild(props: {
   return (
     <div className="netzbild">
       <div className="netzbild-werkzeug" role="toolbar" aria-label="Netzbild">
-        <button
-          type="button"
-          className="knopf knopf-klein"
-          aria-label="Kleiner"
-          disabled={zi <= 0}
-          onClick={() => setZoom(zoomStufen[zi - 1]!)}
-        >
+        <button type="button" className="knopf knopf-klein" aria-label="Kleiner" disabled={zi <= 0} onClick={() => setZoom(zoomStufen[zi - 1]!)}>
           −
         </button>
-        <button
-          type="button"
-          className="knopf-text netzbild-zoom"
-          title="Auf 100 % setzen"
-          onClick={() => setZoom(1)}
-        >
+        <button type="button" className="knopf-text netzbild-zoom" title="Auf 100 % setzen" onClick={() => setZoom(1)}>
           {Math.round(zoom * 100)} %
         </button>
         <button
@@ -429,23 +372,13 @@ export function Netzbild(props: {
           +
         </button>
         {typeof document !== "undefined" && document.fullscreenEnabled && (
-          <button
-            type="button"
-            className="knopf knopf-klein"
-            onClick={vollbild}
-          >
+          <button type="button" className="knopf knopf-klein" onClick={vollbild}>
             {voll ? "Vollbild beenden" : "Vollbild"}
           </button>
         )}
       </div>
-      <div
-        className={`netzbild-rahmen${voll ? " netzbild-voll" : ""}`}
-        ref={rahmen}
-      >
-        <div
-          className="netzbild-halter"
-          style={{ width: fw * zoom, height: fh * zoom }}
-        >
+      <div className={`netzbild-rahmen${voll ? " netzbild-voll" : ""}`} ref={rahmen}>
+        <div className="netzbild-halter" style={{ width: fw * zoom, height: fh * zoom }}>
           <div
             className="netzbild-flaeche"
             style={{
@@ -454,12 +387,7 @@ export function Netzbild(props: {
               transform: zoom === 1 ? undefined : `scale(${zoom})`,
             }}
           >
-            <svg
-              className="netzbild-linien"
-              width={lage.w + rand * 2}
-              height={lage.h + rand * 2}
-              aria-hidden="true"
-            >
+            <svg className="netzbild-linien" width={lage.w + rand * 2} height={lage.h + rand * 2} aria-hidden="true">
               <g transform={`translate(${rand} ${rand})`}>
                 {lagen.map(({ k, o, u, portsO, portsU }) => {
                   const gleicheEbene = o.y === u.y;
@@ -487,28 +415,15 @@ export function Netzbild(props: {
                     : weit
                       ? { x: x2, y: y2 - lueckeY * 0.2 }
                       : kurve(x1, y1, x2, y2, 0.87);
-                  const hervor =
-                    aktiv !== null && (aktiv === k.a || aktiv === k.b);
+                  const hervor = aktiv !== null && (aktiv === k.a || aktiv === k.b);
                   const zurueck = aktiv !== null && !hervor;
                   return (
-                    <g
-                      key={`${k.a}|${k.b}`}
-                      className={`netz-kante${hervor ? " netz-kante-aktiv" : ""}${zurueck ? " netz-kante-leise" : ""}`}
-                    >
+                    <g key={`${k.a}|${k.b}`} className={`netz-kante${hervor ? " netz-kante-aktiv" : ""}${zurueck ? " netz-kante-leise" : ""}`}>
                       <path d={pfad} className="netz-linie-schein" />
-                      <path
-                        d={pfad}
-                        className={`netz-linie${k.anzahl > 1 ? " netz-linie-mehrfach" : ""}`}
-                      />
-                      {k.anzahl > 1 && (
-                        <path d={pfad} className="netz-linie-kern" />
-                      )}
-                      {portsO.length > 0 && (
-                        <Schild x={p1.x} y={p1.y} text={portsO.join(", ")} />
-                      )}
-                      {portsU.length > 0 && (
-                        <Schild x={p2.x} y={p2.y} text={portsU.join(", ")} />
-                      )}
+                      <path d={pfad} className={`netz-linie${k.anzahl > 1 ? " netz-linie-mehrfach" : ""}`} />
+                      {k.anzahl > 1 && <path d={pfad} className="netz-linie-kern" />}
+                      {portsO.length > 0 && <Schild x={p1.x} y={p1.y} text={portsO.join(", ")} />}
+                      {portsU.length > 0 && <Schild x={p2.x} y={p2.y} text={portsU.join(", ")} />}
                     </g>
                   );
                 })}
@@ -520,16 +435,8 @@ export function Netzbild(props: {
               const stand = standVon(g, jeGeraet.get(g.id) ?? []);
               const zahl = n.fremde.get(g.id)?.length ?? 0;
               const pp = ports.get(g.id) ?? [];
-              const an = pp.filter(
-                (i) => i.admin_an && i.status === "up",
-              ).length;
-              const unter = [
-                g.adresse,
-                pp.length >= 4 ? `${an}/${pp.length} Ports` : "",
-                zahl > 0 ? `+${zahl}` : "",
-              ]
-                .filter(Boolean)
-                .join(" · ");
+              const an = pp.filter((i) => i.admin_an && i.status === "up").length;
+              const unter = [g.adresse, pp.length >= 4 ? `${an}/${pp.length} Ports` : "", zahl > 0 ? `+${zahl}` : ""].filter(Boolean).join(" · ");
               return (
                 <button
                   key={g.id}
@@ -549,10 +456,7 @@ export function Netzbild(props: {
                   title={`${g.name}: ${standText[stand]}${zahl > 0 ? `, ${zahl} ${zahl === 1 ? "weiterer Nachbar" : "weitere Nachbarn"} ohne Gerät in OpenWacht` : ""}`}
                 >
                   <span className="netz-kopf">
-                    <span
-                      className={`signal signal-${stand}`}
-                      aria-hidden="true"
-                    />
+                    <span className={`signal signal-${stand}`} aria-hidden="true" />
                     <span className="netz-name">{g.name}</span>
                   </span>
                   <span className="netz-unter">
@@ -562,10 +466,7 @@ export function Netzbild(props: {
                   {pp.length >= 4 && (
                     <span className="netz-ports" aria-hidden="true">
                       {pp.slice(0, 56).map((i) => (
-                        <span
-                          key={i.index}
-                          className={`netz-port${i.admin_an && i.status === "up" ? " netz-port-an" : ""}`}
-                        />
+                        <span key={i.index} className={`netz-port${i.admin_an && i.status === "up" ? " netz-port-an" : ""}`} />
                       ))}
                     </span>
                   )}
@@ -576,39 +477,23 @@ export function Netzbild(props: {
         </div>
       </div>
       <p className="klein netzbild-legende">
-        Linien sind Verbindungen, die die Geräte per LLDP melden; die Marken
-        nennen die Ports an beiden Enden, eine doppelte Linie steht für mehrere
-        Verbindungen. Die Punktreihe unten in einer Karte zeigt die Ports des
-        Geräts, hell = verbunden.
+        Linien sind Verbindungen, die die Geräte per LLDP melden; die Marken nennen die Ports an beiden Enden, eine doppelte Linie steht für mehrere
+        Verbindungen. Die Punktreihe unten in einer Karte zeigt die Ports des Geräts, hell = verbunden.
       </p>
       {mitFremden.length > 0 && (
-        <details
-          className="erweitert netzbild-fremde"
-          open={fremdeGesamt <= 30}
-        >
-          <summary>
-            Nachbarn, die kein Gerät in OpenWacht sind ({fremdeGesamt})
-          </summary>
+        <details className="erweitert netzbild-fremde" open={fremdeGesamt <= 30}>
+          <summary>Nachbarn, die kein Gerät in OpenWacht sind ({fremdeGesamt})</summary>
           {mitFremden.map(({ g, liste }) => (
             <div key={g.id} className="netzbild-fremde-geraet">
-              <button
-                type="button"
-                className="knopf-text"
-                onClick={() => props.onOeffnen(g.id)}
-              >
+              <button type="button" className="knopf-text" onClick={() => props.onOeffnen(g.id)}>
                 {g.name}
               </button>
               <ul className="netzbild-chips">
                 {liste
                   .slice()
-                  .sort((a, b) =>
-                    a.port.localeCompare(b.port, "de", { numeric: true }),
-                  )
+                  .sort((a, b) => a.port.localeCompare(b.port, "de", { numeric: true }))
                   .map((f, k) => {
-                    const offen =
-                      aufnahme?.sw === g.id &&
-                      aufnahme.k.port === f.port &&
-                      aufnahme.k.name === f.name;
+                    const offen = aufnahme?.sw === g.id && aufnahme.k.port === f.port && aufnahme.k.name === f.name;
                     return (
                       <li key={k}>
                         {props.darf(g.mandant_id) ? (
@@ -632,10 +517,7 @@ export function Netzbild(props: {
                               )
                             }
                           >
-                            <span
-                              className="netzbild-chip-plus"
-                              aria-hidden="true"
-                            >
+                            <span className="netzbild-chip-plus" aria-hidden="true">
                               +
                             </span>
                             {f.name} <span className="klein">{f.port}</span>

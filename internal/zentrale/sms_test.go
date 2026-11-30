@@ -429,6 +429,8 @@ func TestSMSVersand(t *testing.T) {
 	// Sammeln (1.0.1): Die SMS kommt erst nach dem Fenster.
 	owner.Exec(ctx, `UPDATE openwacht.alert_channels SET sms_pin = $2, token_enc = $3 WHERE id = $1`, id, gw.Pin,
 		mustSeal(t, s.boxKey, brevistest.Password, smsAAD(id, tid, gw.Gateway, brevistest.User, gw.Pin)))
+	// Die Wechsel oben liegen für den Flatter-Schutz (1.0.16) sonst innerhalb von 30 Minuten.
+	owner.Exec(ctx, `UPDATE openwacht.check_transitions SET ts = ts - interval '1 hour' WHERE check_id = $1`, check)
 	record("ok", "")
 	round("vor dem Sammeln")
 	f.Reset()

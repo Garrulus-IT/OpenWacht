@@ -211,6 +211,7 @@ export interface CheckZiel {
   kritisch_ueber?: number;
   warnung_unter?: number;
   kritisch_unter?: number;
+  hysterese?: number; // 1.0.16
   gleich?: string;
   // Prozess
   mindestens?: number;

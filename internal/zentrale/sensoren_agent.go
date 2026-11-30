@@ -84,6 +84,8 @@ func (s *Server) handleSensorJobs(w http.ResponseWriter, r *http.Request) {
 			slog.Warn("Sensoren: gespeichertes Ziel ungültig, nicht an den Agent geschickt", "sensor", x.job.ID, "fehler", err)
 			continue
 		}
+		// Die Hysterese wertet die Zentrale aus; Agents vor 1.0.16 lehnten das Feld ab.
+		spec.Hysterese = nil
 		clean, err := json.Marshal(spec)
 		if err != nil {
 			continue

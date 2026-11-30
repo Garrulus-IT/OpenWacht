@@ -277,3 +277,14 @@ under alerts, in the signal of device and group, in the dashboard and on the wal
 Disk and memory: warning from 90 %, critical from 95 %; CPU (average over 15 minutes): 90 % and 98 %; all-clear 2
 points below each. The thresholds can be changed for the whole installation (Einstellungen, settings), per tenant and per
 device (action menu “Schwellen …”, thresholds).
+
+**Hysteresis for sensors (from 1.0.16):** sensors with “above” or “below” thresholds (SNMP custom OID, HTTP JSON,
+performance counter) have a field **Hysterese** (hysteresis): a distance in the unit of the measurement. A sensor in
+warning or critical only becomes milder again when the value has left the violated threshold by this distance. Example:
+critical above 70 °C with hysteresis 3 stays critical until 67 °C or less is measured. The central server evaluates this,
+also for sensors on older agents.
+
+**Flapping (from 1.0.16, for all sensors):** if a sensor changes its state four times or more within 30 minutes, it only
+becomes OK again after three good results in a row; the message then reads “Flattert …, jetzt n von 3” (flapping, now n
+of 3). Alerts follow the state and therefore do not report anew at every change. “Fehlversuche bis zum Alarm” (failed
+attempts until alert) dampens the other direction. The history still shows every result as it came.

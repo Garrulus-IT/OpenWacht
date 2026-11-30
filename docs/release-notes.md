@@ -5,6 +5,10 @@ in German with a translation in brackets. Links point to the [English handbook](
 
 ## Unreleased
 
+- **Hysteresis and flapping protection.** Sensors with thresholds get a hysteresis: they only become milder when the
+  value has left the threshold by this distance. If a sensor changes its state four times or more within 30 minutes, it
+  only becomes OK again after three good results in a row. The central server decides both, also for older agents
+  (migration 0072).
 - **History of measurements.** Sensors with a number as measurement (temperature, fans, PoE, performance counters, file
   age, JSON values …) have a graph with mean, minimum and maximum in their history, condensed to 5 minutes and 1 hour
   like the other histories; also for older agents (migration 0071).

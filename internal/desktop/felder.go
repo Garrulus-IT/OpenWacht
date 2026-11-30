@@ -60,6 +60,7 @@ var (
 		{Schluessel: "kritisch_ueber", Beschriftung: "Kritisch über", Art: FeldZahl},
 		{Schluessel: "warnung_unter", Beschriftung: "Warnung unter", Art: FeldZahl},
 		{Schluessel: "kritisch_unter", Beschriftung: "Kritisch unter", Art: FeldZahl},
+		{Schluessel: "hysterese", Beschriftung: "Hysterese", Art: FeldZahl, Hinweis: "Abstand, bevor der Zustand wieder milder wird"},
 	}
 	fGleich = Feld{Schluessel: "gleich", Beschriftung: "Erwarteter Wert (gleich)", Art: FeldText, Hinweis: "statt Grenzen"}
 )

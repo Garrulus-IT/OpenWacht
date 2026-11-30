@@ -449,4 +449,15 @@ func TestSensorenOhneGrenze(t *testing.T) {
 	if err != nil || status != 200 || json.Unmarshal(body, &out) != nil || len(out.Sensors) != 230 {
 		t.Fatalf("neuer Agent: %d %v, %d Sensoren", status, err, len(out.Sensors))
 	}
+	// Die Hysterese wertet die Zentrale aus; der Agent bekommt das Feld nicht.
+	if _, err := owner.Exec(ctx, `INSERT INTO openwacht.checks (device_id, name, kind, target, interval_s)
+		VALUES ($1, 'OG Indikator', 'leistungsindikator', '{"objekt":"Prozessor","indikator":"Prozessorzeit (%)","instanz":"_Total","warnung_ueber":80,"hysterese":5}', 60)`,
+		dev); err != nil {
+		t.Fatal(err)
+	}
+	vServer.sensorListLimit = perKeyLimit{every: time.Nanosecond}
+	_, body, _ = postJSON(a.client(), agentSrv.URL+agentproto.PathSensorJobs, agentproto.SensorJobsRequest{OhneGrenze: true})
+	if !strings.Contains(string(body), "Prozessor") || strings.Contains(string(body), "hysterese") {
+		t.Errorf("Ziel für den Agent: %.300s", body)
+	}
 }
