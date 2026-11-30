@@ -80,6 +80,17 @@ bleiben die gespeicherte Anmeldung und der Autostart-Eintrag. Wer sie los sein w
 `openwacht-desktop entfernen` aus; danach über die Anmeldeinformationsverwaltung („OpenWacht Desktop“) und
 Task-Manager → Autostart.
 
+**Update über die Zentrale (ab 1.0.16):** Nach der Anmeldung schaut die App still, ob auf der Zentrale (Seite
+„Downloads“) ein neueres Setup der Desktop-App liegt, und meldet es im Infobereich. **Nach Update suchen …** im Menü
+lädt es nach Rückfrage, startet das Setup und beendet sich. Geladen wird nur, wenn die Prüfsummen der Zentrale
+(`SHA256SUMS`) mit einem der Offline-Update-Schlüssel signiert sind (`SHA256SUMS.sig`, wie bei den Agent-Updates,
+[Kapitel 15](15-signieren-und-verteilen.md)) und das Setup zu seiner Prüfsumme passt; sonst bitte von Hand installieren.
+
+**Zwischenablage (ab 1.0.16):** Was die App kopiert (Link einer Wandanzeige, neues Passwort), landet nicht im Verlauf
+der Zwischenablage (Win+V) und nicht in der Cloud-Zwischenablage. **CSV-Dateien** (z. B. die Rezertifizierung) öffnet
+die App nicht mit Excel, sondern zeigt sie markiert im Explorer: Formeln in einer CSV-Datei würde Excel sonst
+ausführen.
+
 **Umzug von der bisher kopierten exe:** Wer die App bis 1.0.14 selbst nach `%LOCALAPPDATA%\Programs\OpenWacht`
 gelegt hat: Setup installieren, die neue App einmal starten (ist „Mit Windows starten“ an, zeigt der Eintrag danach auf
 die neue Datei), die alte App beenden und den alten Ordner löschen. War der Autostart an, prüfen unter Task-Manager →

@@ -80,6 +80,17 @@ at the next start). Removing only removes the parts for all users; each person k
 entry. To get rid of them, run `openwacht-desktop entfernen` **before** removing; afterwards use Credential Manager
 (“OpenWacht Desktop”) and Task Manager → Startup.
 
+**Update via the central server (from 1.0.16):** after sign-in the app quietly checks whether a newer setup of the
+desktop app is on the central server (page “Downloads”) and reports it in the notification area. **Nach Update suchen …**
+(check for update) in the menu downloads it after asking, starts the setup and exits. It only downloads if the central
+server's checksums (`SHA256SUMS`) are signed with one of the offline update keys (`SHA256SUMS.sig`, as with agent
+updates, [chapter 15](15-signieren-und-verteilen.md)) and the setup matches its checksum; otherwise please install by
+hand.
+
+**Clipboard (from 1.0.16):** what the app copies (link of a wall display, new password) does not end up in the clipboard
+history (Win+V) or the cloud clipboard. The app does not open **CSV files** (for example the recertification) with Excel
+but shows them selected in Explorer: Excel would otherwise execute formulas in a CSV file.
+
 **Moving from the copied exe:** if you placed the app into `%LOCALAPPDATA%\Programs\OpenWacht` yourself up to 1.0.14:
 install the setup, start the new app once (if “Mit Windows starten” is on, the entry then points to the new file), exit
 the old app and delete the old folder. If autostart was on, check under Task Manager → Startup that only one “OpenWacht”

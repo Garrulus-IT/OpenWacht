@@ -4,6 +4,10 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 
 ## Unveröffentlicht
 
+- **Desktop-App: Update über die Zentrale, Zwischenablage, CSV.** Die App findet ein neueres Setup auf der Zentrale
+  und installiert es nach Rückfrage, nur mit signierten Prüfsummen (`SHA256SUMS.sig`; die Zentrale liefert dafür
+  `SHA256SUMS` und `SHA256SUMS.sig` unter Downloads aus). Kopiertes landet nicht im Verlauf der Zwischenablage und
+  nicht in der Cloud. CSV-Dateien zeigt die App im Explorer, statt sie mit Excel zu öffnen (Befunde H1, H2, H5).
 - **Hysterese und Flatter-Schutz.** Sensoren mit Schwellen bekommen eine Hysterese: Sie werden erst milder, wenn der
   Wert die Schwelle um diesen Abstand hinter sich lässt. Wechselt ein Sensor in 30 Minuten viermal oder öfter den
   Zustand, wird er erst nach drei guten Ergebnissen in Folge wieder OK. Beides entscheidet die Zentrale, auch für

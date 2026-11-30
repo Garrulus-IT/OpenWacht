@@ -242,7 +242,25 @@ func (s *Server) handleDownloadFile(w http.ResponseWriter, r *http.Request) {
 	for _, x := range downloadSysteme {
 		known = known || x == o
 	}
-	if !known || !downloadName.MatchString(name) || s.cfg.Downloads == "" {
+	if !known || s.cfg.Downloads == "" {
+		writeError(w, http.StatusNotFound, "Diese Datei gibt es hier nicht.")
+		return
+	}
+	// 1.0.16: die (signierten) Prüfsummen selbst, für das Selbst-Update der
+	// Desktop-App; sie prüft die Signatur gegen ihre eingebetteten Schlüssel.
+	if name == "SHA256SUMS" || name == "SHA256SUMS.sig" {
+		b, err := os.ReadFile(filepath.Join(s.cfg.Downloads, o, name))
+		if err != nil || len(b) > 1<<20 {
+			writeError(w, http.StatusNotFound, "Diese Datei gibt es hier nicht.")
+			return
+		}
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Cache-Control", "private, no-cache")
+		_, _ = w.Write(b)
+		return
+	}
+	if !downloadName.MatchString(name) {
 		writeError(w, http.StatusNotFound, "Diese Datei gibt es hier nicht.")
 		return
 	}

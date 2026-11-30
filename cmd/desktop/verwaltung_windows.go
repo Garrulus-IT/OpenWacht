@@ -24,7 +24,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unsafe"
 
 	"github.com/garrulus-it/openwacht/internal/desktop"
 )
@@ -890,7 +889,7 @@ func verwKlick(z ziel, daten any) {
 				var pfad string
 				if pfad, err = downloadsSchreiben(dname, b); err == nil {
 					setStatusText(f, "Gespeichert: "+pfad)
-					pShellExecuteW.Call(0, uintptr(unsafe.Pointer(utf16("open"))), uintptr(unsafe.Pointer(utf16(pfad))), 0, 0, swShowNormal)
+					dateiZeigen(pfad)
 					return
 				}
 			}

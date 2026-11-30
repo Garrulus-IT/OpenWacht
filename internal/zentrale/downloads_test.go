@@ -112,13 +112,21 @@ func TestDownloadDatei(t *testing.T) {
 	for _, c := range [][2]string{
 		{"linux", "openwacht-agent_linux_arm64"},              // Prüfsumme passt nicht
 		{"windows", "openwacht-agent_nicht_gelistet.exe"},     // nicht in SHA256SUMS
-		{"windows", "SHA256SUMS"},                             // kein Download
+		{"windows", "SHA256SUMS.sig"},                         // nicht vorhanden
 		{"etc", "openwacht-agent_1.0.14_amd64.msi"},           // kein System
 		{"windows", "openwacht-agent_..%2f..%2fetc%2fpasswd"}, // Pfad
 	} {
 		if w := get(c[0], c[1]); w.Code != 404 {
 			t.Errorf("%s/%s: %d", c[0], c[1], w.Code)
 		}
+	}
+	// 1.0.16: die Prüfsummen selbst (Selbst-Update der Desktop-App)
+	if w := get("windows", "SHA256SUMS"); w.Code != 200 || !strings.Contains(w.Body.String(), "openwacht-agent_1.0.14_amd64.msi") {
+		t.Errorf("SHA256SUMS: %d %q", w.Code, w.Body.String())
+	}
+	os.WriteFile(filepath.Join(dir, "windows", "SHA256SUMS.sig"), []byte("signatur"), 0o644)
+	if w := get("windows", "SHA256SUMS.sig"); w.Code != 200 || w.Body.String() != "signatur" {
+		t.Errorf("SHA256SUMS.sig: %d", w.Code)
 	}
 }
 

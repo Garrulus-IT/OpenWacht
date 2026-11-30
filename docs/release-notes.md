@@ -5,6 +5,10 @@ in German with a translation in brackets. Links point to the [English handbook](
 
 ## Unreleased
 
+- **Desktop app: update via the central server, clipboard, CSV.** The app finds a newer setup on the central server and
+  installs it after asking, only with signed checksums (`SHA256SUMS.sig`; for this the central server serves
+  `SHA256SUMS` and `SHA256SUMS.sig` under downloads). Copied content does not end up in the clipboard history or the
+  cloud. The app shows CSV files in Explorer instead of opening them with Excel (findings H1, H2, H5).
 - **Hysteresis and flapping protection.** Sensors with thresholds get a hysteresis: they only become milder when the
   value has left the threshold by this distance. If a sensor changes its state four times or more within 30 minutes, it
   only becomes OK again after three good results in a row. The central server decides both, also for older agents
