@@ -69,6 +69,10 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 - **Agent-Setup: Port der Zentrale.** Fehlt in der Adresse der Port (z. B. die Adresse der Weboberfläche
   `https://openwacht.firma.de/`), ergänzt das Setup den Agent-Port `:8444`. Bisher meldete der Verbindungstest dann
   „Zertifikat passt nicht zum Token“.
+- **Hostliste: Version des Agents.** Die Zeile eines Hosts nennt die Version seines Agents („Agent 1.0.15 meldet sich“),
+  ältere als die Zentrale mit „(älter)“; im Detail steht „älter als die Zentrale“ bei der Version.
+- **Einstellungen › Sicherungen:** Die Liste zeigt die letzten drei Sicherungen, ältere zum Aufklappen, dazu den Platz,
+  den die vorhandenen Sicherungen zusammen belegen.
 
 ## 1.0.14
 

@@ -386,6 +386,7 @@ export function Oberflaeche({ ich, onAbmelden, onAbgelaufen, thema, onThema }: P
               onAnsicht={(geraetReiter) => gehe({ geraetReiter }, true)}
               onKrume={setKrume}
               melden={melden}
+              zentraleVersion={ich.version}
             />
           ) : ort.reiter === "alarme" ? (
             <AlarmeSeite key={bereich.mandant.id} bereich={bereich} unter={ort.alarm} gehe={wechseln} melden={melden} />

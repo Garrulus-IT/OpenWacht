@@ -98,6 +98,7 @@ export function InstallationPanels(props: {
   const [adrZert, setAdrZert] = useState("");
   const [adrSchl, setAdrSchl] = useState("");
   const [sicherungen, setSicherungen] = useState<Sicherung[] | null>(null);
+  const [alleSicherungen, setAlleSicherungen] = useState(false);
   const [auditTage, setAuditTage] = useState<number | null>(null);
   const [audit, setAudit] = useState<AuditZustand | null>(null);
   const [agentCA, setAgentCA] = useState<AgentCAZustand | null>(null);
@@ -320,7 +321,7 @@ export function InstallationPanels(props: {
               </tr>
             </thead>
             <tbody>
-              {sicherungen.slice(0, 20).map((b) => (
+              {sicherungen.slice(0, alleSicherungen ? 30 : 3).map((b) => (
                 <tr key={b.beginn}>
                   <td>{new Date(b.beginn).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })}</td>
                   <td className="abdruck">{b.datei ?? "–"}</td>
@@ -340,6 +341,14 @@ export function InstallationPanels(props: {
               ))}
             </tbody>
           </table>
+        )}
+        {sicherungen !== null && sicherungen.length > 3 && (
+          <p className="klein">
+            <button type="button" className="knopf-text" aria-expanded={alleSicherungen} onClick={() => setAlleSicherungen(!alleSicherungen)}>
+              {alleSicherungen ? "Nur die letzten 3 zeigen" : `Ältere anzeigen (${Math.min(sicherungen.length, 30) - 3})`}
+            </button>
+            {" · "}vorhanden zusammen {groesse(sicherungen.filter((b) => b.ok && !b.geloescht).reduce((s, b) => s + (b.groesse ?? 0), 0))}
+          </p>
         )}
       </Panel>
       {audit && <AuditPanel Panel={Panel} a={audit} />}

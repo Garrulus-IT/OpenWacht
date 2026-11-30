@@ -105,6 +105,17 @@ test("Ben Bonn sieht nur den Standort Bonn", async () => {
   assert.deepEqual(await geraeteNamen(), ["drucker-bonn", "fw-bonn", "pc-lager", "srv-bonn01", "sw-bonn01"]);
 });
 
+test("Hostliste nennt die Version des Agents, ältere mit Hinweis", async () => {
+  await alsPerson("Ben Bonn");
+  await p.goto(BASE + "/hosts");
+  await p.waitForSelector(".host-name", { timeout: 30000 });
+  const zeile = await p.locator(".host-name", { hasText: "srv-bonn01" }).first().innerText();
+  assert.match(zeile, /Agent \d+\.\d+\.\d+( \(älter\))? meldet sich/, zeile);
+  const ich = await json("/api/v1/ich");
+  const v = /Agent (\d+\.\d+\.\d+)/.exec(zeile)[1];
+  assert.equal(zeile.includes("(älter)"), v !== ich.version, `${zeile} – Zentrale ${ich.version}`);
+});
+
 test("Alex Admin: zweiter Faktor, Agents melden, Alarme entstehen, Verlauf von Tagen", async () => {
   await alsPerson("Alex Admin");
   const ich = await json("/api/v1/ich");

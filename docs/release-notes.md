@@ -68,6 +68,10 @@ in German with a translation in brackets. Links point to the [English handbook](
 - **Agent setup: port of the central server.** If the address has no port (for example the address of the web
   interface `https://openwacht.example.com/`), the setup adds the agent port `:8444`. Until now the connection test then
   reported “certificate does not match the token”.
+- **Host list: agent version.** The row of a host shows the version of its agent (“Agent 1.0.15 meldet sich”), agents
+  older than the central server with “(älter)”; the detail view marks the version as older than the central server.
+- **Settings › Backups:** the list shows the last three backups, older ones can be expanded, plus the space the existing
+  backups take up together.
 
 ## 1.0.14
 
