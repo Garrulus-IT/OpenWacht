@@ -5,6 +5,9 @@ in German with a translation in brackets. Links point to the [English handbook](
 
 ## Unreleased
 
+- **History of measurements.** Sensors with a number as measurement (temperature, fans, PoE, performance counters, file
+  age, JSON values …) have a graph with mean, minimum and maximum in their history, condensed to 5 minutes and 1 hour
+  like the other histories; also for older agents (migration 0071).
 - **Wall display readable from a distance.** The overview merges devices without problems per group into one dark
   field with their number; devices with problems stand alone, wide, with name and state shape. OK and maintenance are
   quiet, Warnung and Kritisch loud. Type and spacing grow with the screen, the sun uses the full height, the list

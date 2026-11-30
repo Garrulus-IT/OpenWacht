@@ -44,6 +44,12 @@ sensors remain. History and alerts of the deleted sensors are lost; the audit lo
 
 ![Remove set from device](../handbuch/bilder/host-sensoren-loeschen.webp)
 
+**History of the measurement (from 1.0.16):** if a sensor's measurement is a number with a unit (for example “47 °C”,
+“1500 RPM”, “31,6 %”, a duration such as “3 Std. 14 Min.”), the sensor's history shows a graph “Messwert” (measurement)
+with mean, minimum and maximum per step, over 1 hour to 30 days like the other histories. This applies to all kinds,
+also to sensors on older agents; measurements without exactly one number (“healthy”, “13/24”) have no graph. Values
+below 0 (for example dBm) are shown as 0.
+
 ### Automatic Windows services
 
 One sensor for all services instead of one per service: error as soon as a service with start type “Automatic” is

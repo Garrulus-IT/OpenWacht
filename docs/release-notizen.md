@@ -4,6 +4,9 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 
 ## Unveröffentlicht
 
+- **Verlauf der Messwerte.** Sensoren mit einer Zahl als Messwert (Temperatur, Lüfter, PoE, Leistungsindikatoren,
+  Dateialter, JSON-Werte …) haben im Verlauf einen Graphen mit Mittel, Minimum und Maximum, verdichtet auf 5 Minuten
+  und 1 Stunde wie die übrigen Verläufe; auch für ältere Agents (Migration 0071).
 - **Wandanzeige aus der Entfernung lesbar.** Die Übersicht fasst Geräte ohne Problem je Gruppe zu einem dunklen Feld
   mit ihrer Zahl zusammen; Geräte mit Problem stehen einzeln, breit, mit Namen und Zustandsform. OK und Wartung sind
   leise, Warnung und Kritisch laut. Schrift und Abstände wachsen mit dem Bildschirm, die Sonne nutzt die volle Höhe,

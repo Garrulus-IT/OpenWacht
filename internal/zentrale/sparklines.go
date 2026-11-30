@@ -57,8 +57,9 @@ func collectSeries(rows pgx.Rows) ([]seriesOut, error) {
 func collectCheckPoints(rows pgx.Rows) ([]checkPointOut, error) {
 	points, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (checkPointOut, error) {
 		var c checkPointOut
-		err := row.Scan(&c.Zeit, &c.Anzahl, &c.OK, &c.Schlechter, &c.MsMittel, &c.MsMin, &c.MsMax)
+		err := row.Scan(&c.Zeit, &c.Anzahl, &c.OK, &c.Schlechter, &c.MsMittel, &c.MsMin, &c.MsMax, &c.Wert, &c.WertMin, &c.WertMax)
 		c.MsMittel, c.MsMin, c.MsMax = roundPtr(c.MsMittel), roundPtr(c.MsMin), roundPtr(c.MsMax)
+		c.Wert, c.WertMin, c.WertMax = roundPtr(c.Wert), roundPtr(c.WertMin), roundPtr(c.WertMax)
 		return c, err
 	})
 	if points == nil {

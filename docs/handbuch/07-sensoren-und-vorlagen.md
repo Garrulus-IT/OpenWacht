@@ -43,6 +43,12 @@ Alarme der gelöschten Sensoren gehen verloren; das Audit-Log nennt Satz, Zahl u
 
 ![Satz vom Gerät entfernen](bilder/host-sensoren-loeschen.webp)
 
+**Verlauf des Messwerts (ab 1.0.16):** Ist der Messwert eines Sensors eine Zahl mit Einheit (z. B. „47 °C“,
+„1500 RPM“, „31,6 %“, eine Dauer wie „3 Std. 14 Min.“), zeigt der Verlauf des Sensors einen Graphen „Messwert“ mit
+Mittel, Minimum und Maximum je Schritt, über 1 Stunde bis 30 Tage wie die übrigen Verläufe. Das gilt für alle Arten,
+auch für Sensoren auf älteren Agents; Messwerte ohne genau eine Zahl („healthy“, „13/24“) haben keinen Graphen.
+Werte unter 0 (z. B. dBm) zeigt der Graph als 0.
+
 ### Automatische Windows-Dienste
 
 Ein Sensor für alle Dienste statt einem je Dienst: Fehler, sobald ein Dienst mit Starttyp „Automatisch“ steht. Die

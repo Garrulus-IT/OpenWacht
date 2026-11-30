@@ -1642,10 +1642,10 @@
           },
           "messwert": {
             "type": [
-              "number",
+              "string",
               "null"
             ],
-            "description": "z. B. Antwortzeit in ms"
+            "description": "Zuletzt gelesener Messwert als Text, z. B. „47 °C“ oder „erreichbar, 0 % Verlust, 1.8 ms“"
           },
           "seit": {
             "type": [
@@ -2208,6 +2208,25 @@
             ]
           },
           "ms_max": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "wert": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Mittel der Zahl aus dem Messwert (ab 1.0.16); null, wenn der Messwert keine Zahl ist"
+          },
+          "wert_min": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "wert_max": {
             "type": [
               "number",
               "null"

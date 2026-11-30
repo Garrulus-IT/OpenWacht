@@ -15,7 +15,7 @@ import {
   type Messwerte,
   type Vorlage,
 } from "./api";
-import { CheckVerlauf } from "./Verlauf";
+import { CheckVerlauf, einheitAus } from "./Verlauf";
 import { vor } from "./zeit";
 import { WartungHinweis, WartungMarke, WartungSteuerung } from "./Wartung";
 
@@ -381,7 +381,7 @@ export function CheckZeile(props: {
               </div>
             )}
           </dl>
-          <CheckVerlauf checkId={c.id} misstZeit={c.typ !== "tls" && !c.am_agent} />
+          <CheckVerlauf checkId={c.id} misstZeit={c.typ !== "tls" && !c.am_agent} einheit={einheitAus(c.messwert)} />
           {props.darf && (
             <div className="aktionen">
               {loeschen ? (
