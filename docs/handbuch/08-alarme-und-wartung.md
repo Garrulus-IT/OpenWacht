@@ -98,7 +98,7 @@ Farben, Schriften (D-DIN, JetBrains Mono) und Zustandsformen.
 
 - **Seitenleiste links** wie im Browser: Wortmarke, **Mandant** mit „mit Untermandanten“, darunter Überwachen,
   Einrichten und Verwaltung. **alle Punkte** (Dashboard, Hosts, Topologie, Zertifikate, Alarme, Berichte,
-  Sensor-Vorlagen, SNMP-Profile, Wandanzeigen, Wartung, Benutzer und Mandanten) sind Seiten der App wie im Web; „Im
+  Sensor-Vorlagen, SNMP-Profile, Wandanzeigen, Wartung, Mandanten, Benutzer und Zugänge, Agents) sind Seiten der App wie im Web; „Im
   Browser öffnen“ oben rechts zeigt dieselbe Seite für denselben Mandanten im Browser. Unten: Konto bzw. Token und Rolle, Zentrale, Verbindung mit Stand, **Darstellung**
   (wie System, Hell, Dunkel) und **Abmelden**. Mandant, Schalter und Darstellung merkt sich die App.
 - **Kopf** mit Brotkrumen („Dashboard › web01“), Knöpfen der Seite („Host hinzufügen“, „Im Browser öffnen“) und der
@@ -145,13 +145,15 @@ Farben, Schriften (D-DIN, JetBrains Mono) und Zustandsformen.
   Vorlagen zusammen und wenden Vorlage oder Satz auf angekreuzte Geräte oder alle Geräte einer Gruppe an (mit Liste der
   übersprungenen). Darunter die **Kennfarben** mit Anlegen, Ändern (Kontrast je 3:1 auf hell und dunkel wird geprüft)
   und Löschen. Die Kennfarbe eines neuen Eintrags in einem Satz wählt man im Browser.
-- **Benutzer und Mandanten** (nur mit Anmeldung über ein Konto) mit den Reitern des Webs für den links gewählten
-  Mandanten: **Mandanten** (Untermandant anlegen bzw. beantragen, umbenennen, Rezertifizierung als PDF oder CSV in den
-  Ordner Downloads, löschen; Anträge freigeben oder ablehnen), **Benutzer** (anlegen mit Startpasswort, Rolle ändern,
-  Passwort neu setzen und kopieren, deaktivieren, aktivieren, löschen), **Agent-Tokens** (widerrufen), **Agent-Updates**
-  (Automatik, Freigabe für angekreuzte Agents, als Betreiber Pakete hochladen und löschen), **API-Tokens** (anlegen mit
-  Code aus der App, das Token erscheint einmal zum Kopieren; widerrufen) und **Anmeldung (AD, SSO)** (anbinden und
-  bearbeiten in zwei Schritten, testen, löschen; Speichern und Löschen mit Code). Den Mandanten wählt man links oben.
+- **Mandanten, Benutzer und Zugänge, Agents** (nur mit Anmeldung über ein Konto), aufgeteilt wie im Web, jeweils für
+  den links gewählten Mandanten: **Mandanten** (Untermandant anlegen bzw. beantragen, umbenennen, Rezertifizierung als
+  PDF oder CSV in den Ordner Downloads, löschen; Anträge freigeben oder ablehnen); **Benutzer und Zugänge** mit den
+  Reitern **Benutzer** (anlegen mit Startpasswort, Rolle ändern, Passwort neu setzen und kopieren, deaktivieren,
+  aktivieren, löschen), **API-Tokens** (anlegen mit Code aus der App, das Token erscheint einmal zum Kopieren;
+  widerrufen) und **Anmeldung (AD, SSO)** (anbinden und bearbeiten in zwei Schritten, testen, löschen; Speichern und
+  Löschen mit Code); **Agents** mit den Reitern **Tokens** (widerrufen) und **Updates** (Automatik, Freigabe für
+  angekreuzte Agents, als Betreiber Pakete hochladen und löschen). Die Downloads zeigt nur das Web. Den Mandanten wählt
+  man links oben.
 - **Gerät bzw. Auswahl:** oben Name, Adresse, Gruppe, Agent und Wartung mit Marken je Zustand („nur ansehen (Rolle
   Leser)“, wo die Rolle nur lesen darf), darunter die Befehle „+ Sensor“, „Jetzt abfragen“, „Alarm bestätigen …“,
   „Wartung …“, „Pausieren“, rechts „Nur Probleme“ und „Mehr“ (was nicht in die Zeile passt, steht dort). Die
@@ -179,7 +181,7 @@ Zentrale (wie im Browser, nicht Port 8444) und der Wahl **„Anmelden mit“**:
   fragt dann von selbst („Die Sitzung ist abgelaufen.“). Gespeichert wird nur die E-Mail-Adresse. Passkey und SSO gehen
   nur im Browser; ein Konto, das die Zwei-Faktor-Anmeldung erst einrichten muss, richtet sie zuerst im Browser ein.
 - **API-Token:** für einen Rechner, der nur im Infobereich wacht und auch nach Neustarts ohne Anmeldung melden soll. Das
-  Token legt man unter **Benutzer und Mandanten › API-Tokens** an, Rolle **Operator** zum Pflegen oder **Leser** nur zum
+  Token legt man unter **Benutzer und Zugänge › API-Tokens** an, Rolle **Operator** zum Pflegen oder **Leser** nur zum
   Ansehen ([Kapitel 11](11-api-tokens.md)); Admin-Rechte bekommt ein Token nie. Ein Operator-Token ist so mächtig wie
   ein Operator-Konto ohne zweiten Faktor: nur auf dem eigenen Rechner und mit kurzer Laufzeit. Es liegt in der
   **Windows-Anmeldeinformationsverwaltung** (Eintrag „OpenWacht Desktop“), nie in einer Datei.

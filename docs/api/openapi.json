@@ -1340,7 +1340,7 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "owt1.<Geheimnis>",
-        "description": "API-Token aus Benutzer und Mandanten → API-Tokens (Rolle Leser)."
+        "description": "API-Token aus Benutzer und Zugänge → API-Tokens (Rolle Leser)."
       }
     },
     "responses": {

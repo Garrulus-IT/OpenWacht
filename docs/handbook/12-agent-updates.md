@@ -45,9 +45,9 @@ whoever can swap this file can supply agents with their own updates.
 1. Sign the binaries offline:
    `go run ./tools/signieren -schluessel ~/openwacht-update.key -version 1.0.0 openwacht-agent_linux_amd64 openwacht-agent_windows_amd64.exe`
    (a `.sig` is created per file).
-2. **Verwaltung → Agent-Updates** (Administration → Agent updates; operator): upload binary and `.sig`. The central
+2. **Agents → Updates** (operator): upload binary and `.sig`. The central
    server checks the signature. **From 1.0.14 this is not needed** for the agents that come with the central server:
-   if the signed agents with their `.sig` are in the central server package (page “Downloads”), the central server
+   if the signed agents with their `.sig` are in the central server package (Agents → Downloads), the central server
    stores them under “Agent-Updates” itself at start, checked as on upload (audit `agent_update.mitgeliefert`).
    Uploading by hand remains for interim versions.
 3. Select agents, choose the version, “Für N Agents freigeben” (release for N agents; admins of the tenant).
@@ -59,8 +59,8 @@ The agent service itself cannot change its program.
 
 ## Applying automatically (from 1.0.4)
 
-Instead of releasing every version by hand, the agents of a tenant can take new versions themselves: **Verwaltung →
-Agent-Updates → Automatisch übernehmen** (apply automatically; admins of the tenant or above, per tenant).
+Instead of releasing every version by hand, the agents of a tenant can take new versions themselves: **Agents →
+Updates → Automatisch übernehmen** (apply automatically; admins of the tenant or above, per tenant).
 
 - **Pilot group** (a device group, with subgroups): its agents get a new version as soon as the package is uploaded.
 - **Waiting time** (0 to 720 hours, default 24): only then are the other agents next, and only if **no pilot reports an

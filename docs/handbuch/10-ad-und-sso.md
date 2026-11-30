@@ -1,6 +1,6 @@
 # 10. Anmeldung über AD und SSO
 
-Unter **Benutzer und Mandanten → Anmeldung (AD, SSO)** bindet der Admin eines Mandanten ein Verzeichnis an.
+Unter **Benutzer und Zugänge → Anmeldung (AD, SSO)** bindet der Admin eines Mandanten ein Verzeichnis an.
 Untermandanten ohne eigene Anbindung nutzen die nächste darüber. Lokale Konten bleiben daneben bestehen und gehen bei
 gleicher Adresse vor (Notfallzugang, falls das AD ausfällt).
 

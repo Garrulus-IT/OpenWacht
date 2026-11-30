@@ -56,11 +56,13 @@ const (
 	seiteVorlagen
 	seiteSNMP
 	seiteWandanzeigen
-	seiteVerwaltung
+	seiteVerwaltung // Mandanten
+	seiteZugaenge   // Benutzer und Zugänge
+	seiteAgents     // Agents: Tokens, Updates
 )
 
 var seitenTitel = [...]string{"Dashboard", "Hosts", "Alarme", "Wartung", "Topologie", "Zertifikate", "Berichte",
-	"Sensor-Vorlagen", "SNMP-Profile", "Wandanzeigen", "Benutzer und Mandanten"}
+	"Sensor-Vorlagen", "SNMP-Profile", "Wandanzeigen", "Mandanten", "Benutzer und Zugänge", "Agents"}
 
 // Befehle aus Befehlsleiste, Menü „Mehr“ und Kontextmenüs.
 const (

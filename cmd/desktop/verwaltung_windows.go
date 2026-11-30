@@ -29,7 +29,38 @@ import (
 	"github.com/garrulus-it/openwacht/internal/desktop"
 )
 
-var verwReiter = []string{"Mandanten", "Benutzer", "Agent-Tokens", "Agent-Updates", "API-Tokens", "Anmeldung (AD, SSO)"}
+var verwReiter = []string{"Mandanten", "Benutzer", "Tokens", "Updates", "API-Tokens", "Anmeldung (AD, SSO)"}
+
+// verwGruppen: welche Reiter auf welcher Seite der Leiste stehen (seit
+// 1.0.16 wie im Web: Mandanten · Benutzer und Zugänge · Agents).
+var verwGruppen = map[int][]int{seiteVerwaltung: {0}, seiteZugaenge: {1, 4, 5}, seiteAgents: {2, 3}}
+
+// verwSeite: die Seite, auf der der Reiter u steht.
+func verwSeite(u int) int {
+	for s, g := range verwGruppen {
+		for _, x := range g {
+			if x == u {
+				return s
+			}
+		}
+	}
+	return seiteVerwaltung
+}
+
+// verwPassend setzt den Reiter auf den ersten der Seite, wenn er nicht dazugehört.
+func verwPassend(seite int) []int {
+	g := verwGruppen[seite]
+	if len(g) == 0 {
+		return []int{0}
+	}
+	for _, x := range g {
+		if x == verw.unter {
+			return g
+		}
+	}
+	verw.unter = g[0]
+	return g
+}
 
 var verw = struct{ unter int }{}
 
@@ -177,12 +208,15 @@ type verwDaten struct {
 }
 
 func init() {
-	seiten[seiteVerwaltung] = &seitenDef{laden: verwLaden, malen: verwMalen, klick: verwKlick}
+	for _, s := range []int{seiteVerwaltung, seiteZugaenge, seiteAgents} {
+		seiten[s] = &seitenDef{laden: verwLaden, malen: verwMalen, klick: verwKlick}
+	}
 }
 
 func verwSchluessel(f *fenster) string { return itoa(verw.unter) + "|" + f.mandant }
 
 func verwLaden(ctx context.Context, cl desktop.Client, f *fenster) (any, error) {
+	verwPassend(f.seite)
 	d := verwDaten{unter: itoa(verw.unter), mandant: f.mandant, test: map[string]string{}}
 	if cl.Sitzung == nil {
 		return d, nil // mit API-Token keine Verwaltung
@@ -272,9 +306,18 @@ func tag(t time.Time) string { return t.Local().Format("02.01.2006") }
 
 func verwMalen(m *maler, daten any) {
 	f := m.f
-	m.umschalter(verwReiter, verw.unter, "reiter")
+	if g := verwPassend(f.seite); len(g) > 1 {
+		texte, aktiv := make([]string, len(g)), 0
+		for i, x := range g {
+			texte[i] = verwReiter[x]
+			if x == verw.unter {
+				aktiv = i
+			}
+		}
+		m.umschalter(texte, aktiv, "reiter")
+	}
 	if !a.cfg.MitKonto() {
-		m.leer("Benutzer und Mandanten verwaltest du in der App nur mit Anmeldung über dein Konto (links unten „Abmelden“, " +
+		m.leer("Mandanten, Benutzer und Agents verwaltest du in der App nur mit Anmeldung über dein Konto (links unten „Abmelden“, " +
 			"dann „Konto (wie im Browser)“). Ein API-Token darf nicht verwalten; im Browser geht es immer.")
 		return
 	}
@@ -786,7 +829,7 @@ func verwKlick(z ziel, daten any) {
 			if gut != "" {
 				setStatusText(f, gut)
 			}
-			a.seiteNeu(seiteVerwaltung)
+			a.seiteNeu(verwSeite(verw.unter))
 		}
 	}
 	aufruf := func(methode, pfad string, body any, gut string) {
@@ -795,10 +838,10 @@ func verwKlick(z ziel, daten any) {
 	switch z.art {
 	case "reiter":
 		n, _ := strconv.Atoi(z.wert)
-		if n != verw.unter {
-			verw.unter = n
+		if g := verwPassend(f.seite); n >= 0 && n < len(g) && g[n] != verw.unter {
+			verw.unter = g[n]
 			f.seitenOff = 0
-			a.seiteNeu(seiteVerwaltung)
+			a.seiteNeu(f.seite)
 		}
 	// Mandanten
 	case "mneu":
@@ -1107,7 +1150,7 @@ func benutzerAnlegen(mandant, name string) {
 	}
 	if d.zeigen() {
 		setStatusText(f, "Benutzer angelegt.")
-		a.seiteNeu(seiteVerwaltung)
+		a.seiteNeu(verwSeite(verw.unter))
 	}
 }
 
@@ -1149,7 +1192,7 @@ func apiTokenAnlegen(mandant, name string, i *ich) {
 	if !d.zeigen() {
 		return
 	}
-	a.seiteNeu(seiteVerwaltung)
+	a.seiteNeu(verwSeite(verw.unter))
 	z := neuerDialog(f.hwnd, "Token „"+tname+"“")
 	z.einleitung = "Jetzt kopieren, es wird nicht noch einmal angezeigt."
 	z.werte["t"] = token
@@ -1227,7 +1270,7 @@ func automatikDialog(r autoRegel, name string) {
 	}
 	if d.zeigen() {
 		setStatusText(f, "Gespeichert.")
-		a.seiteNeu(seiteVerwaltung)
+		a.seiteNeu(verwSeite(verw.unter))
 	}
 }
 
@@ -1305,7 +1348,7 @@ func freigabeDialog(u *updates) {
 	}
 	if d.zeigen() {
 		setStatusText(f, "Erledigt.")
-		a.seiteNeu(seiteVerwaltung)
+		a.seiteNeu(verwSeite(verw.unter))
 	}
 }
 
@@ -1338,7 +1381,7 @@ func paketHochladen() {
 			return
 		}
 		setStatusText(f, "Paket "+filepath.Base(bin)+" hochgeladen.")
-		a.seiteNeu(seiteVerwaltung)
+		a.seiteNeu(verwSeite(verw.unter))
 	})
 }
 
@@ -1516,6 +1559,6 @@ func anbindungDialog(v *anbindung, art, heim string, d0 verwDaten) {
 	}
 	if d.zeigen() {
 		setStatusText(f, "Anbindung gespeichert.")
-		a.seiteNeu(seiteVerwaltung)
+		a.seiteNeu(verwSeite(verw.unter))
 	}
 }

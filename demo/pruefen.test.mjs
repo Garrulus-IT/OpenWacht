@@ -170,6 +170,23 @@ test("Jede Seite lässt sich direkt aufrufen", async () => {
   }
 });
 
+test("Alte Adressen der Verwaltung führen auf die neuen Seiten", async () => {
+  for (const [alt, neu, titel] of [
+    ["/verwaltung", "/mandanten", "Mandanten"],
+    ["/verwaltung/benutzer", "/benutzer", "Benutzer und Zugänge"],
+    ["/verwaltung/api", "/benutzer/api", "Benutzer und Zugänge"],
+    ["/verwaltung/tokens", "/agents", "Agents"],
+    ["/verwaltung/updates", "/agents/updates", "Agents"],
+    ["/downloads", "/agents/downloads", "Agents"],
+  ]) {
+    await p.goto(BASE + alt);
+    await p.waitForSelector(".app", { timeout: 30000 });
+    await p.waitForFunction((t) => document.title === `${t} – OpenWacht`, titel, { timeout: 10000 }).catch(() => {});
+    assert.equal(new URL(p.url()).pathname, BASIS + neu, alt);
+    assert.equal(await p.title(), `${titel} – OpenWacht`, alt);
+  }
+});
+
 test("Nach Neustart des Service Workers: angemeldet, Daten da", async () => {
   await neustartServiceWorker();
   await p.reload();

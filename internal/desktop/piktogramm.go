@@ -28,7 +28,9 @@ var Piktogramme = map[string]string{
 	"snmpprofile":   "M8 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h9M17 12v4M20 12v3",
 	"anzeigen":      "M3 4h18v12H3zM8 20h8M12 16v4",
 	"wartung":       "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l4 4",
-	"verwaltung":    "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3a4 4 0 0 1 0 8M17 14a7 7 0 0 1 5 7",
+	"mandanten":     "M4 21V5h10v16M14 9h6v12M7 8h4M7 12h4M7 16h4M3 21h18",
+	"zugaenge":      "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3a4 4 0 0 1 0 8M17 14a7 7 0 0 1 5 7",
+	"agents":        "M3 14h18v6H3zM6 17h3M12 3v8M8 7l4 4 4-4",
 	"einstellungen": "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1",
 	// Kopf und Fuß der Leiste (Oberflaeche.tsx: Person, Suche)
 	"person": "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0",

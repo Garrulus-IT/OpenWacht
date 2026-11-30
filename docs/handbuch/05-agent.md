@@ -192,7 +192,7 @@ Start-Service openwacht-agent
 
 ### Von der Zentrale laden
 
-**Seite „Downloads“ (ab 1.0.14):** Alle Agents (Windows, Linux, macOS, FreeBSD), die MSI, die Desktop-App und die
+**Agents → Downloads (ab 1.0.14, bis 1.0.15 eigene Seite):** Alle Agents (Windows, Linux, macOS, FreeBSD), die MSI, die Desktop-App und die
 Agent-Pakete liegen auf der Zentrale selbst und kommen mit jedem Update der Zentrale neu mit; herunterladen geht ohne
 Internet. Angeboten wird nur, was zur mitgelieferten `SHA256SUMS` passt; die Seite zeigt den Anfang der Prüfsumme, ein
 Klick darauf die ganze. Die Windows-Dateien eines Releases sind mit Authenticode signiert (Kapitel 15). Die Seite sehen
@@ -220,7 +220,7 @@ geprüften Build der empfohlene Weg.
 Das Token enthält den Fingerabdruck der Agent-CA: Der Agent vertraut beim ersten Kontakt nur genau dieser Zentrale.
 Er erzeugt seinen Schlüssel selbst und erneuert sein Zertifikat (30 Tage) automatisch. Für viele Rechner auf einmal:
 „Agents für mehrere Rechner …“ (Token für mehrere Registrierungen). Offene Tokens stehen unter
-**Benutzer und Mandanten → Agent-Tokens** und lassen sich dort widerrufen.
+**Agents → Tokens** und lassen sich dort widerrufen.
 
 ![Agent-Tokens](bilder/agent-tokens.webp)
 

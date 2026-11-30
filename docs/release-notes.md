@@ -72,6 +72,12 @@ in German with a translation in brackets. Links point to the [English handbook](
   older than the central server with “(älter)”; the detail view marks the version as older than the central server.
 - **Settings › Backups:** the list shows the last three backups, older ones can be expanded, plus the space the existing
   backups take up together.
+- **Administration reorganised.** Instead of “Benutzer und Mandanten” (users and tenants) with six tabs and “Downloads”
+  next to it, the sidebar shows **Mandanten** (tenants), **Benutzer und Zugänge** (users and access: users, API tokens,
+  sign-in AD/SSO) and **Agents** (tokens, updates, downloads); the desktop app likewise. Old addresses (`/verwaltung/…`,
+  `/downloads`) lead to the new place.
+- **Agent updates for agents before 1.0.0:** instead of “will be updated at the next report” the page says that they need
+  the MSI or package installed by hand once; they usually do not know an update key yet.
 
 ## 1.0.14
 

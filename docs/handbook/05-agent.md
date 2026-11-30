@@ -193,7 +193,7 @@ Start-Service openwacht-agent
 
 ### Download from the central server
 
-**Page “Downloads” (from 1.0.14):** all agents (Windows, Linux, macOS, FreeBSD), the MSI, the desktop app and the agent
+**Agents → Downloads (from 1.0.14, a page of its own up to 1.0.15):** all agents (Windows, Linux, macOS, FreeBSD), the MSI, the desktop app and the agent
 packages are on the central server itself and come with every update of the central server; downloading works without
 internet. Only what matches the included `SHA256SUMS` is offered; the page shows the start of the checksum, a click on
 it the full one. The Windows files of a release are signed with Authenticode (chapter 15). All signed-in users see the
@@ -220,8 +220,8 @@ needs, the package from the checked build remains the recommended way.
 
 The token contains the fingerprint of the agent CA: at first contact, the agent only trusts exactly this central server.
 It creates its key itself and renews its certificate (30 days) automatically. For many computers at once: “Agents für
-mehrere Rechner …” (token for several registrations). Open tokens are listed under **Benutzer und Mandanten →
-Agent-Tokens** and can be revoked there.
+mehrere Rechner …” (token for several registrations). Open tokens are listed under **Agents →
+Tokens** and can be revoked there.
 
 ![Agent tokens](../handbuch/bilder/agent-tokens.webp)
 

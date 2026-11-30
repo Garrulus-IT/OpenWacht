@@ -1,6 +1,6 @@
 # 11. API-Tokens
 
-Für Skripte und andere Werkzeuge (Inventar, Ticketsystem). **Benutzer und Mandanten → API-Tokens → Token anlegen**
+Für Skripte und andere Werkzeuge (Inventar, Ticketsystem). **Benutzer und Zugänge → API-Tokens → Token anlegen**
 (Admins des Mandanten, mit Bestätigung): Name, Rolle **Leser** oder **Operator**, 1–365 Tage.
 
 ![API-Tokens](bilder/api-tokens.webp)

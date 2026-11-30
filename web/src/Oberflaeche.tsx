@@ -23,11 +23,10 @@ import { Schnellsuche } from "./Schnellsuche";
 import { RandHinweise, TON_VORGABE, TonDialog } from "./Ton";
 import { Topologie } from "./Topologie";
 import { Zertifikate } from "./Zertifikate";
-import { Downloads } from "./Downloads";
 import type { HinweiseTon } from "./api";
 import { quellenLeeren } from "./quelle";
 import { baumReihe, bereichFuer, wurzeln } from "./bereich";
-import { adresse, navGruppen, seitenTitel, useOrt, type NavPunkt, type Ort } from "./navigation";
+import { adresse, gueltigerUnter, navGruppen, seitenTitel, useOrt, type NavPunkt, type Ort } from "./navigation";
 import type { Thema } from "./thema";
 import { Rueckmeldungen } from "./Rueckmeldung";
 import { weiterTrotzUngespeichert } from "./fuehrung";
@@ -78,10 +77,13 @@ const symbolPfad: Record<NavPunkt["id"], string> = {
   anzeigen: "M3 4h18v12H3zM8 20h8M12 16v4",
   // Uhr, Zeiger in 90° und 45°
   wartung: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l4 4",
-  verwaltung: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3a4 4 0 0 1 0 8M17 14a7 7 0 0 1 5 7",
+  // Gebäude: Mandanten (Firmen, Standorte)
+  mandanten: "M4 21V5h10v16M14 9h6v12M7 8h4M7 12h4M7 16h4M3 21h18",
+  // Personen: Benutzer und Zugänge
+  zugaenge: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3a4 4 0 0 1 0 8M17 14a7 7 0 0 1 5 7",
+  // Server mit Pfeil hinein: Agents (Tokens, Updates, Downloads)
+  agents: "M3 14h18v6H3zM6 17h3M12 3v8M8 7l4 4 4-4",
   // Rad mit acht Speichen statt Zahnrad: nur 0°, 45° und 90°
-  // Pfeil nach unten in eine Schale
-  downloads: "M12 3v12M7 10l5 5 5-5M4 15v5h16v-5",
   einstellungen: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1",
 };
 
@@ -191,7 +193,9 @@ export function Oberflaeche({ ich, onAbmelden, onAbgelaufen, thema, onThema }: P
   // Der Schalter wirkt nur dort, wo Listen über den Bereich gehen.
   const zeigeSchalter =
     !!mandanten?.some((m) => m.uebergeordnet_id === ort.mandant) &&
-    (ort.reiter !== "verwaltung" || ort.unter === "tokens" || ort.unter === "updates") &&
+    ort.reiter !== "mandanten" &&
+    ort.reiter !== "zugaenge" &&
+    !(ort.reiter === "agents" && ort.unter === "downloads") &&
     ort.reiter !== "vorlagen";
 
   const wechseln = useCallback(
@@ -250,9 +254,9 @@ export function Oberflaeche({ ich, onAbmelden, onAbgelaufen, thema, onThema }: P
                     <li key={p.id}>
                       <a
                         className="nav-punkt"
-                        href={adresse({ ...ort, reiter: p.id, unter: "mandanten", alarm: "aktiv", geraet: "" })}
+                        href={adresse({ ...ort, reiter: p.id, unter: gueltigerUnter(p.id), alarm: "aktiv", geraet: "" })}
                         aria-current={ort.reiter === p.id ? "page" : undefined}
-                        onClick={(e) => linkKlick(e, () => wechseln({ reiter: p.id as Ort["reiter"], unter: "mandanten", alarm: "aktiv" }))}
+                        onClick={(e) => linkKlick(e, () => wechseln({ reiter: p.id as Ort["reiter"], unter: gueltigerUnter(p.id), alarm: "aktiv" }))}
                       >
                         <Symbol pfad={symbolPfad[p.id]} />
                         <span className="nav-text">{p.text}</span>
@@ -396,8 +400,6 @@ export function Oberflaeche({ ich, onAbmelden, onAbgelaufen, thema, onThema }: P
             <SnmpProfile key={bereich.mandant.id} bereich={bereich} melden={melden} />
           ) : ort.reiter === "einstellungen" ? (
             <Einstellungen ich={ich} melden={melden} />
-          ) : ort.reiter === "downloads" ? (
-            <Downloads />
           ) : ort.reiter === "zertifikate" ? (
             <Zertifikate bereich={bereich} onOeffnen={(geraet) => wechseln({ reiter: "hosts", geraet })} />
           ) : ort.reiter === "topologie" ? (
@@ -413,6 +415,7 @@ export function Oberflaeche({ ich, onAbmelden, onAbgelaufen, thema, onThema }: P
               ich={ich}
               mandanten={mandanten}
               bereich={bereich}
+              reiter={ort.reiter}
               unter={ort.unter}
               gehe={wechseln}
               onGeaendert={ladeMandanten}

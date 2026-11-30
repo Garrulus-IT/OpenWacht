@@ -19,8 +19,10 @@ import { useCallback, useEffect, useState } from "react";
 import { mitBasis, ohneBasis } from "./basis";
 
 export type Reiter =
-  "dashboard" | "hosts" | "topologie" | "zertifikate" | "alarme" | "berichte" | "vorlagen" | "snmpprofile" | "anzeigen" | "wartung" | "verwaltung" | "downloads" | "einstellungen";
-export type VerwaltungsReiter = "mandanten" | "benutzer" | "tokens" | "updates" | "api" | "anmeldung";
+  "dashboard" | "hosts" | "topologie" | "zertifikate" | "alarme" | "berichte" | "vorlagen" | "snmpprofile" | "anzeigen" | "wartung" | "mandanten" | "zugaenge" | "agents" | "einstellungen";
+// Reiter innerhalb der Seiten „Benutzer und Zugänge“ und „Agents“ (seit 1.0.16;
+// bis dahin alle unter „Benutzer und Mandanten“, Downloads als eigene Seite).
+export type VerwaltungsReiter = "mandanten" | "benutzer" | "api" | "anmeldung" | "tokens" | "updates" | "downloads";
 export type AlarmReiter = "aktiv" | "protokoll" | "kanaele";
 export type GeraetReiter = "uebersicht" | "sensoren";
 
@@ -47,8 +49,9 @@ export const seitenPfad: Record<Reiter, string> = {
   snmpprofile: "/snmp-profile",
   anzeigen: "/wandanzeigen",
   wartung: "/wartung",
-  verwaltung: "/verwaltung",
-  downloads: "/downloads",
+  mandanten: "/mandanten",
+  zugaenge: "/benutzer",
+  agents: "/agents",
   einstellungen: "/einstellungen",
 };
 
@@ -63,8 +66,9 @@ export const seitenTitel: Record<Reiter, string> = {
   snmpprofile: "SNMP-Profile",
   anzeigen: "Wandanzeigen",
   wartung: "Wartung",
-  verwaltung: "Benutzer und Mandanten",
-  downloads: "Downloads",
+  mandanten: "Mandanten",
+  zugaenge: "Benutzer und Zugänge",
+  agents: "Agents",
   einstellungen: "Einstellungen",
 };
 
@@ -101,21 +105,43 @@ export const navGruppen: { titel: string; punkte: NavPunkt[] }[] = [
   {
     titel: "Verwaltung",
     punkte: [
-      { id: "verwaltung", text: "Benutzer und Mandanten" },
-      { id: "downloads", text: "Downloads" },
+      { id: "mandanten", text: "Mandanten" },
+      { id: "zugaenge", text: "Benutzer und Zugänge" },
+      { id: "agents", text: "Agents" },
       { id: "einstellungen", text: "Einstellungen", betreiber: true },
     ],
   },
 ];
 
-export const verwaltungsListe: { id: VerwaltungsReiter; text: string }[] = [
-  { id: "mandanten", text: "Mandanten" },
-  { id: "benutzer", text: "Benutzer" },
-  { id: "tokens", text: "Agent-Tokens" },
-  { id: "updates", text: "Agent-Updates" },
-  { id: "api", text: "API-Tokens" },
-  { id: "anmeldung", text: "Anmeldung (AD, SSO)" },
-];
+// Reiter je Seite; der erste ist der Standard und steht ohne eigenen Pfadteil.
+export const unterListe: Partial<Record<Reiter, { id: VerwaltungsReiter; text: string }[]>> = {
+  zugaenge: [
+    { id: "benutzer", text: "Benutzer" },
+    { id: "api", text: "API-Tokens" },
+    { id: "anmeldung", text: "Anmeldung (AD, SSO)" },
+  ],
+  agents: [
+    { id: "tokens", text: "Tokens" },
+    { id: "updates", text: "Updates" },
+    { id: "downloads", text: "Downloads" },
+  ],
+};
+
+// gueltigerUnter: der Reiter, wenn er zur Seite gehört, sonst ihr erster.
+export function gueltigerUnter(r: Reiter, u?: string): VerwaltungsReiter {
+  const l = unterListe[r];
+  if (!l) return "mandanten";
+  return l.find((x) => x.id === u)?.id ?? l[0]!.id;
+}
+
+// Bis 1.0.15 lagen diese Reiter unter /verwaltung/<reiter>.
+const alterVerwaltungsReiter: Record<string, [Reiter, VerwaltungsReiter]> = {
+  benutzer: ["zugaenge", "benutzer"],
+  api: ["zugaenge", "api"],
+  anmeldung: ["zugaenge", "anmeldung"],
+  tokens: ["agents", "tokens"],
+  updates: ["agents", "updates"],
+};
 
 export const alarmListe: { id: AlarmReiter; text: string }[] = [
   { id: "aktiv", text: "Aktiv" },
@@ -148,13 +174,18 @@ export function lesen(loc: { pathname: string; search: string }): Ort {
     reiter = "alarme";
     alarm = "kanaele";
   } else if (erstes === "verwaltung") {
-    // bis Etappe 16: Wandanzeigen unter Verwaltung
+    // bis Etappe 16: Wandanzeigen unter Verwaltung; bis 1.0.15: alle Reiter
+    // von „Benutzer und Mandanten“ unter /verwaltung
     if (teile[1] === "anzeigen") reiter = "anzeigen";
-    else {
-      reiter = "verwaltung";
-      unter = verwaltungsListe.find((x) => x.id === teile[1])?.id ?? "mandanten";
-    }
-  } else reiter = reiterZuPfad.get(erstes) ?? "dashboard";
+    else [reiter, unter] = alterVerwaltungsReiter[teile[1] ?? ""] ?? ["mandanten", "mandanten"];
+  } else if (erstes === "downloads") {
+    // bis 1.0.15 eigene Seite
+    reiter = "agents";
+    unter = "downloads";
+  } else {
+    reiter = reiterZuPfad.get(erstes) ?? "dashboard";
+    unter = gueltigerUnter(reiter, teile[1]);
+  }
   const q = new URLSearchParams(loc.search);
   const m = (q.get("mandant") ?? "").toLowerCase();
   const g = (q.get("geraet") ?? "").toLowerCase();
@@ -172,7 +203,8 @@ export function lesen(loc: { pathname: string; search: string }): Ort {
 
 export function adresse(o: Ort): string {
   let pfad = seitenPfad[o.reiter];
-  if (o.reiter === "verwaltung" && o.unter !== "mandanten") pfad += "/" + o.unter;
+  const u = gueltigerUnter(o.reiter, o.unter);
+  if (unterListe[o.reiter] && u !== unterListe[o.reiter]![0]!.id) pfad += "/" + u;
   if (o.reiter === "alarme" && o.alarm !== "aktiv") pfad += "/" + o.alarm;
   const q = new URLSearchParams();
   if (o.mandant) q.set("mandant", o.mandant);
@@ -210,6 +242,7 @@ export function useOrt() {
   const gehe = useCallback((aenderung: Partial<Ort>, ersetzen = false) => {
     const alt = lesen(window.location);
     const neu = { ...alt, ...aenderung };
+    neu.unter = gueltigerUnter(neu.reiter, neu.unter);
     // Eine andere Seite oder ein anderer Mandant wählt kein Gerät mehr, außer es ist ausdrücklich genannt.
     // Ein Link ohne Mandant (alt.mandant leer) behält sein Gerät, wenn der Mandant nachgetragen wird.
     if (!("geraet" in aenderung) && (neu.reiter !== alt.reiter || (alt.mandant !== "" && neu.mandant !== alt.mandant))) neu.geraet = "";

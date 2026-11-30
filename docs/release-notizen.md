@@ -73,6 +73,11 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
   ältere als die Zentrale mit „(älter)“; im Detail steht „älter als die Zentrale“ bei der Version.
 - **Einstellungen › Sicherungen:** Die Liste zeigt die letzten drei Sicherungen, ältere zum Aufklappen, dazu den Platz,
   den die vorhandenen Sicherungen zusammen belegen.
+- **Verwaltung neu aufgeteilt.** Statt „Benutzer und Mandanten“ mit sechs Reitern und „Downloads“ daneben stehen in der
+  Seitenleiste **Mandanten**, **Benutzer und Zugänge** (Benutzer, API-Tokens, Anmeldung AD/SSO) und **Agents** (Tokens,
+  Updates, Downloads); in der Desktop-App ebenso. Alte Adressen (`/verwaltung/…`, `/downloads`) führen auf die neue Stelle.
+- **Agent-Updates bei Agents vor 1.0.0:** Statt „wird beim nächsten Melden aktualisiert“ steht dort, dass sie einmal
+  das MSI bzw. Paket von Hand brauchen; sie kennen meist noch keinen Update-Schlüssel.
 
 ## 1.0.14
 
