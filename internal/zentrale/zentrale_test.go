@@ -8,6 +8,7 @@ import (
 	"encoding/base32"
 	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"net/http"
@@ -15,7 +16,9 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -41,16 +44,58 @@ var (
 	ids     = map[string]string{}
 )
 
+// TestMain legt die Testdatenbank an. Mit -count=N (B7) läuft jede
+// Wiederholung auf einer frischen Datenbank mit frischen gemeinsamen
+// Servern: Die Tests bauen aufeinander auf (Mandanten, Benutzer, Zähler im
+// Audit-Log) und wären sonst beim zweiten Lauf nicht mehr gleich.
 func TestMain(m *testing.M) {
+	flag.Parse()
+	wiederholungen := 1
+	if f := flag.Lookup("test.count"); f != nil {
+		if n, err := strconv.Atoi(f.Value.String()); err == nil && n > 1 {
+			wiederholungen = n
+			_ = f.Value.Set("1")
+		}
+	}
+	code := 0
+	for i := 0; i < wiederholungen && code == 0; i++ {
+		if i > 0 {
+			testGlobalsZuruecksetzen()
+		}
+		code = einLauf(m)
+	}
+	os.Exit(code)
+}
+
+// testGlobalsZuruecksetzen: gemeinsame Server und Merker der Tests, damit der
+// nächste Lauf sie gegen die neue Datenbank neu anlegt.
+func testGlobalsZuruecksetzen() {
+	for _, srv := range []*httptest.Server{vSrv, agentSrv} {
+		if srv != nil {
+			srv.Close()
+		}
+	}
+	if vNtfy != nil {
+		vNtfy.Close()
+	}
+	ids = map[string]string{}
+	vOnce, vErr, vSrv, vServer, vNtfy = sync.Once{}, nil, nil, nil, nil
+	vClients, vSecrets = map[string]*client{}, map[string][]byte{}
+	agentOnce, agentSrv, agentErr = sync.Once{}, nil, nil
+	gbOnce, lzAdminOnce = sync.Once{}, sync.Once{}
+	testDevices = map[string]string{}
+}
+
+func einLauf(m *testing.M) int {
 	ctx := context.Background()
 	tdb, err := dbtest.New(ctx)
 	if errors.Is(err, dbtest.ErrSkip) {
 		fmt.Fprintln(os.Stderr, err)
-		os.Exit(0)
+		return 0
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+		return 1
 	}
 	code := func() int {
 		defer tdb.Close()
@@ -76,7 +121,7 @@ func TestMain(m *testing.M) {
 		}
 		return m.Run()
 	}()
-	os.Exit(code)
+	return code
 }
 
 func seed(ctx context.Context) error {

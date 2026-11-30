@@ -4,6 +4,8 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 
 ## Unveröffentlicht
 
+- **Tests wiederholbar (B7).** `go test -count=N` läuft für die Zentrale in jeder Wiederholung auf einer frischen
+  Testdatenbank; ein Test der Datenbank zählte Audit-Einträge absolut.
 - **Netzbild ohne Querscrollen.** Das Netzbild unter Topologie passt sich der Breite an: Ebenen mit vielen Geräten
   brechen in weitere Reihen um, Teile stehen nebeneinander, bis die Zeile voll ist. Linien über eine Reihe hinweg laufen
   durch eine Gasse am Rand statt quer durch die Karten. Zoom (− / + / 100 %, im Browser gemerkt) und Vollbild.

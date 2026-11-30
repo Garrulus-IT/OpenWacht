@@ -5,6 +5,8 @@ in German with a translation in brackets. Links point to the [English handbook](
 
 ## Unreleased
 
+- **Repeatable tests (B7).** `go test -count=N` runs every repetition of the central server tests on a fresh test
+  database; a database test counted audit entries absolutely.
 - **Network map without horizontal scrolling.** The network map under Topologie adapts to the width: levels with many
   devices wrap into further rows, parts stand side by side until the line is full. Lines across a row run through a
   lane at the edge instead of across the cards. Zoom (− / + / 100 %, remembered in the browser) and full screen.
