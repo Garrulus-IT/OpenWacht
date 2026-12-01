@@ -30,7 +30,8 @@ permissions:
 jobs:
   pruefen:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Mit Bau aller Ziele und Docker-Probe (nicht bei Pull Requests) länger.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -55,7 +56,7 @@ jobs:
       - name: Shell-Skripte prüfen (shellcheck)
         run: |
           command -v shellcheck >/dev/null || { sudo apt-get update -q && sudo apt-get install -y --no-install-recommends shellcheck; }
-          shellcheck -s sh deploy/offline/*.sh
+          shellcheck -s sh deploy/offline/*.sh deploy/docker/*.sh deploy/docker/db/*.sh tools/probe/*.sh
       # Ping-Checks benutzen ICMP-Datagram-Sockets ohne Root; der Runner sperrt sie standardmäßig.
       - name: Ping ohne Root erlauben
         run: sudo sysctl -w net.ipv4.ping_group_range="0 2147483647"
@@ -107,6 +108,26 @@ jobs:
       - name: Bauen für alle Zielplattformen
         if: github.event_name != 'pull_request' && github.event_name != 'schedule'
         run: go run ./tools/build -ziele alle
+      # Betrieb mit Docker wie beim Betreiber (ab 1.0.18): Abbild laden, Start
+      # ohne Internet, Einrichtung, Geheimnisse und Härtung, Trap über den Port
+      # des Docker-Hosts, Sichern und Zurückspielen, Betriebsart mit Neustart
+      # im Container und Notausgang, Update mit Sicherung vorher
+      # (tools/probe/docker.sh), mit dem echten PostgreSQL aus compose.yaml.
+      - name: Probe mit Docker Compose
+        if: github.event_name != 'pull_request' && github.event_name != 'schedule'
+        run: |
+          abbild=$(ls dist/linux/openwacht-zentrale_*_amd64.oci.tar)
+          pg=$(sed -n 's/^    image: \(postgres:[^ ]*\)$/\1/p' deploy/docker/compose.yaml | head -1)
+          docker pull "$pg"
+          docker compose version
+          sh tools/probe/docker.sh "$abbild"
+      # Für den Betrieb mit Docker: compose.yaml, Anleitung und Skripte fürs
+      # Offline-Paket mit ins Artefakt (nicht in SHA256SUMS).
+      - name: Docker-Dateien beilegen
+        if: github.event_name != 'pull_request' && github.event_name != 'schedule'
+        run: |
+          mkdir -p dist/docker
+          cp deploy/docker/compose.yaml deploy/docker/LIESMICH.md deploy/docker/offline-paket.sh deploy/docker/laden.sh dist/docker/
       # Die Binaries für die Inbetriebnahme. Der Build ist reproduzierbar: Wer denselben
       # Commit selbst baut, muss dieselben Prüfsummen (dist/*/SHA256SUMS, je Betriebssystem) erhalten.
       - name: Binaries als Artefakt ablegen
