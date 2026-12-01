@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { api, ApiError, setCsrf } from "./api";
 import { Wortmarke } from "./Wortmarke";
 import { Siegel } from "./Zeichen";
+import { AnmeldeZusatz } from "./MarkeAnzeige";
 import { passkeyFehler, passkeyMoeglich, passkeyNutzen, type AnmeldeOptionen } from "./passkey";
 
 interface Props {
@@ -110,6 +111,7 @@ export function Anmeldung({ onAngemeldet }: Props) {
     <main className="seite-mittig anmeldung">
       <form className="tafel" onSubmit={senden} noValidate>
         <Wortmarke />
+        <AnmeldeZusatz />
         {schritt === "passwort" ? (
           <>
             <label className="feld">

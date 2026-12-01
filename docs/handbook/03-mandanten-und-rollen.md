@@ -168,3 +168,24 @@ accounts from AD or via SSO the command refuses: their password is changed there
 
 Behind a reverse proxy the address from `X-Forwarded-For` only counts if the proxy is entered as trusted with `-proxy`;
 otherwise all users share the proxy’s address and therefore its lock.
+
+## Appearance (from 1.0.18)
+
+Verwaltung › Erscheinungsbild (Administration › Appearance): admins of a tenant customise its appearance, the operator
+additionally the installation default (choice at the top of the page). You can set name, logo light and dark (SVG or
+PNG), brand colour, sidebar, font (also your own as WOFF2), origin seals, favicon, image and note on the login page,
+footer text (at the bottom of the sidebar) and name and button colour in mails: alarm mails and test mails of a channel
+then come with this name as sender, the link “In OpenWacht öffnen” (open in OpenWacht) in the button colour. In
+**Feinschliff** (fine-tuning) every value can be set individually (each colour for light and dark, font sizes,
+spacing, corner radii).
+
+The central server computes the colours itself, measures all contrasts (WCAG AA) and rejects anything that would be hard
+to read or make the state colours confusable; a brand colour close to red, yellow or green is darkened for buttons and
+links, the line keeps it. There is no free CSS. Sub-tenants inherit, empty fields mean “as above”. Every change is in
+the audit log, the last ten versions can be restored; export and import as `erscheinungsbild.json` with checksum (the
+same file fits every program of the family, for example from OpenPforte).
+
+The installation default applies to all tenants and the login page; the operator can lock individual fields for
+tenants. Saving, importing, restoring and resetting this default require the code from the authenticator app. Before
+login OpenWacht only shows the installation default, never that of a tenant. The links to the licence (AGPL) and source
+code on the login page always remain.

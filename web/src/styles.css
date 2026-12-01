@@ -2876,6 +2876,14 @@ a.nav-punkt:hover {
   align-self: flex-start;
 }
 
+/* Eigene Fußzeile aus dem Erscheinungsbild (1.0.18) */
+.leiste-fusszeile {
+  margin: 0;
+  font-size: var(--s-1);
+  line-height: 1.4;
+  color: var(--nacht-leise);
+}
+
 .leiste-version {
   margin: 0;
   color: var(--leise);

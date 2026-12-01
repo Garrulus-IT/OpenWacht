@@ -1,0 +1,180 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Rahmen für die Seite des Erscheinungsbilds aus dem Modul (1.0.18): die
+   gemeinsamen Klassen der Familie, nur innerhalb von .eb-rahmen, damit sie
+   die eigenen Klassen von OpenWacht nicht berühren. Nur Tokens aus
+   tokens.css. */
+
+.eb-rahmen {
+  display: grid;
+  gap: var(--a4);
+}
+.eb-rahmen .panel {
+  padding: var(--a4);
+}
+.eb-rahmen h2 {
+  font-size: var(--s2);
+  margin: 0 0 var(--a2);
+}
+.eb-rahmen h3 {
+  font-size: var(--s1);
+  margin: var(--a4) 0 var(--a2);
+}
+.eb-rahmen .leise {
+  color: var(--leise);
+}
+.eb-rahmen .mono {
+  font-family: var(--mono);
+}
+.eb-rahmen .kurz {
+  max-width: 9rem;
+}
+.eb-rahmen .reihe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--a2);
+  align-items: end;
+  margin-top: var(--a3);
+}
+.eb-rahmen .reihe.zwischen {
+  justify-content: space-between;
+}
+.eb-rahmen .reihe .feld {
+  margin-top: 0;
+  flex: 1 1 11rem;
+}
+.eb-rahmen .knopf.voll {
+  background: var(--marke);
+  border-color: var(--marke);
+  color: var(--auf-marke);
+}
+.eb-rahmen .knopf.leise {
+  border-color: var(--linie);
+  color: var(--tinte);
+  background: transparent;
+}
+.eb-rahmen .meldung {
+  margin-top: var(--a3);
+  padding: var(--a2) var(--a3);
+  border-left: 4px solid var(--marke);
+  background: var(--marke-hauch);
+  border-radius: var(--r);
+}
+.eb-rahmen .meldung.fehler {
+  border-left-color: var(--krit);
+  background: var(--krit-hauch);
+  color: var(--text-krit);
+}
+.eb-rahmen .meldung.warnung {
+  border-left-color: var(--warn);
+  background: var(--warn-hauch);
+  color: var(--text-warn);
+}
+.eb-rahmen .meldung.ok {
+  border-left-color: var(--ok);
+  background: var(--ok-hauch);
+  color: var(--text-ok);
+}
+.eb-rahmen .klein-text {
+  font-size: var(--s-1);
+  margin-top: var(--a2);
+}
+.eb-rahmen .hinweis-text {
+  margin-right: auto;
+  font-size: var(--s-1);
+  color: var(--leise);
+}
+.eb-rahmen .unterpanel {
+  border: 1px solid var(--linie);
+  border-radius: var(--r);
+  margin: var(--a4) 0;
+  padding: var(--a3);
+}
+.eb-rahmen .raster-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--a4);
+}
+.eb-rahmen .raster-2 > .feld {
+  align-content: start;
+}
+@media (max-width: 40rem) {
+  .eb-rahmen .raster-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.eb-rahmen .haken-feld {
+  display: flex;
+  align-items: center;
+  gap: var(--a2);
+  min-height: 2.25rem;
+}
+.eb-rahmen .liste-schlicht {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.eb-rahmen .liste-schlicht li {
+  padding: var(--a1) 0;
+  border-bottom: 1px solid var(--linie-zart);
+}
+.eb-rahmen .unsichtbar {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.eb-rahmen table.daten {
+  width: 100%;
+  border-collapse: collapse;
+}
+.eb-rahmen table.daten th,
+.eb-rahmen table.daten td {
+  text-align: left;
+  padding: var(--a1) var(--a2);
+  border-bottom: 1px solid var(--linie-zart);
+  vertical-align: top;
+}
+.eb-rahmen table.daten th {
+  color: var(--leise);
+  font-weight: 700;
+}
+.eb-rahmen .zst-liste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--a3);
+  list-style: none;
+  margin: var(--a2) 0 0;
+  padding: 0;
+}
+.eb-rahmen .zst-form {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--a1);
+}
+.eb-rahmen .zst-form svg {
+  flex: none;
+}
+.eb-rahmen .zst-ok {
+  fill: var(--ok);
+}
+.eb-rahmen .zst-warn {
+  fill: var(--warn);
+}
+.eb-rahmen .zst-krit {
+  fill: var(--krit);
+}
+.eb-auswahl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--a1) var(--a5);
+  align-items: center;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.eb-auswahl input[type="radio"] {
+  min-height: 0;
+  padding: 0;
+}

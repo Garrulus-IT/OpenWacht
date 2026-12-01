@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"html/template"
 	"math"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -236,6 +237,23 @@ type Mail struct {
 	Images  []MailImage
 	// Anhänge (Etappe 25: Monatsbericht als PDF); nicht zusammen mit Images
 	Attachments []MailAttachment
+	// Absender: angezeigter Name im From (1.0.18, Erscheinungsbild); leer: OpenWacht.
+	Absender string
+}
+
+// linkFarbe: Farbe des Links „In OpenWacht öffnen“ in der Familie.
+const linkFarbe = "color:#0b6a8a"
+
+var hexFarbe = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+
+// MitMarke (1.0.18): Name im Absender und Farbe des Links aus dem
+// Erscheinungsbild des Mandanten. Eine ungültige Farbe bleibt die der Familie.
+func (m Mail) MitMarke(name, farbe string) Mail {
+	m.Absender = Clean(name, 80)
+	if hexFarbe.MatchString(farbe) {
+		m.HTML = strings.ReplaceAll(m.HTML, linkFarbe, "color:"+strings.ToLower(farbe))
+	}
+	return m
 }
 
 // MailAttachment: Datei im Anhang.

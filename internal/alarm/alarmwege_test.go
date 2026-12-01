@@ -530,3 +530,33 @@ func TestMailViele(t *testing.T) {
 		t.Errorf("%d Sendungen, %d Empfänger", len(got), n)
 	}
 }
+
+// TestMailMitMarke (1.0.18): Name aus dem Erscheinungsbild im Absender, Farbe
+// des Links; ungültige Farbe und Zeilenumbrüche im Namen richten nichts an.
+func TestMailMitMarke(t *testing.T) {
+	now := time.Now()
+	m := alarm.BuildMail("IT", "Bereitschaft", sampleReport(now), now, berlin).MitMarke("Müller, IT-Service", "#AA3300")
+	data, err := alarm.BuildMIME("openwacht@example.de", m, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	msg, _, html, _ := parseMail(t, string(data))
+	from, err := mail.ParseAddress(msg.Header.Get("From"))
+	if err != nil || from.Name != "Müller, IT-Service" || from.Address != "openwacht@example.de" {
+		t.Errorf("From %q: %v %+v", msg.Header.Get("From"), err, from)
+	}
+	if !strings.Contains(html, "color:#aa3300;font-weight:bold") || strings.Contains(html, "#0b6a8a") {
+		t.Error("Linkfarbe nicht übernommen")
+	}
+	m = alarm.BuildMail("IT", "Bereitschaft", sampleReport(now), now, berlin).MitMarke("X\r\nBcc: a@b.de", "red;x")
+	data, _ = alarm.BuildMIME("openwacht@example.de", m, now)
+	msg, _, html, _ = parseMail(t, string(data))
+	if msg.Header.Get("Bcc") != "" || !strings.Contains(html, "#0b6a8a") {
+		t.Errorf("Kopfzeile eingeschleust oder Farbe übernommen: %q", msg.Header.Get("From"))
+	}
+	data, _ = alarm.BuildMIME("openwacht@example.de", alarm.BuildMail("IT", "x", sampleReport(now), now, berlin), now)
+	msg, _, _, _ = parseMail(t, string(data))
+	if msg.Header.Get("From") != "OpenWacht <openwacht@example.de>" {
+		t.Errorf("From ohne Erscheinungsbild: %q", msg.Header.Get("From"))
+	}
+}

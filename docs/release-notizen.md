@@ -4,6 +4,12 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 
 ## Unveröffentlicht
 
+- **Erscheinungsbild je Mandant und für die Installation (1.0.18).** Neue Seite Verwaltung › Erscheinungsbild aus dem
+  gemeinsamen Modul der Familie (wie in OpenPforte): Name, Logo, Markenfarbe, Leiste, Schrift, Siegel, Favicon, Bild
+  und Hinweis der Anmeldeseite, Fußzeile, Name und Knopffarbe der Alarm-Mails, Feinschliff jedes Werts. Die Zentrale
+  prüft alle Kontraste, Untermandanten erben, zehn Fassungen zum Zurückholen, Export und Import als
+  `erscheinungsbild.json` (Migration 0080). Die Vorgabe der Installation ändert nur der Betreiber, mit Code aus der
+  Authenticator-App ([Kapitel 3](handbuch/03-mandanten-und-rollen.md#erscheinungsbild-ab-1018)).
 - **Docker für sich allein (1.0.18).** Neues Container-Abbild ohne Betriebssystem, gebaut von `tools/build` ohne
   Dockerfile und ohne Basis-Abbild (`openwacht-zentrale_<version>_<arch>.oci.tar`, reproduzierbar, mit den Downloads).
   `deploy/docker/compose.yaml` startet Zentrale, Trap-Dienst und eine eigene PostgreSQL: Passwörter und Hauptschlüssel

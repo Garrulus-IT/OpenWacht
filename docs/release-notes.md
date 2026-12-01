@@ -5,6 +5,12 @@ in German with a translation in brackets. Links point to the [English handbook](
 
 ## Unreleased
 
+- **Appearance per tenant and for the installation (1.0.18).** New page Verwaltung › Erscheinungsbild (Administration ›
+  Appearance) from the shared module of the family (as in OpenPforte): name, logo, brand colour, sidebar, font, seals,
+  favicon, image and note on the login page, footer, name and button colour of alarm mails, fine-tuning of every value.
+  The central server checks all contrasts, sub-tenants inherit, ten versions to restore, export and import as
+  `erscheinungsbild.json` (migration 0080). Only the operator changes the installation default, with a code from the
+  authenticator app ([chapter 3](handbook/03-mandanten-und-rollen.md#appearance-from-1018)).
 - **Docker on its own (1.0.18).** New container image without an operating system, built by `tools/build` without a
   Dockerfile or base image (`openwacht-zentrale_<version>_<arch>.oci.tar`, reproducible, with the downloads).
   `deploy/docker/compose.yaml` starts the central server, the trap service and its own PostgreSQL: the database

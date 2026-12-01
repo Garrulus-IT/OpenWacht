@@ -631,8 +631,9 @@ func (s *Server) deliverMail(ctx context.Context, ch sendChannel, list []pending
 		// Niemand will (noch) Mails: nichts nachzuholen.
 		return list, nil
 	}
+	markName, markFarbe := s.brandMailName(ctx, ch.tenantID)
 	send := func(m alarm.Mail) error {
-		rej, err := s.mailer.Send(ctx, *d.mail, rcpts, m)
+		rej, err := s.mailer.Send(ctx, *d.mail, rcpts, m.MitMarke(markName, markFarbe))
 		if len(rej) > 0 {
 			slog.Warn("Alarme: Relay hat Empfänger abgelehnt", "kanal", ch.id, "abgelehnt", len(rej))
 		}
@@ -687,7 +688,8 @@ func (s *Server) sendTest(ctx context.Context, ch sendChannel) error {
 		if len(rcpts) == 0 {
 			return errors.New("Der Kanal hat keine Empfänger (oder alle haben Alarm-Mails abbestellt)")
 		}
-		_, err = s.mailer.Send(ctx, *c, rcpts, alarm.TestMail(ch.tenantName, ch.name))
+		markName, markFarbe := s.brandMailName(ctx, ch.tenantID)
+		_, err = s.mailer.Send(ctx, *c, rcpts, alarm.TestMail(ch.tenantName, ch.name).MitMarke(markName, markFarbe))
 		return err
 	}
 	return fmt.Errorf("unbekannte Kanalart %q", ch.kind)

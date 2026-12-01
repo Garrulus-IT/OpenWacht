@@ -165,3 +165,24 @@ aus dem AD oder per SSO lehnt der Befehl ab: Deren Passwort ändert man dort.
 
 Hinter einem Reverse Proxy zählt die Adresse aus `X-Forwarded-For` nur, wenn der Proxy mit `-proxy` als
 vertrauenswürdig eingetragen ist; sonst teilen sich alle Benutzer die Adresse des Proxys und damit auch dessen Sperre.
+
+## Erscheinungsbild (ab 1.0.18)
+
+Verwaltung › Erscheinungsbild: Admins eines Mandanten passen dessen Erscheinungsbild an, der Betreiber zusätzlich die
+Vorgabe der Installation (Auswahl oben auf der Seite). Einstellbar sind Name, Logo hell und dunkel (SVG oder PNG),
+Markenfarbe, Leiste, Schrift (auch eine eigene als WOFF2), Herkunftssiegel, Favicon, Bild und Hinweis der
+Anmeldeseite, Text der Fußzeile (unten in der Leiste) sowie Name und Knopffarbe in Mails: Alarm-Mails und Test-Mails
+eines Kanals kommen dann mit diesem Namen als Absender, der Link „In OpenWacht öffnen“ in der Knopffarbe. Im
+**Feinschliff** lässt sich jeder Wert einzeln setzen (jede Farbe für hell und dunkel, Schriftgrößen, Abstände,
+Rundungen).
+
+Die Zentrale rechnet die Farben selbst, misst alle Kontraste (WCAG AA) und lehnt ab, was schlecht lesbar wäre oder die
+Zustandsfarben verwechselbar macht; eine Markenfarbe nahe Rot, Gelb oder Grün wird für Knöpfe und Links abgedunkelt,
+die Linie behält sie. Freies CSS gibt es nicht. Untermandanten erben, leere Felder heißen „wie darüber“. Jede Änderung
+steht im Audit-Log, die letzten zehn Fassungen lassen sich zurückholen; Export und Import als `erscheinungsbild.json`
+mit Prüfsumme (dieselbe Datei passt in jedes Programm der Familie, etwa aus OpenPforte).
+
+Die Vorgabe der Installation gilt für alle Mandanten und die Anmeldeseite; der Betreiber kann einzelne Felder für
+Mandanten sperren. Speichern, Einspielen, Zurückholen und Zurücksetzen dieser Vorgabe verlangen den Code aus der
+Authenticator-App. Vor der Anmeldung zeigt OpenWacht nur die Vorgabe der Installation, nie die eines Mandanten. Die
+Links auf Lizenz (AGPL) und Quellcode auf der Anmeldeseite bleiben immer.

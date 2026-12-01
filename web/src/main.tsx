@@ -8,6 +8,8 @@ import { Einrichtung } from "./Einrichtung";
 import { fuehrungEinschalten } from "./fuehrung";
 import "./tokens.css";
 import "./styles.css";
+import "./erscheinungsbild.css";
+import "./ebRahmen.css";
 import { ohneBasis } from "./basis";
 
 const root = document.getElementById("app");

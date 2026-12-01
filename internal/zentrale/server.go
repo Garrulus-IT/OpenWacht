@@ -17,6 +17,7 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -320,6 +321,10 @@ type Server struct {
 	// Etappe 31: Audit-Export, Lebenszeichen der Hintergrundläufe
 	audit auditExporter
 	beats beats
+
+	// Erscheinungsbild (1.0.18): zusammengeführt je Mandant, nach Stempel
+	brandMu    sync.Mutex
+	brandCache map[string]brandEntry
 }
 
 // New erstellt den Server. key ist der 32-Byte-Hauptschlüssel.
@@ -507,6 +512,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("PUT /api/v1/einstellungen/installation", protected(s.handleInstallPut))
 	mux.Handle("GET /api/v1/einstellungen/sicherungen", protected(s.handleBackupsGet))
 	mux.Handle("GET /api/v1/einstellungen/agent-ca", protected(s.handleAgentCAGet))
+	s.brandRoutes(mux, protected)
 	mux.Handle("GET /api/v1/einstellungen/betriebsart", protected(s.handleBetriebGet))
 	mux.Handle("PUT /api/v1/einstellungen/betriebsart", protected(s.handleBetriebPut))
 	mux.Handle("GET /api/v1/einstellungen/wurzeln", protected(s.handleWurzelnGet))

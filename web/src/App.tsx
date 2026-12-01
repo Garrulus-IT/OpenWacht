@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError, setCsrf, type Ich } from "./api";
 import { Anmeldung } from "./Anmeldung";
+import { MarkeRahmen } from "./MarkeAnzeige";
 import { setzeBestaetigung } from "./Bestaetigung";
 import { ZweiFaktorEinrichten } from "./ZweiFaktor";
 import { Oberflaeche } from "./Oberflaeche";
@@ -62,7 +63,11 @@ export function App() {
         </div>
       );
     case "abgemeldet":
-      return <Anmeldung onAngemeldet={laden} />;
+      return (
+        <MarkeRahmen mandant="">
+          <Anmeldung onAngemeldet={laden} />
+        </MarkeRahmen>
+      );
     case "angemeldet":
       if (zustand.ich.zwei_faktor_einrichten) {
         return <ZweiFaktorEinrichten ich={zustand.ich} onFertig={laden} onAbmelden={abmelden} />;

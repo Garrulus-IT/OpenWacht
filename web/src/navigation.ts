@@ -19,7 +19,7 @@ import { useCallback, useEffect, useState } from "react";
 import { mitBasis, ohneBasis } from "./basis";
 
 export type Reiter =
-  "dashboard" | "hosts" | "topologie" | "zertifikate" | "alarme" | "berichte" | "vorlagen" | "snmpprofile" | "anzeigen" | "wartung" | "mandanten" | "zugaenge" | "agents" | "einstellungen";
+  "dashboard" | "hosts" | "topologie" | "zertifikate" | "alarme" | "berichte" | "vorlagen" | "snmpprofile" | "anzeigen" | "wartung" | "mandanten" | "zugaenge" | "agents" | "erscheinungsbild" | "einstellungen";
 // Reiter innerhalb der Seiten „Benutzer und Zugänge“ und „Agents“ (seit 1.0.16;
 // bis dahin alle unter „Benutzer und Mandanten“, Downloads als eigene Seite).
 export type VerwaltungsReiter = "mandanten" | "benutzer" | "api" | "anmeldung" | "tokens" | "updates" | "downloads";
@@ -52,6 +52,7 @@ export const seitenPfad: Record<Reiter, string> = {
   mandanten: "/mandanten",
   zugaenge: "/benutzer",
   agents: "/agents",
+  erscheinungsbild: "/erscheinungsbild",
   einstellungen: "/einstellungen",
 };
 
@@ -69,6 +70,7 @@ export const seitenTitel: Record<Reiter, string> = {
   mandanten: "Mandanten",
   zugaenge: "Benutzer und Zugänge",
   agents: "Agents",
+  erscheinungsbild: "Erscheinungsbild",
   einstellungen: "Einstellungen",
 };
 
@@ -78,6 +80,8 @@ export interface NavPunkt {
   id: Reiter;
   // nur für den Betreiber sichtbar
   betreiber?: boolean;
+  // nur für den Betreiber und Admins des gewählten Mandanten (1.0.18)
+  verwalter?: boolean;
   text: string;
   bald?: string;
 }
@@ -108,6 +112,7 @@ export const navGruppen: { titel: string; punkte: NavPunkt[] }[] = [
       { id: "mandanten", text: "Mandanten" },
       { id: "zugaenge", text: "Benutzer und Zugänge" },
       { id: "agents", text: "Agents" },
+      { id: "erscheinungsbild", text: "Erscheinungsbild", verwalter: true },
       { id: "einstellungen", text: "Einstellungen", betreiber: true },
     ],
   },

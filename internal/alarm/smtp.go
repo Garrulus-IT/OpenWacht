@@ -339,7 +339,12 @@ func BuildMIME(from string, m Mail, now time.Time) ([]byte, error) {
 		domain = d
 	}
 	h := func(k, v string) { buf.WriteString(k + ": " + v + "\r\n") }
-	h("From", "OpenWacht <"+from+">")
+	if a := Clean(m.Absender, 80); a != "" && a != "OpenWacht" {
+		// Name aus dem Erscheinungsbild (1.0.18): mit Anführung und Kodierung
+		h("From", (&mail.Address{Name: a, Address: from}).String())
+	} else {
+		h("From", "OpenWacht <"+from+">")
+	}
 	h("To", "undisclosed-recipients:;")
 	h("Subject", header(m.Subject))
 	h("Date", now.Format(time.RFC1123Z))

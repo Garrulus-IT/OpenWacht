@@ -16,6 +16,7 @@ require (
 )
 
 require (
+	github.com/garrulus-it/erscheinungsbild v0.0.0-20261201184259-3070ab300b15 // indirect
 	github.com/go-asn1-ber/asn1-ber v1.5.8 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/jackc/pgpassfile v1.0.0 // indirect
