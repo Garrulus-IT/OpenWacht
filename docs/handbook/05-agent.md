@@ -270,6 +270,10 @@ openwacht-agent sensoren -arten "dienst,leistungsindikator" -indikatoren "SwyxSe
 - The setup (MSI or `registrieren`) adds the service account itself to the group “Performance Monitor Users”
   (S-1-5-32-558); removal takes it out again. If the sensor still reports “kein Zugriff” (no access), by hand:
   `Add-LocalGroupMember -SID S-1-5-32-558 -Member "NT SERVICE\openwacht-agent"`, then restart the service.
+- **Domain controllers (from 1.0.17):** There the group lives in the directory and does not accept the service account
+  (“The parameter is incorrect”). Setup reports this as a note and continues; up to 1.0.16 it stopped at this point.
+  Sensors of the kind performance counter may report “kein Zugriff” (no access) on a domain controller; services,
+  processes and the other readings are not affected.
 - Service sensors also find a Windows service via its **display name** (for example “SwyxServer”) if the service name is
   different.
 

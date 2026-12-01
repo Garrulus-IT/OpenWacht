@@ -203,3 +203,21 @@ func MSIEigenschaften(m Modus, registrierungLoeschen bool) string {
 	}
 	return p
 }
+
+// RegFehlerArt ordnet die Ausgabe einer gescheiterten Einrichtung ein:
+// „zert“ (Zertifikat der Zentrale), „netz“ (nicht erreichbar), „token“ (von
+// der Zentrale abgelehnt) oder „sonst“. Bis 1.0.16 galt alles Übrige als
+// abgelehntes Token, auch Fehler beim Einrichten des Dienstes.
+func RegFehlerArt(ausgabe string) string {
+	lo := strings.ToLower(ausgabe)
+	switch {
+	case strings.Contains(lo, "zertifikat") || strings.Contains(lo, "ca geliefert"):
+		return "zert"
+	case strings.Contains(lo, "keine verbindung") || strings.Contains(lo, "nicht gefunden") || strings.Contains(lo, "antwortet nicht") ||
+		strings.Contains(lo, "nicht rechtzeitig") || strings.Contains(lo, "timeout"):
+		return "netz"
+	case strings.Contains(lo, "token"):
+		return "token"
+	}
+	return "sonst"
+}

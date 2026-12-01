@@ -5,6 +5,16 @@ in German with a translation in brackets. Links point to the [English handbook](
 
 ## Unreleased
 
+- **Agent can be set up on domain controllers.** Setup stopped there because Windows does not add the service account
+  to the group “Performance Monitor Users” (“The parameter is incorrect”). This is now a note in the output; the agent
+  is set up and registered. Performance counters may report “kein Zugriff” (no access) on domain controllers
+  ([chapter 5](handbook/05-agent.md)).
+- **Agent setup names the right reason.** If setup failed for a reason other than network or certificate, it always
+  said “The central server rejected the token”. It now says so only when the central server really rejected the
+  token; otherwise setup points to the last line of the log.
+- **MSI: error messages instead of error 2814.** When Windows Installer wanted to show a message in the error dialog,
+  “unexpected error … 2814” appeared instead, because the tab order named buttons that Windows Installer hides per
+  message. The error dialog is now built as in the SDK (not yet checked on real Windows).
 - **Topology as a layer plan.** The topology shows the network in fixed columns Internet → core → distribution →
   access → end devices, one band per tenant; quiet switches collapse into one row. At the top there is one line per
   cause; a cause is a failed device that others rest behind, or a watched port that is down where a device was last

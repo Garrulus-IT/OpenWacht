@@ -712,14 +712,7 @@ func (l *lauf) registrieren() error {
 	if err == nil {
 		return nil
 	}
-	rf := &regFehler{ausgabe: ausgabe, art: "token"}
-	switch lo := strings.ToLower(ausgabe); {
-	case strings.Contains(lo, "zertifikat") || strings.Contains(lo, "ca geliefert"):
-		rf.art = "zert"
-	case strings.Contains(lo, "keine verbindung") || strings.Contains(lo, "nicht gefunden") || strings.Contains(lo, "antwortet nicht") ||
-		strings.Contains(lo, "nicht rechtzeitig") || strings.Contains(lo, "timeout"):
-		rf.art = "netz"
-	}
+	rf := &regFehler{ausgabe: ausgabe, art: setup.RegFehlerArt(ausgabe)}
 	if rf.ausgabe == "" {
 		rf.ausgabe = err.Error()
 	}
@@ -727,10 +720,15 @@ func (l *lauf) registrieren() error {
 }
 
 func (l *lauf) regFehlgeschlagen(rf *regFehler) {
-	fett := map[string]string{"token": l.T("a_reg_fehl_token"), "netz": l.T("a_reg_fehl_netz"), "zert": l.T("a_reg_fehl_zert")}[rf.art]
+	fett := map[string]string{"token": l.T("a_reg_fehl_token"), "netz": l.T("a_reg_fehl_netz"), "zert": l.T("a_reg_fehl_zert"),
+		"sonst": l.T("a_reg_fehl_sonst")}[rf.art]
+	text := l.T("a_reg_fehl_text")
+	if rf.art == "sonst" {
+		text = l.T("a_reg_fehl_sonst_text")
+	}
 	seite := &setup.Seite{Titel: l.T("a_reg_fehl_titel"),
 		Elemente: []*setup.Element{
-			{Art: setup.ArtFehler, Fett: fett, Text: l.T("a_reg_fehl_text")},
+			{Art: setup.ArtFehler, Fett: fett, Text: text},
 			{Art: setup.ArtText, Text: l.T("ereignis", quelle), Klein: true, Leise: true},
 			{Art: setup.ArtProtokoll, Wert: l.protokoll.Text(), Hoehe: 90},
 		},

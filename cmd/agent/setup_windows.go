@@ -35,8 +35,12 @@ func prepareService(out io.Writer) (func(dir string) error, error) {
 	}
 	return func(dir string) error {
 		running := agent.ServiceRunning()
-		if err := agent.InstallService(bin, dir); err != nil {
+		hinweise, err := agent.InstallService(bin, dir)
+		if err != nil {
 			return err
+		}
+		for _, h := range hinweise {
+			fmt.Fprintln(out, h)
 		}
 		fmt.Fprintf(out, "Dienst %s eingerichtet (Konto %s).\n", agent.ServiceName, agent.ServiceAccount)
 		if running {
@@ -156,8 +160,12 @@ func packageSetup(ctx context.Context, o packageOptions, out io.Writer) error {
 		fmt.Fprintln(out, "OpenWacht-Agent installiert, noch nicht registriert (MSI-Eigenschaften ZENTRALE und TOKEN fehlen).")
 		return nil
 	}
-	if err := agent.InstallService(bin, o.dir); err != nil {
+	hinweise, err := agent.InstallService(bin, o.dir)
+	if err != nil {
 		return err
+	}
+	for _, h := range hinweise {
+		fmt.Fprintln(out, h)
 	}
 	fmt.Fprintf(out, "Dienst %s eingerichtet (Konto %s).\n", agent.ServiceName, agent.ServiceAccount)
 	if err := registerFromPackage(ctx, o, out); err != nil {
