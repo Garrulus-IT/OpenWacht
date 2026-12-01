@@ -5,6 +5,7 @@ package zentrale
 import (
 	"context"
 	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -14,6 +15,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -193,7 +195,7 @@ func (h *HTTPS) RenewIfDue(ctx context.Context) (bool, error) {
 	h.mu.RLock()
 	ca, row, leaf := h.ca, h.row, h.cert.Leaf
 	h.mu.RUnlock()
-	if ca == nil || leaf.NotAfter.Sub(h.now()) > pki.HTTPSRenewBefore {
+	if ca == nil || (leaf.NotAfter.Sub(h.now()) > pki.HTTPSRenewBefore && !cnVeraltet(leaf)) {
 		return false, nil
 	}
 	m, err := ca.HTTPSLeaf(row.names, h.now())
@@ -209,6 +211,14 @@ func (h *HTTPS) RenewIfDue(ctx context.Context) (bool, error) {
 		return false, err
 	}
 	return ok, h.Reload(ctx)
+}
+
+// cnVeraltet: Serverzertifikat von vor 1.0.18 mit einer IP-Adresse (oder
+// sonst einem Namen außerhalb der DNS-Namen) im CN. OpenSSL lehnt es gegen die
+// Name Constraints der eigenen Wurzel ab; es wird beim nächsten Start erneuert.
+func cnVeraltet(leaf *x509.Certificate) bool {
+	cn := leaf.Subject.CommonName
+	return cn != "" && !slices.Contains(leaf.DNSNames, cn)
 }
 
 // RunRenewal prüft alle 6 Stunden, ob das Serverzertifikat zu erneuern ist,

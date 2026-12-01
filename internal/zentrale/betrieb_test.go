@@ -4,6 +4,8 @@ package zentrale
 
 import (
 	"context"
+	"crypto/x509"
+	"crypto/x509/pkix"
 	"encoding/pem"
 	"strings"
 	"testing"
@@ -223,6 +225,19 @@ func TestContainerSicherung(t *testing.T) {
 		`SELECT openwacht.container_sicherung_anfordern()`} {
 		if _, err := pool.Exec(ctx, q); !isCode(err, "42501") {
 			t.Fatalf("%s: %v", q, err)
+		}
+	}
+}
+
+func TestCNVeraltet(t *testing.T) {
+	for _, c := range []struct {
+		cn   string
+		dns  []string
+		soll bool
+	}{{"127.0.0.1", nil, true}, {"", nil, false}, {"wacht.example", []string{"wacht.example"}, false}, {"10.0.0.5", []string{"wacht.example"}, true}} {
+		leaf := &x509.Certificate{Subject: pkix.Name{CommonName: c.cn}, DNSNames: c.dns}
+		if cnVeraltet(leaf) != c.soll {
+			t.Errorf("%+v", c)
 		}
 	}
 }
