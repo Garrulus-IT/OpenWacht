@@ -279,6 +279,7 @@ func (s *Server) handleCollectorResult(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		snmp.ApplyRates(&snap, prev)
+		snmp.KeepLLDP(&snap, prev)
 		if prev != nil && prev.Counters != nil {
 			dt := snap.Counters.At.Sub(prev.Counters.At).Seconds()
 			counterReset = snmp.Rebooted(prev.Counters.UptimeTicks, snap.Counters.UptimeTicks, dt)

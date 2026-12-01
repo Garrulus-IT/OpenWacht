@@ -47,6 +47,11 @@ type Snapshot struct {
 	PoE []PoEPort `json:"poe,omitempty"`
 	// LLDP (1.0.11): Nachbarn je Schnittstelle, für die Einzelheiten eines Ports
 	LLDP []LLDPNeighbor `json:"lldp,omitempty"`
+	// LLDP zuletzt (1.0.17): Nachbarn, die früher an einem Port standen und
+	// dort jetzt fehlen, etwa weil der Link down ist. Die Zentrale führt die
+	// Liste selbst (KeepLLDP); die Topologie zeigt damit, welches Gerät hinter
+	// einem ausgefallenen Port hing.
+	LLDPRecent []LLDPRecent `json:"lldp_zuletzt,omitempty"`
 }
 
 // PoEPort: eine Zeile aus pethPsePortTable (RFC 3621). Status ist

@@ -5,13 +5,22 @@ in German with a translation in brackets. Links point to the [English handbook](
 
 ## Unreleased
 
+- **Topology as a layer plan.** The topology shows the network in fixed columns Internet → core → distribution →
+  access → end devices, one band per tenant; quiet switches collapse into one row. At the top there is one line per
+  cause; a cause is a failed device that others rest behind, or a watched port that is down where a device was last
+  seen via LLDP (the central server remembers vanished neighbours per port for up to 30 days). The side panel states
+  the reason in one sentence and shows the front panel, the path to the internet with the break and the devices behind
+  it. A device's layer follows from "hängt ab von" (depends on) and LLDP or is fixed in the new field "Ebene" (migration
+  0074). The network picture and the trees remain as a second view ([chapter 4](handbook/04-hosts.md#topology)).
+- **Desktop app: wall display view.** Under Wandanzeigen the button "Ansicht" chooses sunburst, floor plan, poster or
+  focus and switches "Meldungen zeigen" (show messages) on or off, as in the web interface.
 - **Wall display: view per display.** Besides the sunburst chart there are **Lageplan** (floor plan: every group a
   room, every device in a fixed place), **Plakat** (poster: groups one below the other, the type grows with the
   severity) and **Fokus** (focus: the most important message fills the wall). Admins choose per display under
   Einrichten → Wandanzeigen → “Ansicht”; existing displays keep the sunburst chart. Also new: **“Meldungen zeigen”**
   (show messages, off by default): only then does a display get the sensor and message of the conspicuous device;
   without the tick it still gets only device, state and, new, since when (migration 0073,
-  [chapter 4](handbook/04-hosts.md#dashboard-and-wall-display)). The desktop app does not set the view yet.
+  [chapter 4](handbook/04-hosts.md#dashboard-and-wall-display)).
 - **Desktop app: update via the central server, clipboard, CSV.** The app finds a newer setup on the central server and
   installs it after asking, only with signed checksums (`SHA256SUMS.sig`; for this the central server serves
   `SHA256SUMS` and `SHA256SUMS.sig` under downloads). Copied content does not end up in the clipboard history or the

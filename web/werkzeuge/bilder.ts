@@ -785,10 +785,7 @@ async function seiten(page: Page, api: Api, demo: Demo, geheimnis: string) {
   await gehe(page, `/hosts?geraet=${sw}&ansicht=sensoren`);
   await foto(page, "host-sensoren");
 
-  if (gewollt("topologie")) {
-    await gehe(page, "/topologie");
-    await foto(page, "topologie");
-  }
+  if (gewollt("topologie") || gewollt("topologie-dunkel") || gewollt("topologie-handy") || gewollt("topologie-ruhig")) await topologie(page, api, demo, geheimnis);
   if (gewollt("zertifikate")) await zertifikate(page, api, demo);
   if (gewollt("hinweise-ton")) {
     await gehe(page, "/alarme");
@@ -1075,6 +1072,182 @@ async function vorlagensaetze(page: Page, demo: Demo) {
   await page.getByRole("button", { name: "Von diesem Gerät entfernen" }).first().click();
   await foto(page, "host-sensoren-loeschen", { element: page.locator(".sensoren-reiter"), breite: 1000 });
   await page.getByRole("button", { name: "Abbrechen" }).first().click();
+  await page.setViewportSize({ width: 1280, height: 800 });
+}
+
+// Topologie (1.0.17): ein Netz zum Schichtenplan. Die Switche bekommen eine
+// Abfragequelle mit festen Messwerten (Ports und LLDP-Nachbarn), die nicht
+// abgefragt wird; Zustände kommen wie bei den Zertifikaten direkt aus der
+// Datenbank. Störung: Port 12 an sw-vert-3 ist down, dahinter hing sw-441 mit
+// vier Endgeräten; sw-414 meldet Übertemperatur.
+async function topologie(page: Page, api: Api, demo: Demo, geheimnis: string) {
+  const neu = async (m: string, name: string, adresse: string, eltern = "") =>
+    (await api.rufe<{ id: string }>("POST", `/api/v1/mandanten/${m}/geraete`, { name, adresse, abhaengig_von: eltern })).id;
+  const ping = async (g: string, adresse: string, status = "ok", meldung = "Antwort in 1 ms") => {
+    const { id } = await api.rufe<{ id: string }>("POST", `/api/v1/geraete/${g}/checks`, {
+      name: "Ping",
+      typ: "ping",
+      ziel: { host: adresse },
+      intervall_sekunden: 60,
+      aktiv: true,
+    });
+    psql(
+      `UPDATE ${SCHEMA}.checks SET status = '${status}', message = '${meldung}', since = now() - interval '${status === "ok" ? "3 days" : "7 minutes"}',
+         last_run = now(), next_run = now() + interval '1 day' WHERE id = '${id}'`,
+      "bilder",
+    );
+    return id;
+  };
+  let ip = 100;
+  const adresse = () => `10.20.0.${ip++}`;
+  // Ports eines Switches: n Ports, belegt wie angegeben, Rest teils frei
+  const ports = (n: number, besonders: Record<number, Partial<{ status: string; seit_s: number; alias: string }>> = {}) =>
+    Array.from({ length: n }, (_, k) => {
+      const nr = k + 1;
+      const b = besonders[nr] ?? {};
+      const frei = nr % 7 === 5 && nr <= n - 4;
+      return {
+        index: nr,
+        name: `Port${nr}`,
+        ...(b.alias ? { alias: b.alias } : {}),
+        typ: 6,
+        geschwindigkeit_bps: nr > n - 4 ? 10e9 : 1e9,
+        admin_an: true,
+        status: b.status ?? (frei ? "down" : "up"),
+        ein_oktette: 0,
+        aus_oktette: 0,
+        hc: true,
+        ein_fehler: 0,
+        aus_fehler: 0,
+        ein_bps: null,
+        aus_bps: null,
+        fehler_neu: null,
+        ...(b.seit_s !== undefined ? { seit_s: b.seit_s } : {}),
+      };
+    });
+  const quelle = (g: string, m: string, name: string, n: number, lldp: { index: number; name: string; port: string }[], extra: Record<string, unknown> = {}, besonders = {}) => {
+    const snap = {
+      erfasst: new Date().toISOString(),
+      system: { beschreibung: "Beispiel-Switch", name, standort: "", objekt_id: "1.3.6.1.4.1.99999.1", laufzeit_s: 3_000_000 },
+      platten: [],
+      schnittstellen: ports(n, besonders),
+      verbrauchsmaterial: [],
+      lldp,
+      ...extra,
+    };
+    const json = JSON.stringify(snap).replace(/'/g, "''");
+    const watched = (extra.__watched as string[] | undefined) ?? [];
+    // Messwerte erst nach dem Anlegen: Beim Einfügen setzt die Datenbank den Zustand zurück.
+    psql(
+      `INSERT INTO ${SCHEMA}.snmp_sources (id, tenant_id, device_id, version, host, enabled, watched, next_run)
+       VALUES (gen_random_uuid(), '${m}', '${g}', '2c', '${adresse()}', false, ARRAY[${watched.map((w) => `'${w}'`).join(",")}]::text[],
+               now() + interval '1 year')`,
+      "bilder",
+    );
+    psql(`UPDATE ${SCHEMA}.snmp_sources SET snapshot = '${json}'::jsonb, last_try = now(), last_ok = now() WHERE device_id = '${g}'`, "bilder");
+  };
+  const { haupt, nord } = demo;
+  const swCore = demo.geraete["sw-core"]!;
+  const fw = await neu(haupt, "fw-1", "10.20.0.1");
+  await ping(fw, "10.20.0.1");
+  const alle = (await api.rufe<{ geraete: { id: string; name: string; adresse: string | null }[] }>("GET", "/api/v1/geraete")).geraete;
+  const core = alle.find((g) => g.id === swCore)!;
+  await api.rufe("PUT", `/api/v1/geraete/${swCore}`, { name: core.name, adresse: core.adresse ?? "", abhaengig_von: fw });
+  const core2 = await neu(haupt, "sw-core-2", adresse());
+  await ping(core2, "10.20.0.3");
+  const vert = ["sw-vert-1", "sw-vert-2", "sw-vert-3"];
+  const access: Record<string, string[]> = {
+    "sw-vert-1": ["sw-401", "sw-402", "sw-403", "sw-404", "sw-405", "sw-406", "sw-407", "sw-408"],
+    "sw-vert-2": ["sw-411", "sw-412", "sw-413", "sw-414", "sw-415", "sw-416"],
+    "sw-vert-3": ["sw-441", "sw-442", "sw-443", "sw-444", "sw-445", "sw-446"],
+  };
+  const art = ["pc", "pc", "drucker", "ap"];
+  const coreLldp: { index: number; name: string; port: string }[] = [{ index: 25, name: "fw-1", port: "lan2" }, { index: 27, name: "sw-core", port: "Port 27" }];
+  for (const [vi, v] of vert.entries()) {
+    const vid = await neu(haupt, v, adresse());
+    await ping(vid, "10.20.0.10");
+    coreLldp.push({ index: vi + 1, name: v, port: "Port 26" });
+    const lldp = [
+      { index: 25, name: "sw-core", port: `Port ${vi + 1}` },
+      { index: 26, name: "sw-core-2", port: `Port ${vi + 1}` },
+    ];
+    const besonders: Record<number, { status: string; seit_s: number }> = {};
+    let zuletzt: { index: number; name: string; port: string; gesehen: string }[] = [];
+    for (const [ai, a] of access[v]!.entries()) {
+      const port = 10 + ai + 2 * (vi === 2 ? 1 : 0);
+      const kaputt = a === "sw-441";
+      const aid = await neu(haupt, a, adresse());
+      if (kaputt) {
+        besonders[port] = { status: "down", seit_s: 420 };
+        zuletzt = [{ index: port, name: a, port: "Port 49", gesehen: new Date(Date.now() - 7 * 60_000).toISOString() }];
+        await ping(aid, "10.20.0.41", "crit", "keine Antwort (3 von 3 Paketen verloren)");
+      } else {
+        lldp.push({ index: port, name: a, port: "Port 49" });
+        await ping(aid, "10.20.0.42");
+        quelle(aid, haupt, a, 52, [{ index: 49, name: v, port: `Port ${port}` }]);
+      }
+      if (a === "sw-414") {
+        const { id } = await api.rufe<{ id: string }>("POST", `/api/v1/geraete/${aid}/checks`, {
+          name: "Temperatur",
+          typ: "tcp",
+          ziel: { host: "127.0.20.99", port: 161 },
+          intervall_sekunden: 300,
+          aktiv: true,
+        });
+        psql(
+          `UPDATE ${SCHEMA}.checks SET status = 'warn', message = '72 °C (Warnung ab 65 °C)', since = now() - interval '25 minutes',
+             last_run = now(), next_run = now() + interval '1 day' WHERE id = '${id}'`,
+          "bilder",
+        );
+      }
+      for (let e = 0; e < 4; e++) {
+        const n = `${art[e]}-${a.slice(3)}-${e + 1}`;
+        const eid = await neu(haupt, n, adresse(), aid);
+        await ping(eid, "10.20.0.200");
+      }
+    }
+    quelle(vid, haupt, v, 28, lldp, { ...(zuletzt.length > 0 ? { lldp_zuletzt: zuletzt, __watched: [`Port${zuletzt[0]!.index}`] } : {}) }, besonders);
+  }
+  quelle(core2, haupt, "sw-core-2", 28, coreLldp);
+  // Standort Nord: ein Switch am Kern, drei Endgeräte
+  const swNord = await neu(nord, "sw-nord-1", adresse());
+  await ping(swNord, "10.20.0.12");
+  quelle(swNord, nord, "sw-nord-1", 28, [{ index: 25, name: "sw-core-2", port: "Port 20" }]);
+  for (const n of ["pc-nord-1", "pc-nord-2", "drucker-nord"]) await ping(await neu(nord, n, adresse(), swNord), "10.20.0.210");
+  // Die Spalte __watched ist nur für dieses Skript; aus den Messwerten entfernen
+  psql(`UPDATE ${SCHEMA}.snmp_sources SET snapshot = snapshot - '__watched' WHERE snapshot ? '__watched'`, "bilder");
+  // Der Alarmdurchlauf legt den Alarm zu sw-441 an; erst dann ruhen die Geräte dahinter.
+  for (let i = 0; i < 40; i++) {
+    const g = (await api.rufe<{ geraete: { name: string; nicht_erreichbar_wegen: string | null }[] }>("GET", "/api/v1/geraete")).geraete;
+    if (g.some((x) => x.nicht_erreichbar_wegen === "sw-441")) break;
+    await warte(1000);
+  }
+
+  // Pings an die erfundenen Adressen laufen in der Zwischenzeit wirklich und scheitern: Zustand vor dem Foto festsetzen
+  psql(
+    `UPDATE ${SCHEMA}.checks c SET status = 'ok', message = 'Antwort in 1 ms', last_run = now(), next_run = now() + interval '1 day'
+       FROM ${SCHEMA}.devices d WHERE d.id = c.device_id AND c.kind = 'ping' AND d.name <> 'sw-441' AND d.address LIKE '10.20.%'`,
+    "bilder",
+  );
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await gehe(page, "/topologie");
+  await page.locator(".plan-karte").first().waitFor();
+  await foto(page, "topologie", { ganz: true, breite: 1600 });
+  // dunkel und am Handy
+  for (const [name, opt] of [
+    ["topologie-dunkel", { dunkel: true }],
+    ["topologie-handy", { handy: true }],
+  ] as const) {
+    if (!gewollt(name)) continue;
+    const ctx = await neuerKontext(opt);
+    const p2 = await ctx.newPage();
+    if (!("handy" in opt)) await p2.setViewportSize({ width: 1600, height: 1000 });
+    await anmelden(p2, ADMIN, geheimnis);
+    await gehe(p2, "/topologie");
+    await p2.locator(".plan-karte").first().waitFor();
+    await foto(p2, name, { ganz: true, breite: "handy" in opt ? 390 : 1600 });
+    await ctx.close();
+  }
   await page.setViewportSize({ width: 1280, height: 800 });
 }
 

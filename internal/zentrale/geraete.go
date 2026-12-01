@@ -41,6 +41,9 @@ type geraetIn struct {
 	// fehlt das Feld, bleibt sie, wie sie ist. Ab 1.0.12 auch beim Anlegen
 	// (Aufnehmen eines LLDP-Nachbarn mit dem Switch als Elterngerät).
 	AbhaengigVon *string `json:"abhaengig_von"`
+	// Ebene im Schichtenplan (1.0.17): "" = automatisch; fehlt das Feld beim
+	// Ändern, bleibt sie, wie sie ist.
+	Ebene *string `json:"ebene"`
 }
 
 type vorschlagOut struct {
@@ -64,6 +67,22 @@ type geraetOut struct {
 	// Etappe 24: Elterngerät und, falls ein Gerät darüber ausgefallen ist, dessen Name
 	AbhaengigVon *string `json:"abhaengig_von"`
 	Wegen        *string `json:"nicht_erreichbar_wegen"`
+	// Ebene im Schichtenplan (1.0.17), null = automatisch
+	Ebene *string `json:"ebene"`
+}
+
+// ebenen: erlaubte Werte für die Ebene eines Geräts (Migration 0074).
+var ebenen = map[string]bool{"internet": true, "kern": true, "verteilung": true, "access": true, "endgeraet": true}
+
+// cleanEbene prüft die Ebene: "" = automatisch (NULL).
+func cleanEbene(s string) (*string, error) {
+	if s == "" {
+		return nil, nil
+	}
+	if !ebenen[s] {
+		return nil, badRequest("Ebene: internet, kern, verteilung, access, endgeraet oder leer für automatisch.")
+	}
+	return &s, nil
 }
 
 // cleanAddress prüft die Adresse eines Geräts: leer, Hostname oder IP-Adresse
@@ -100,7 +119,7 @@ func (s *Server) handleDeviceList(w http.ResponseWriter, r *http.Request) {
 				(SELECT a.id::text FROM openwacht.agents a WHERE a.device_id = d.id AND a.revoked_at IS NULL),
 				(SELECT count(*) FROM openwacht.checks c WHERE c.device_id = d.id)::int,
 				(SELECT s.id::text FROM openwacht.snmp_sources s WHERE s.device_id = d.id),
-				d.parent_id::text, bd.name
+				d.parent_id::text, bd.name, d.layer
 			FROM openwacht.devices d
 			LEFT JOIN openwacht.devices_blocked() b ON b.device_id = d.id
 			LEFT JOIN openwacht.devices bd ON bd.id = b.blocker_id
@@ -111,7 +130,7 @@ func (s *Server) handleDeviceList(w http.ResponseWriter, r *http.Request) {
 		list, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (geraetOut, error) {
 			var d geraetOut
 			err := row.Scan(&d.ID, &d.MandantID, &d.Name, &d.Adresse, &d.GruppeID, &d.Erstellt, &d.AgentID, &d.Checks, &d.SNMPID,
-				&d.AbhaengigVon, &d.Wegen)
+				&d.AbhaengigVon, &d.Wegen, &d.Ebene)
 			d.Wartung = maint["d:"+d.ID]
 			d.Vorschlaege = []vorschlagOut{}
 			return d, err
@@ -206,14 +225,23 @@ func (s *Server) handleDeviceCreate(w http.ResponseWriter, r *http.Request) {
 				return 0, nil, err
 			}
 		}
+		var layer *string
+		if in.Ebene != nil {
+			if layer, err = cleanEbene(*in.Ebene); err != nil {
+				return 0, nil, err
+			}
+		}
 		var id string
-		if err := tx.QueryRow(ctx, `INSERT INTO openwacht.devices (tenant_id, name, address, group_id, parent_id) VALUES ($1, $2, $3, $4, $5)
-			RETURNING id::text`, tid, name, addr, group, parent).Scan(&id); err != nil {
+		if err := tx.QueryRow(ctx, `INSERT INTO openwacht.devices (tenant_id, name, address, group_id, parent_id, layer) VALUES ($1, $2, $3, $4, $5, $6)
+			RETURNING id::text`, tid, name, addr, group, parent, layer).Scan(&id); err != nil {
 			return 0, nil, groupError(err) // ohne Recht: 42501 → 403
 		}
 		details := map[string]any{"id": id, "name": name, "adresse": addr, "gruppe_id": group}
 		if parent != nil {
 			details["abhaengig_von"] = parent
+		}
+		if layer != nil {
+			details["ebene"] = layer
 		}
 		if err := audit(ctx, tx, &tid, "geraet.angelegt", details); err != nil {
 			return 0, nil, err
@@ -271,6 +299,16 @@ func (s *Server) handleDeviceUpdate(w http.ResponseWriter, r *http.Request) {
 				return 0, nil, err
 			}
 			details["abhaengig_von"] = parent
+		}
+		if in.Ebene != nil {
+			layer, err := cleanEbene(*in.Ebene)
+			if err != nil {
+				return 0, nil, err
+			}
+			if _, err := tx.Exec(ctx, `UPDATE openwacht.devices SET layer = $2 WHERE id = $1`, id, layer); err != nil {
+				return 0, nil, err
+			}
+			details["ebene"] = layer
 		}
 		var tag pgconn.CommandTag
 		if in.GruppeID == nil {
