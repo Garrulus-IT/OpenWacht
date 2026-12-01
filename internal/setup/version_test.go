@@ -28,6 +28,27 @@ func TestParseVersion(t *testing.T) {
 	}
 }
 
+// 1.0.17: Nur der Dienst ohne Paket und Programmdatei sind Reste, die das
+// Setup selbst entfernt.
+func TestNurReste(t *testing.T) {
+	v, _ := ParseVersion("1.0.16")
+	for _, c := range []struct {
+		name    string
+		b       Befund
+		produkt string
+		want    bool
+	}{
+		{"nur Dienst", Befund{Dienst: true}, "", true},
+		{"Dienst und Datei", Befund{Dienst: true, Datei: v}, "", false},
+		{"Dienst und Paket", Befund{Dienst: true, MSI: v}, "{X}", false},
+		{"nichts", Befund{}, "", false},
+	} {
+		if got := c.b.NurReste(c.produkt); got != c.want {
+			t.Errorf("%s: %v", c.name, got)
+		}
+	}
+}
+
 func TestBeurteilen(t *testing.T) {
 	setup := v("1.0.15")
 	for _, c := range []struct {

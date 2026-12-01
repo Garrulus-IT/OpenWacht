@@ -5,6 +5,10 @@ in German with a translation in brackets. Links point to the [English handbook](
 
 ## Unreleased
 
+- **Agent setup removes remains itself.** If only the service is still registered, but neither package nor program
+  file is there (interrupted installation), setup offers “Reste entfernen” (remove remains) and then sets up again.
+  Before, it stopped and suggested a command that does not run without the program file
+  ([chapter 5](handbook/05-agent.md)).
 - **Template sets in the device import.** The column `vorlage` also accepts a template set, for example
   `LANCOM GS-3510XP`. Sensors without a model binding are created at once; sensors for certain models wait for the
   first successful SNMP query and are then created only if the model matches (migration 0077,

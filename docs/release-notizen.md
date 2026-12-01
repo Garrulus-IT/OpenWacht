@@ -4,6 +4,9 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 
 ## Unveröffentlicht
 
+- **Agent-Setup räumt Reste selbst weg.** Ist nur noch der Dienst eingetragen, aber weder Paket noch Programmdatei
+  da (abgebrochene Installation), bietet das Setup „Reste entfernen“ an und richtet danach neu ein. Bisher brach es ab
+  und empfahl einen Befehl, der ohne Programmdatei nicht läuft ([Kapitel 5](handbuch/05-agent.md)).
 - **Vorlagensätze im Geräte-Import.** Die Spalte `vorlage` nimmt auch einen Vorlagensatz an, etwa
   `LANCOM GS-3510XP`. Sensoren ohne Modellbindung entstehen sofort; Sensoren für bestimmte Modelle warten auf die
   erste erfolgreiche SNMP-Abfrage und entstehen dann nur bei passendem Modell (Migration 0077,
