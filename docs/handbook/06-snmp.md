@@ -107,6 +107,12 @@ nas-archiv;10.20.0.30;Hauptsitz;;std-ping
 - `profil` (profile): name of an SNMP profile (admins only). The central server then polls via SNMP on port 161 every
   60 s.
 - `vorlage` (template): name of a sensor template or ID of a built-in one (`std-ping`). No agent templates.
+- **Template sets in `vorlage` (from 1.0.17):** also the name of a set (`LANCOM GS-3510XP`) or its ID
+  (`satz-lancom-gs3510xp`); a template with the same name takes precedence. If the tenant adjusted the set, its version
+  applies. Sensors without a model binding are created right away. Sensors that apply only to certain models (as in
+  the LANCOM and HP sets) wait for the first successful SNMP query and are then created only if the system
+  description or sysObjectID matches the model; otherwise they are dropped. Agent sensors are skipped. The preview
+  shows per row how many sensors are created at once and how many wait.
 - **Prüfen** (check) shows OK or the error per line. **Übernehmen** (apply) only works when everything is error-free,
   and applies everything or nothing.
 - **Names that already exist in the tenant (from 1.0.16):** the preview asks per line in the column “Vorhanden”

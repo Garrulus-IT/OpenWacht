@@ -863,6 +863,16 @@ func (s *Server) pollSNMP(ctx context.Context, c claimedSNMP) {
 	if stored && pollErr == nil && len(oids) > 0 {
 		s.recordOIDs(ctx, oids, snap, prev, counterReset)
 	}
+	if stored && pollErr == nil {
+		// 1.0.17: Sensoren eines Vorlagensatzes aus dem Import, die auf die
+		// Systemdaten gewartet haben (nur passende Modelle).
+		var n int
+		if err := s.pool.QueryRow(context.WithoutCancel(ctx), `SELECT openwacht.pending_set_apply($1)`, c.id).Scan(&n); err != nil {
+			slog.Warn("SNMP: wartende Sensoren aus dem Import nicht angelegt", "quelle", c.id, "fehler", err)
+		} else if n > 0 {
+			slog.Info("SNMP: Sensoren aus dem Import angelegt", "quelle", c.id, "anzahl", n)
+		}
+	}
 }
 
 func parseLiteral(host string) (netip.Addr, error) { return netip.ParseAddr(host) }

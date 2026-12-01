@@ -22,6 +22,10 @@ package zentrale
 //     Vorlagen auch über ihre ID (std-…).
 //   - Eine Vorlage je Zeile. Agent-Vorlagen gehen nicht (neue Geräte haben
 //     keinen Agent), SNMP-Vorlagen nur mit Profil.
+//   - 1.0.17: In der Spalte vorlage auch ein Vorlagensatz (Name oder satz-…;
+//     eine Vorlage gleichen Namens geht vor). Einträge für bestimmte Modelle
+//     warten auf die erste SNMP-Abfrage (pending_set_sensors), Einträge für
+//     den Agent werden übersprungen.
 
 import (
 	"context"
@@ -306,6 +310,7 @@ type importer struct {
 	groups       map[string]string // Pfad (klein) → ID
 	profiles     map[string]string // Name (klein) → ID, nächster Mandant
 	templates    map[string]vorlageOut
+	sets         map[string]importSatz          // 1.0.17: Name oder satz-… (klein)
 	existing     map[string][]vorhandenesGeraet // Gerätenamen im Mandanten (klein)
 	seen         map[string]int                 // Namen in der Datei → Zeile
 	choice       map[string]string              // Auswahl für vorhandene Namen
@@ -315,6 +320,12 @@ type importer struct {
 }
 
 type vorhandenesGeraet struct{ id, name string }
+
+// importSatz: ein Vorlagensatz, wie er für den Mandanten gilt (1.0.17).
+type importSatz struct {
+	name  string
+	items []vorlageOut
+}
 
 // rowResult: was mit einer Zeile geschehen ist.
 type rowResult struct {
@@ -326,7 +337,7 @@ type rowResult struct {
 
 func (s *Server) newImporter(ctx context.Context, tx pgx.Tx, tenant string) (*importer, error) {
 	imp := &importer{s: s, tenant: tenant, groups: map[string]string{}, profiles: map[string]string{},
-		templates: map[string]vorlageOut{}, existing: map[string][]vorhandenesGeraet{}, seen: map[string]int{}}
+		templates: map[string]vorlageOut{}, sets: map[string]importSatz{}, existing: map[string][]vorhandenesGeraet{}, seen: map[string]int{}}
 	// Gruppenpfade des Mandanten (höchstens 4 Ebenen).
 	rows, err := tx.Query(ctx, `WITH RECURSIVE g AS (
 			SELECT id, name::text AS path, 1 AS depth FROM openwacht.device_groups WHERE tenant_id = $1 AND parent_id IS NULL
@@ -404,6 +415,9 @@ func (s *Server) newImporter(ctx context.Context, tx pgx.Tx, tenant string) (*im
 	if err := eigeneFassung.Err(); err != nil {
 		return nil, err
 	}
+	if err := imp.loadSets(ctx, tx); err != nil {
+		return nil, err
+	}
 	rows, err = tx.Query(ctx, `SELECT id::text, name FROM openwacht.devices WHERE tenant_id = $1 ORDER BY id`, tenant)
 	if err != nil {
 		return nil, err
@@ -421,6 +435,153 @@ func (s *Server) newImporter(ctx context.Context, tx pgx.Tx, tenant string) (*im
 		imp.existing[k] = append(imp.existing[k], d)
 	}
 	return imp, nil
+}
+
+// loadSets (1.0.17): eingebaute Sätze über ID und Name, statt ihrer die
+// angepasste Fassung des Mandanten; eigene Sätze des Mandanten und darüber
+// über den Namen, der nächstgelegene Mandant gewinnt und geht vor.
+func (imp *importer) loadSets(ctx context.Context, tx pgx.Tx) error {
+	for _, b := range builtinSets {
+		s := importSatz{b.Name, b.Sensoren}
+		imp.sets[strings.ToLower(b.ID)] = s
+		imp.sets[strings.ToLower(b.Name)] = s
+	}
+	rows, err := tx.Query(ctx, `SELECT id::text, builtin_id, name, items FROM openwacht.sensor_template_sets
+		WHERE tenant_id = $1 AND builtin_id IS NOT NULL`, imp.tenant)
+	if err != nil {
+		return err
+	}
+	type satzRow struct {
+		id, werk, name string
+		raw            []byte
+	}
+	fassungen, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (satzRow, error) {
+		var r satzRow
+		err := row.Scan(&r.id, &r.werk, &r.name, &r.raw)
+		return r, err
+	})
+	if err != nil {
+		return err
+	}
+	for _, r := range fassungen {
+		items, err := setItemsOut(r.id, r.raw)
+		if err != nil {
+			return err
+		}
+		s := importSatz{r.name, items}
+		imp.sets[strings.ToLower(r.werk)] = s
+		if b, ok := builtinSet(r.werk); ok {
+			imp.sets[strings.ToLower(b.Name)] = s
+		}
+	}
+	rows, err = tx.Query(ctx, `WITH RECURSIVE a AS (
+			SELECT id, parent_id, 0 AS depth FROM openwacht.tenants WHERE id = $1
+			UNION ALL
+			SELECT t.id, t.parent_id, a.depth + 1 FROM openwacht.tenants t JOIN a ON t.id = a.parent_id WHERE a.depth < 64)
+		SELECT DISTINCT ON (lower(s.name)) s.id::text, '', s.name, s.items
+		FROM openwacht.sensor_template_sets s JOIN a ON a.id = s.tenant_id
+		WHERE s.builtin_id IS NULL
+		ORDER BY lower(s.name), a.depth, s.id`, imp.tenant)
+	if err != nil {
+		return err
+	}
+	eigene, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (satzRow, error) {
+		var r satzRow
+		err := row.Scan(&r.id, &r.werk, &r.name, &r.raw)
+		return r, err
+	})
+	if err != nil {
+		return err
+	}
+	for _, r := range eigene {
+		items, err := setItemsOut(r.id, r.raw)
+		if err != nil {
+			return err
+		}
+		imp.sets[strings.ToLower(r.name)] = importSatz{r.name, items}
+	}
+	return nil
+}
+
+// importEintrag: ein geprüfter Eintrag eines Satzes, Ziel schon mit Adresse.
+type importEintrag struct {
+	Name         string          `json:"name"`
+	Typ          string          `json:"typ"`
+	Ziel         json.RawMessage `json:"ziel"`
+	Intervall    int             `json:"intervall"`
+	Kennfarbe    string          `json:"kennfarbe,omitempty"`
+	Fehlversuche int             `json:"fehlversuche,omitempty"`
+	Modelle      []string        `json:"modelle,omitempty"`
+}
+
+// importSatzPlan: was ein Satz an einem neuen Gerät anlegt.
+type importSatzPlan struct {
+	name           string
+	sofort, warten []importEintrag
+	ohneAgent      int
+}
+
+// planSet prüft die Einträge eines Satzes für ein neues Gerät wie das
+// Anlegen einer Vorlage; Agent-Einträge zählen nur als übersprungen.
+func (imp *importer) planSet(s importSatz, addr *string, profile string) (*importSatzPlan, error) {
+	p := &importSatzPlan{name: s.name}
+	for _, t := range s.items {
+		if checks.IsAgentKind(t.Typ) {
+			p.ohneAgent++
+			continue
+		}
+		if checks.IsSNMPKind(t.Typ) && profile == "" {
+			return nil, badRequest("Vorlagensatz „" + s.name + "“ braucht SNMP: bitte ein Profil angeben.")
+		}
+		raw := []byte(t.Ziel)
+		if checks.UsesPlaceholder(raw) {
+			if addr == nil {
+				return nil, badRequest("Vorlagensatz „" + s.name + "“ braucht die Adresse des Geräts.")
+			}
+			raw = checks.Substitute(raw, *addr)
+		}
+		spec, err := checks.Parse(t.Typ, raw)
+		if err != nil {
+			return nil, badRequest("Vorlagensatz „" + s.name + "“, Sensor „" + t.Name + "“ passt nicht: " + err.Error() + ".")
+		}
+		for _, a := range spec.LiteralAddrs() {
+			if !imp.s.guard.Allowed(a) {
+				return nil, badRequest("Adresse " + a.String() + " ist für Sensoren nicht freigegeben.")
+			}
+		}
+		target, err := json.Marshal(spec)
+		if err != nil {
+			return nil, err
+		}
+		e := importEintrag{Name: templateSensorName(t.Name), Typ: t.Typ, Ziel: target, Intervall: t.Intervall, Modelle: t.Modelle}
+		if t.Kennfarbe != nil {
+			e.Kennfarbe = *t.Kennfarbe
+		}
+		if t.Fehlversuche != nil {
+			e.Fehlversuche = *t.Fehlversuche
+		}
+		if len(t.Modelle) > 0 {
+			p.warten = append(p.warten, e)
+		} else {
+			p.sofort = append(p.sofort, e)
+		}
+	}
+	if len(p.sofort)+len(p.warten) == 0 {
+		return nil, badRequest("Vorlagensatz „" + s.name + "“ hat nur Sensoren für den Agent; neue Geräte haben noch keinen.")
+	}
+	return p, nil
+}
+
+// notiz: Hinweis für die Zeile.
+func (p *importSatzPlan) notiz() string {
+	n := fmt.Sprintf("Vorlagensatz „%s“: %d Sensoren angelegt", p.name, len(p.sofort))
+	if len(p.warten) > 0 {
+		n += fmt.Sprintf(", %d warten auf die erste SNMP-Abfrage (nur passende Modelle)", len(p.warten))
+	}
+	if p.ohneAgent > 0 {
+		n += fmt.Sprintf(", %d für den Agent übersprungen", p.ohneAgent)
+	}
+	return n + "."
 }
 
 func collectPairs(rows pgx.Rows, into map[string]string) error {
@@ -495,11 +656,20 @@ func (imp *importer) row(ctx context.Context, tx pgx.Tx, row importRow) (rowResu
 		}
 	}
 	var tmpl *vorlageOut
+	var plan *importSatzPlan
 	if row.template != "" {
-		t, ok := imp.templates[strings.ToLower(row.template)]
-		if !ok {
-			return res, badRequest("Vorlage „" + clipRunes(row.template, 60) + "“ nicht gefunden.")
+		_, ok := imp.templates[strings.ToLower(row.template)]
+		if s, isSet := imp.sets[strings.ToLower(row.template)]; !ok && isSet {
+			var err error
+			if plan, err = imp.planSet(s, addr, profile); err != nil {
+				return res, err
+			}
+		} else if !ok {
+			return res, badRequest("Vorlage oder Vorlagensatz „" + clipRunes(row.template, 60) + "“ nicht gefunden.")
 		}
+	}
+	if row.template != "" && plan == nil {
+		t := imp.templates[strings.ToLower(row.template)]
 		if checks.IsAgentKind(t.Typ) {
 			return res, badRequest("Vorlage „" + t.Name + "“ braucht einen Agent; neue Geräte haben noch keinen.")
 		}
@@ -515,7 +685,7 @@ func (imp *importer) row(ctx context.Context, tx pgx.Tx, row importRow) (rowResu
 	if res.action == vorhandenAktualisieren {
 		// Nur Adresse und Gruppe; leere Felder lassen den Wert, wie er ist.
 		// Profil und Vorlage gelten nur für neue Geräte.
-		if profile != "" || tmpl != nil {
+		if profile != "" || tmpl != nil || plan != nil {
 			res.note = "Profil und Vorlage gelten nur für neue Geräte und wurden nicht angewendet."
 		}
 		res.id = old[0].id
@@ -550,7 +720,7 @@ func (imp *importer) row(ctx context.Context, tx pgx.Tx, row importRow) (rowResu
 			return res, deleteAllError(err)
 		}
 	}
-	id, err := imp.create(ctx, sp, name, addr, group, profile, tmpl)
+	id, err := imp.create(ctx, sp, name, addr, group, profile, tmpl, plan)
 	if err != nil {
 		if rbErr := sp.Rollback(ctx); rbErr != nil {
 			return res, rbErr
@@ -563,8 +733,11 @@ func (imp *importer) row(ctx context.Context, tx pgx.Tx, row importRow) (rowResu
 	if profile != "" {
 		imp.withProfile++
 	}
-	if tmpl != nil {
+	if tmpl != nil || plan != nil {
 		imp.withTemplate++
+	}
+	if plan != nil {
+		res.note = plan.notiz()
 	}
 	if res.action == vorhandenNeu {
 		imp.replaced++
@@ -573,7 +746,8 @@ func (imp *importer) row(ctx context.Context, tx pgx.Tx, row importRow) (rowResu
 	return res, nil
 }
 
-func (imp *importer) create(ctx context.Context, tx pgx.Tx, name string, addr, group *string, profile string, tmpl *vorlageOut) (string, error) {
+func (imp *importer) create(ctx context.Context, tx pgx.Tx, name string, addr, group *string, profile string, tmpl *vorlageOut,
+	plan *importSatzPlan) (string, error) {
 	var id string
 	if err := tx.QueryRow(ctx, `INSERT INTO openwacht.devices (tenant_id, name, address, group_id) VALUES ($1, $2, $3, $4)
 		RETURNING id::text`, imp.tenant, name, addr, group).Scan(&id); err != nil {
@@ -623,6 +797,31 @@ func (imp *importer) create(ctx context.Context, tx pgx.Tx, name string, addr, g
 		if _, err := tx.Exec(ctx, `INSERT INTO openwacht.checks (device_id, name, kind, target, interval_s, enabled, origin)
 			VALUES ($1, $2, $3, $4, $5, true, $6)`, id, templateSensorName(tmpl.Name), tmpl.Typ, target, tmpl.Intervall, tmpl.Name); err != nil {
 			return "", err
+		}
+	}
+	if plan != nil {
+		for _, e := range plan.sofort {
+			var kennfarbe *string
+			if e.Kennfarbe != "" {
+				kennfarbe = &e.Kennfarbe
+			}
+			if _, err := tx.Exec(ctx, `INSERT INTO openwacht.checks (device_id, name, kind, target, interval_s, enabled, origin,
+					kennfarbe_id, fail_threshold)
+				VALUES ($1, $2, $3, $4, $5, true, $6, CASE WHEN openwacht.kennfarbe_allowed($7::uuid, $8::uuid) THEN $7::uuid END,
+					nullif($9::smallint, 0))
+				ON CONFLICT DO NOTHING`, id, e.Name, e.Typ, e.Ziel, e.Intervall, plan.name, kennfarbe, imp.tenant, e.Fehlversuche); err != nil {
+				return "", err
+			}
+		}
+		if len(plan.warten) > 0 {
+			items, err := json.Marshal(plan.warten)
+			if err != nil {
+				return "", err
+			}
+			if _, err := tx.Exec(ctx, `INSERT INTO openwacht.pending_set_sensors (device_id, tenant_id, origin, items)
+				VALUES ($1, $2, $3, $4)`, id, imp.tenant, plan.name, items); err != nil {
+				return "", err
+			}
 		}
 	}
 	return id, nil

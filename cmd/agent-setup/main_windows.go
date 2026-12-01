@@ -204,6 +204,10 @@ func (l *lauf) istInstalliert() {
 		els = append(els, &setup.Element{Art: setup.ArtFehler, Fett: l.T("arch_fremd_titel"),
 			Text: l.T("arch_fremd_text", l.befund.Arch, runtime.GOARCH, l.befund.Arch)})
 	case setup.Unklar:
+		if l.befund.NurReste(l.produkt) {
+			l.resteFragen()
+			return
+		}
 		if l.produkt == "" {
 			l.fehler(l.T("nicht_moeglich"), l.T("unklar_titel"), l.T("a_unklar_hand"))
 			return
@@ -761,6 +765,49 @@ func (l *lauf) fertig(neustart bool) {
 }
 
 // --- Entfernen ------------------------------------------------------------------
+
+// resteFragen (1.0.17): Dienst ohne Paket und Programmdatei. Das Setup
+// entfernt Dienst, geplante Aufgabe und Ereignisquelle und richtet danach neu
+// ein; die Registrierung bleibt.
+func (l *lauf) resteFragen() {
+	l.a.Zeige(&setup.Seite{Titel: l.T("a_reste_titel"),
+		Elemente: []*setup.Element{{Art: setup.ArtText, Text: l.T("a_reste_text")}},
+		Weiter:   l.T("a_reste_knopf"), Abbrechen: l.T("abbrechen"), BeiAbbrechen: l.beenden,
+		BeiWeiter: l.resteEntfernen,
+	})
+}
+
+func (l *lauf) resteEntfernen() {
+	schritte := &setup.Element{Art: setup.ArtSchritte, Schritte: []setup.Schritt{{Text: l.T("a_reste_st")}}}
+	prot := &setup.Element{Art: setup.ArtProtokoll, Text: l.T("protokoll"), Hoehe: 96}
+	l.a.Zeige(&setup.Seite{Titel: l.T("a_reste_titel"), Elemente: []*setup.Element{schritte, prot}})
+	l.a.Sperren(true)
+	l.protokoll = setup.NeuesProtokoll("OpenWacht-Agent-Setup", func(z string) { l.a.ImFenster(func() { l.a.Anhaengen(prot, z) }) })
+	go func() {
+		runtime.LockOSThread()
+		p := l.protokoll
+		l.a.ImFenster(func() { schritte.Schritte[0].Zustand = setup.Laeuft; l.a.Neuzeichnen() })
+		p.Zeile("Reste ohne Paket und Programmdatei: Dienst %s und geplante Aufgabe entfernen", dienstName)
+		err := agent.RemoveService()
+		l.a.ImFenster(func() {
+			l.a.Sperren(false)
+			if err != nil {
+				p.Zeile("Fehler: %v", err)
+				setup.Ereignis(quelle, "OpenWacht Agent Setup: "+err.Error())
+				l.fehler(l.T("fehler_titel"), l.T("fehler_allgemein"), err.Error())
+				return
+			}
+			p.Zeile("Reste entfernt")
+			l.erkennen()
+			if l.lage != setup.NichtInstalliert {
+				l.fehler(l.T("nicht_moeglich"), l.T("unklar_titel"), l.T("a_reste_noch"))
+				return
+			}
+			l.modus = setup.ModusNeu
+			l.willkommen()
+		})
+	}()
+}
 
 func (l *lauf) entfernenFragen() {
 	reg := &setup.Element{Art: setup.ArtKasten, Text: l.T("a_ent_reg")}

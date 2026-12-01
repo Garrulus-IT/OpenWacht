@@ -72,6 +72,14 @@ type Befund struct {
 	Dienst bool
 }
 
+// NurReste (1.0.17): Der Dienst ist eingetragen, aber es gibt weder ein
+// installiertes Paket noch die Programmdatei, etwa nach einer abgebrochenen
+// Installation. Dann kann das Setup die Reste selbst entfernen; der Befehl
+// „openwacht-agent paket-entfernen“ geht ohne Programmdatei nicht.
+func (b Befund) NurReste(produkt string) bool {
+	return b.Dienst && produkt == "" && b.MSI.Null() && b.Datei.Null()
+}
+
 // Installiert: Es gibt Spuren einer Installation.
 func (b Befund) Installiert() bool { return !b.MSI.Null() || !b.Datei.Null() || b.Dienst }
 

@@ -95,6 +95,12 @@ service again), **Set up again** (a new token replaces the registration, choose 
 self-update of the agent, and no second copy for a different architecture. The entry in “Apps and Features” stays the
 one of the MSI; removing works there too.
 
+**Remains of an interrupted installation (from 1.0.17):** If only the service `openwacht-agent` is still registered,
+but neither the package nor the program file is there, setup offers “Reste entfernen” (remove remains): it removes
+the service, the scheduled update task and the event source and then sets up the agent again. The registration in
+the data folder stays. Up to 1.0.16 setup suggested `openwacht-agent paket-entfernen` for this, which does not run
+without the program file.
+
 What the setup protects: it unpacks the MSI into a new folder with a random name under `C:\ProgramData` that only
 SYSTEM and administrators may read, checks the file through the same handle against the embedded SHA-256 and keeps it
 locked until the end. **The embedded checksum protects against swapping after unpacking; authenticity comes from the

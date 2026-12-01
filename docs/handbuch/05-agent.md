@@ -96,6 +96,11 @@ Dateien und den Dienst neu), **Neu einrichten** (neues Token ersetzt die Registr
 nicht nach einem Selbst-Update des Agents, und keine zweite Fassung für eine andere Architektur. Den Eintrag in „Apps
 und Features“ behält das MSI; Entfernen geht auch dort.
 
+**Reste einer abgebrochenen Installation (ab 1.0.17):** Ist nur noch der Dienst `openwacht-agent` eingetragen, aber
+weder das Paket noch die Programmdatei da, bietet das Setup „Reste entfernen“ an: Es entfernt Dienst, geplante
+Aufgabe für Updates und Ereignisquelle und richtet den Agent danach neu ein. Die Registrierung im Datenordner bleibt.
+Bis 1.0.16 empfahl das Setup dafür `openwacht-agent paket-entfernen`, das ohne Programmdatei nicht läuft.
+
 Was das Setup schützt: Es entpackt das MSI in einen neuen Ordner unter `C:\ProgramData` mit zufälligem Namen, den nur
 SYSTEM und Administratoren lesen dürfen, prüft die Datei über dasselbe Handle gegen die eingebettete SHA-256 und hält
 sie bis zum Ende gesperrt. **Die eingebettete Prüfsumme schützt gegen Tausch nach dem Entpacken; die Echtheit kommt von
