@@ -96,7 +96,7 @@ func run(args []string) error {
 	out := fs.String("out", "dist", "Ausgabeordner (darin je Betriebssystem ein Ordner: linux, windows …)")
 	noWeb := fs.Bool("ohne-web", false, "Web-Oberfläche nicht bauen (vorhandenen Stand einbetten)")
 	msiNew := fs.Bool("msi-neu", false, "nach dem Authenticode-Signieren: MSI aus den (signierten) Agents neu bauen, dann SHA256SUMS neu")
-	docker := fs.Bool("docker", false, "zusätzlich dist/docker anlegen: Kontext für das Image der Zentrale (deploy/docker)")
+	onlyCompose := fs.Bool("compose", false, "nur deploy/docker/compose.yaml aus Vorlage und Skripten neu schreiben")
 	pkgNew := fs.Bool("pakete-neu", false, "nach dem Signieren (MSI, .sig der Agents): Paket der Zentrale mit den Downloads neu bauen, dann SHA256SUMS neu")
 	sumsNew := fs.Bool("summen-neu", false, "nur SHA256SUMS für die dort genannten Dateien neu berechnen (nach dem Signieren der MSI)")
 	setupNew := fs.Bool("setup-neu", false, "nach dem Signieren der MSI: Setup-Programme aus den signierten Programmen und dem signierten MSI neu bauen, dann SHA256SUMS neu")
@@ -112,6 +112,9 @@ func run(args []string) error {
 	}
 	if !safeValue.MatchString(*ver) {
 		return fmt.Errorf("ungültige Version %q", *ver)
+	}
+	if *onlyCompose {
+		return writeCompose(*ver)
 	}
 	if *msiNew || *sumsNew || *pkgNew || *setupNew {
 		return afterSigning(*out, *ver, *msiNew, *pkgNew, *setupNew)
@@ -197,6 +200,12 @@ func run(args []string) error {
 			return fmt.Errorf("Debian-Paket für %s: %w", t, err)
 		}
 		built[t.os] = append(built[t.os], deb)
+		// Container-Abbild (Docker, ab 1.0.18) mit denselben Downloads.
+		img, err := buildOCI(dir, outputName("openwacht-zentrale", t), t.arch, *ver, mtime, *out)
+		if err != nil {
+			return fmt.Errorf("Container-Abbild für %s: %w", t, err)
+		}
+		built[t.os] = append(built[t.os], img)
 	}
 	for _, t := range targets {
 		if !slices.Contains(windowsZentraleTargets, t) {
@@ -223,10 +232,6 @@ func run(args []string) error {
 		if err := writeChecksums(dir, append(built[o], sb)); err != nil {
 			return err
 		}
-	}
-	if *docker {
-		fmt.Printf("Docker-Kontext: %s\n", filepath.Join(*out, "docker"))
-		return writeDockerContext(*out)
 	}
 	return nil
 }
@@ -458,7 +463,7 @@ func buildWeb() error {
 
 // isPackage: Pakete und Installer (keine Go-Binaries für die Stückliste).
 func isPackage(name string) bool {
-	for _, ext := range []string{".deb", ".rpm", ".msi", ".zip"} {
+	for _, ext := range []string{".deb", ".rpm", ".msi", ".zip", ".oci.tar"} {
 		if strings.HasSuffix(name, ext) {
 			return true
 		}
@@ -565,6 +570,11 @@ func afterSigning(out, ver string, msi, pkg, setupNeu bool) error {
 				return err
 			}
 			add("linux", deb)
+			img, err := buildOCI(dir, bin, t.arch, ver, mtime, root)
+			if err != nil {
+				return err
+			}
+			add("linux", img)
 		}
 		wdir := filepath.Join(root, "windows")
 		for _, t := range windowsZentraleTargets {
@@ -577,11 +587,6 @@ func afterSigning(out, ver string, msi, pkg, setupNeu bool) error {
 				return err
 			}
 			add("windows", z)
-		}
-	}
-	if _, err := os.Stat(filepath.Join(root, "docker", "Dockerfile")); err == nil && pkg {
-		if err := writeDockerContext(root); err != nil {
-			return err
 		}
 	}
 	for _, o := range systemOrdner {

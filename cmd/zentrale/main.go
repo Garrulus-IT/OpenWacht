@@ -63,7 +63,12 @@ const usage = `Aufruf: openwacht-zentrale <befehl> [optionen]
 Befehle:
   installieren Zentrale einrichten oder aktualisieren (root, mehrfach ausführbar; ruft das Debian-Paket auf)
   einrichtungslink  neuen Link für den Einrichtungsassistenten im Browser ausgeben (root)
-  dienst       Betrieb ohne systemd (Docker, Windows): Schlüssel anlegen, migrieren, starten (-daten <ordner>)
+  container    Betrieb mit Docker (deploy/docker/compose.yaml): Geheimnisse aus /geheim/app, Sicherung vor
+               Migrationen, migrieren, starten; Einrichtung und alles Weitere im Browser
+  container-traps  Trap-Dienst im eigenen Container (Port 162/udp, Trap-Schlüssel aus /geheim/traps)
+  betriebsart-zuruecksetzen  Notausgang: Betriebsart „hinter einem Reverse Proxy“ verwerfen, die Zentrale
+               macht danach wieder HTTPS selbst (OPENWACHT_DB_EIGENTUEMER oder im Container)
+  dienst       Betrieb ohne systemd (Windows): Schlüssel anlegen, migrieren, starten (-daten <ordner>)
   dienst-einrichten  Windows: Zentrale als Dienst OpenWacht-Zentrale einrichten (Administrator)
   dienst-entfernen   Windows: Dienst OpenWacht-Zentrale entfernen
   https-umstieg  ältere Installation (Reverse Proxy) auf HTTPS der Zentrale umstellen (root, -adressen)
@@ -138,6 +143,12 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		err = cmdInstall(ctx, args[1:], stdout)
 	case "einrichtungslink":
 		err = cmdSetupLink(ctx, args[1:], stdout)
+	case "container":
+		err = cmdContainer(ctx, args[1:], stdout)
+	case "container-traps":
+		err = cmdContainerTraps(ctx, args[1:])
+	case "betriebsart-zuruecksetzen":
+		err = cmdResetMode(ctx, args[1:], stdout)
 	case "dienst":
 		err = dienstStarten(ctx, args[1:], stdout)
 	case "dienst-einrichten":
@@ -678,15 +689,76 @@ func cmdServe(ctx context.Context, args []string) error {
 	if fileTLS && (*certFile == "" || *certKey == "") {
 		return errors.New("-tls-zertifikat und -tls-schluessel nur zusammen")
 	}
+	dsn := os.Getenv("OPENWACHT_DB")
+	if dsn == "" {
+		return errors.New("Umgebungsvariable OPENWACHT_DB ist nicht gesetzt")
+	}
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	if err := zentrale.CheckAppRole(ctx, pool); err != nil {
+		return err
+	}
+
+	// Betriebsart (1.0.18): Startoptionen gehen vor (TLS aus Dateien,
+	// -basis-url, -adresse auf Loopback ohne TLS). Sonst gilt, was unter
+	// Einstellungen › Installation gespeichert ist: hinter einem Reverse
+	// Proxy auf der dort genannten Adresse ohne TLS, sonst HTTPS der Zentrale.
+	plainOpt := false
+	if set["adresse"] && !fileTLS {
+		if host, _, err := net.SplitHostPort(*addr); err == nil {
+			if ip, err := netip.ParseAddr(host); err == nil && ip.IsLoopback() {
+				plainOpt = true
+			}
+		}
+	}
+	modeFromStart := fileTLS || set["basis-url"] || plainOpt
+	proxyDB := false
+	if !modeFromStart {
+		open, err := zentrale.SetupOpen(ctx, pool)
+		if err != nil {
+			return fmt.Errorf("Zustand der Einrichtung: %w (Migrationen gelaufen?)", err)
+		}
+		if !open {
+			b, err := zentrale.ReadBetrieb(ctx, pool)
+			if err != nil {
+				return fmt.Errorf("Betriebsart: %w", err)
+			}
+			if b.ProxyURL != "" {
+				proxyDB = true
+				*base = b.ProxyURL
+				set["basis-url"] = true
+				if imContainer {
+					// Im Container lauscht die Zentrale für den Proxy immer auf
+					// 8080; wohin der Port nach außen geht, legt compose.yaml fest.
+					*addr = containerProxy
+				} else {
+					*addr = b.ProxyAdresse
+				}
+				trusted = append(trusted, b.ProxyNetze()...)
+				slog.Info("Betriebsart aus den Einstellungen: hinter einem Reverse Proxy", "adresse", *addr, "basis", *base)
+			}
+		}
+	}
+
 	ln, fromSystemd, err := listenSystemdTCP()
 	if err != nil {
 		return err
 	}
-	if fromSystemd && set["adresse"] {
+	if fromSystemd && proxyDB {
+		// Port 443 von openwacht-zentrale.socket gehört dem Betrieb mit
+		// eigenem HTTPS; hinter einem Proxy werden Verbindungen dort sofort
+		// geschlossen statt zu hängen.
+		go refuseSocket(ln)
+		defer ln.Close()
+		fromSystemd = false
+	} else if fromSystemd && set["adresse"] {
 		ln.Close()
 		return errors.New("-adresse nicht zusammen mit dem Socket von systemd (openwacht-zentrale.socket)")
 	}
-	plain := false
+	plain := proxyDB
 	if !fromSystemd {
 		host, _, err := net.SplitHostPort(*addr)
 		if err != nil {
@@ -705,19 +777,6 @@ func cmdServe(ctx context.Context, args []string) error {
 	listenPort := ""
 	if _, p, err := net.SplitHostPort(ln.Addr().String()); err == nil {
 		listenPort = p
-	}
-
-	dsn := os.Getenv("OPENWACHT_DB")
-	if dsn == "" {
-		return errors.New("Umgebungsvariable OPENWACHT_DB ist nicht gesetzt")
-	}
-	pool, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		return err
-	}
-	defer pool.Close()
-	if err := zentrale.CheckAppRole(ctx, pool); err != nil {
-		return err
 	}
 	// Einrichtung offen: erst den Assistenten ausliefern, danach im selben
 	// Prozess und auf demselben Socket in den Normalbetrieb wechseln.
@@ -756,7 +815,7 @@ func cmdServe(ctx context.Context, args []string) error {
 	// Zentrale nach Exit-Code 75 wieder startet (Restart=on-failure).
 	restartCh := make(chan struct{}, 1)
 	var restartFn func()
-	if os.Getenv("INVOCATION_ID") != "" {
+	if os.Getenv("INVOCATION_ID") != "" || imContainer {
 		restartFn = func() {
 			select {
 			case restartCh <- struct{}{}:
@@ -770,7 +829,9 @@ func cmdServe(ctx context.Context, args []string) error {
 		}
 		for _, n := range inst.Names {
 			o := "https://" + hostForURL(n)
-			if listenPort != "" && listenPort != "443" {
+			if zentrale.PortAussen > 0 {
+				o = zentrale.HTTPSURL(n)
+			} else if listenPort != "" && listenPort != "443" {
 				o += ":" + listenPort
 			}
 			origins = append(origins, o)
@@ -791,6 +852,9 @@ func cmdServe(ctx context.Context, args []string) error {
 		if err != nil {
 			return fmt.Errorf("-agent-adresse: %w", err)
 		}
+		if agentPortAussen > 0 {
+			port = strconv.Itoa(agentPortAussen)
+		}
 		agentURL = "https://" + net.JoinHostPort(names[0], port)
 	}
 	// Gesetzte Startoptionen gewinnen über die Seite Einstellungen (Etappe 19).
@@ -809,7 +873,8 @@ func cmdServe(ctx context.Context, args []string) error {
 		CPUWarn: off(*cpuWarn), CPUCrit: off(*cpuCrit), DeadManURL: deadManURL,
 		SettingsFromDB: true, Pinned: pinned, HTTPS: httpsStore, Origins: origins, Restart: restartFn,
 		AuditFile: *auditFile, AuditSyslog: auditSys, SecurityContacts: secContacts, SecurityTxtOff: !*secTxt,
-		ZentraleUpdateDir: zentraleUpdateAblage(), Downloads: downloadsOrdner()}, pool, key)
+		ZentraleUpdateDir: zentraleUpdateAblage(), Downloads: downloadsOrdner(),
+		Container: imContainer, ModeFromStartOptions: modeFromStart}, pool, key)
 	if err != nil {
 		return err
 	}
@@ -820,6 +885,9 @@ func cmdServe(ctx context.Context, args []string) error {
 	}
 	if err := srv.ReloadSettings(ctx); err != nil {
 		return fmt.Errorf("Einstellungen laden: %w", err)
+	}
+	if err := zentrale.LoadTrustRoots(ctx, pool); err != nil {
+		return fmt.Errorf("eigene Wurzeln laden: %w", err)
 	}
 	if err := srv.InitAgentCA(ctx); err != nil {
 		return err
@@ -1041,7 +1109,7 @@ func runSetup(ctx context.Context, pool *pgxpool.Pool, key []byte, q *connQueue,
 	errc := make(chan error, 1)
 	switch {
 	case dbTLS:
-		if err := zentrale.EnsureSetupCert(ctx, pool, key, zentrale.HostNames()); err != nil {
+		if err := zentrale.EnsureSetupCert(ctx, pool, key, setupNamen()); err != nil {
 			return fmt.Errorf("vorläufiges Zertifikat: %w", err)
 		}
 		h, err := zentrale.LoadHTTPS(ctx, pool, key)
@@ -1096,7 +1164,37 @@ func hostForURL(n string) string {
 	return n
 }
 
-// errRestart: Die Zentrale beendet sich für einen Neustart durch systemd.
+// setupNamen: Namen für das vorläufige Zertifikat; im Container zuerst die
+// des Docker-Hosts (OPENWACHT_NAMEN), die Namen im Container kennt der
+// Browser nicht.
+func setupNamen() []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, n := range append(append([]string{}, containerNamen...), zentrale.HostNames()...) {
+		if !seen[n] && len(out) < 16 {
+			seen[n] = true
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
+// refuseSocket schließt jede Verbindung auf dem Socket von systemd, solange
+// die Zentrale hinter einem Reverse Proxy läuft: Wer die alte Adresse
+// aufruft, bekommt sofort einen Fehler statt einer hängenden Verbindung.
+func refuseSocket(ln net.Listener) {
+	slog.Info("hinter einem Proxy: Port von openwacht-zentrale.socket wird nicht bedient, Verbindungen werden geschlossen", "port", ln.Addr().String())
+	for {
+		c, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		c.Close()
+	}
+}
+
+// errRestart: Die Zentrale beendet sich für einen Neustart durch systemd
+// (im Container startet `container` sie im selben Prozess neu).
 var errRestart = errors.New("Neustart angefordert")
 
 // names0: erster Name der Zentrale (für den Syslog-Kopf).

@@ -216,9 +216,18 @@ func leafTemplate(names []string, validity time.Duration, now time.Time) (*x509.
 		return nil, err
 	}
 	dns, ips := splitNames(names)
+	// CN nur mit einem DNS-Namen (1.0.18, wie OpenPforte): OpenSSL (curl und
+	// viele Werkzeuge) prüft einen CN, der wie ein Hostname aussieht, gegen
+	// die DNS-Beschränkung der Wurzel. Eine IP-Adresse im CN fiel dort durch
+	// („permitted subtree violation“), obwohl sie als IP-Adresse im
+	// Zertifikat steht. Ohne CN gilt allein subjectAltName.
+	var subject pkix.Name
+	if len(dns) > 0 {
+		subject.CommonName = dns[0]
+	}
 	return &x509.Certificate{
 		SerialNumber: sn,
-		Subject:      pkix.Name{CommonName: names[0]},
+		Subject:      subject,
 		NotBefore:    now.Add(-5 * time.Minute),
 		NotAfter:     now.Add(validity),
 		KeyUsage:     x509.KeyUsageDigitalSignature,

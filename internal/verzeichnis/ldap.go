@@ -24,6 +24,8 @@ import (
 	"time"
 
 	"github.com/go-ldap/ldap/v3"
+
+	"github.com/garrulus-it/openwacht/internal/wurzeln"
 )
 
 // Config ist eine Anbindung.
@@ -90,6 +92,8 @@ func (c Config) tlsConfig(host string) (*tls.Config, error) {
 			return nil, errors.New("CA-Zertifikat ist kein gültiges PEM")
 		}
 		cfg.RootCAs = pool
+	} else {
+		cfg.RootCAs = wurzeln.Pool()
 	}
 	return cfg, nil
 }

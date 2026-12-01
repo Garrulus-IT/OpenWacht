@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import { api } from "./api";
 import { bestaetigungFertig, CodeFeld } from "./Bestaetigung";
 import { mitBasis } from "./basis";
+import { BetriebPanel, ContainerSicherungPanel, WurzelnPanel } from "./EinstellungenBetrieb";
 
 // Einstellungen → Installation und HTTPS (Etappe 21a).
 
@@ -25,6 +26,7 @@ interface Installation {
   sicherung: { uhr: number; tage: number };
   https: HttpsInfo;
   audit_tage: number | null;
+  container?: boolean;
 }
 
 // Audit-Log (Etappe 31): Prüfung der Hash-Kette, Export, Aufbewahrung.
@@ -222,10 +224,14 @@ export function InstallationPanels(props: {
             <dd>{d.namen?.join(", ") || "per Startoption"}</dd>
             <dt>Zeitzone</dt>
             <dd>{d.zeitzone}</dd>
-            <dt>Sicherung</dt>
-            <dd>
-              täglich {String(d.sicherung.uhr).padStart(2, "0")}:05, {d.sicherung.tage} Tage aufbewahren
-            </dd>
+            {!d.container && (
+              <>
+                <dt>Sicherung</dt>
+                <dd>
+                  täglich {String(d.sicherung.uhr).padStart(2, "0")}:05, {d.sicherung.tage} Tage aufbewahren
+                </dd>
+              </>
+            )}
             <dt>Audit-Log</dt>
             <dd>{auditText(d.audit_tage)} aufbewahren</dd>
           </dl>
@@ -235,20 +241,24 @@ export function InstallationPanels(props: {
               <span>Zeitzone</span>
               <input value={zone} onChange={(e) => setZone(e.target.value)} placeholder="Europe/Berlin" />
             </label>
-            <label className="feld">
-              <span>Sicherung, Uhrzeit</span>
-              <select value={uhr} onChange={(e) => setUhr(Number(e.target.value))}>
-                {Array.from({ length: 24 }, (_, i) => (
-                  <option key={i} value={i}>
-                    {String(i).padStart(2, "0")}:05
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="feld">
-              <span>Aufbewahren (Tage)</span>
-              <input inputMode="numeric" value={tage} onChange={(e) => setTage(Number(e.target.value.replace(/\D/g, "")) || 0)} />
-            </label>
+            {!d.container && (
+              <>
+                <label className="feld">
+                  <span>Sicherung, Uhrzeit</span>
+                  <select value={uhr} onChange={(e) => setUhr(Number(e.target.value))}>
+                    {Array.from({ length: 24 }, (_, i) => (
+                      <option key={i} value={i}>
+                        {String(i).padStart(2, "0")}:05
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="feld">
+                  <span>Aufbewahren (Tage)</span>
+                  <input inputMode="numeric" value={tage} onChange={(e) => setTage(Number(e.target.value.replace(/\D/g, "")) || 0)} />
+                </label>
+              </>
+            )}
             <label className="feld">
               <span>Audit-Log aufbewahren</span>
               <select value={auditTage ?? ""} onChange={(e) => setAuditTage(e.target.value === "" ? null : Number(e.target.value))}>
@@ -321,55 +331,60 @@ export function InstallationPanels(props: {
           </form>
         )}
       </Panel>
-      <Panel id="einst-sicherungen" titel="Sicherungen">
-        <p className="klein">
-          Ordner /var/backups/openwacht auf der Zentrale. Zurückholen: sudo openwacht-zentrale wiederherstellen (Runbook). Der Hauptschlüssel
-          gehört getrennt in den Passwortmanager.
-        </p>
-        {sicherungen === null ? null : sicherungen.length === 0 ? (
-          <p className="klein">Noch keine Sicherung gelaufen.</p>
-        ) : (
-          <table className="tabelle">
-            <thead>
-              <tr>
-                <th>Zeit</th>
-                <th>Datei</th>
-                <th>Größe</th>
-                <th>Zustand</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sicherungen.slice(0, alleSicherungen ? 30 : 3).map((b) => (
-                <tr key={b.beginn}>
-                  <td>{new Date(b.beginn).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })}</td>
-                  <td className="abdruck">{b.datei ?? "–"}</td>
-                  <td>{groesse(b.groesse)}</td>
-                  <td>
-                    {b.ok ? (
-                      b.geloescht ? (
-                        "gelöscht (Aufbewahrung)"
-                      ) : (
-                        "vorhanden"
-                      )
-                    ) : (
-                      <span className="meldung-text-fehler">Fehler: {b.meldung}</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-        {platz && <PlatzZeile platz={platz} letzte={sicherungen?.find((b) => b.ok && !b.geloescht)?.groesse ?? null} />}
-        {sicherungen !== null && sicherungen.length > 3 && (
+      <BetriebPanel Panel={Panel} />
+      <WurzelnPanel Panel={Panel} />
+      <ContainerSicherungPanel Panel={Panel} />
+      {!d.container && (
+        <Panel id="einst-sicherungen" titel="Sicherungen">
           <p className="klein">
-            <button type="button" className="knopf-text" aria-expanded={alleSicherungen} onClick={() => setAlleSicherungen(!alleSicherungen)}>
-              {alleSicherungen ? "Nur die letzten 3 zeigen" : `Ältere anzeigen (${Math.min(sicherungen.length, 30) - 3})`}
-            </button>
-            {" · "}vorhanden zusammen {groesse(sicherungen.filter((b) => b.ok && !b.geloescht).reduce((s, b) => s + (b.groesse ?? 0), 0))}
+            Ordner /var/backups/openwacht auf der Zentrale. Zurückholen: sudo openwacht-zentrale wiederherstellen (Runbook). Der Hauptschlüssel
+            gehört getrennt in den Passwortmanager.
           </p>
-        )}
-      </Panel>
+          {sicherungen === null ? null : sicherungen.length === 0 ? (
+            <p className="klein">Noch keine Sicherung gelaufen.</p>
+          ) : (
+            <table className="tabelle">
+              <thead>
+                <tr>
+                  <th>Zeit</th>
+                  <th>Datei</th>
+                  <th>Größe</th>
+                  <th>Zustand</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sicherungen.slice(0, alleSicherungen ? 30 : 3).map((b) => (
+                  <tr key={b.beginn}>
+                    <td>{new Date(b.beginn).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })}</td>
+                    <td className="abdruck">{b.datei ?? "–"}</td>
+                    <td>{groesse(b.groesse)}</td>
+                    <td>
+                      {b.ok ? (
+                        b.geloescht ? (
+                          "gelöscht (Aufbewahrung)"
+                        ) : (
+                          "vorhanden"
+                        )
+                      ) : (
+                        <span className="meldung-text-fehler">Fehler: {b.meldung}</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {platz && <PlatzZeile platz={platz} letzte={sicherungen?.find((b) => b.ok && !b.geloescht)?.groesse ?? null} />}
+          {sicherungen !== null && sicherungen.length > 3 && (
+            <p className="klein">
+              <button type="button" className="knopf-text" aria-expanded={alleSicherungen} onClick={() => setAlleSicherungen(!alleSicherungen)}>
+                {alleSicherungen ? "Nur die letzten 3 zeigen" : `Ältere anzeigen (${Math.min(sicherungen.length, 30) - 3})`}
+              </button>
+              {" · "}vorhanden zusammen {groesse(sicherungen.filter((b) => b.ok && !b.geloescht).reduce((s, b) => s + (b.groesse ?? 0), 0))}
+            </p>
+          )}
+        </Panel>
+      )}
       {audit && <AuditPanel Panel={Panel} a={audit} />}
       {agentCA && <AgentCAPanel Panel={Panel} a={agentCA} />}
       <Panel id="einst-https" titel="HTTPS">

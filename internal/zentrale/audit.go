@@ -36,6 +36,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/garrulus-it/openwacht/internal/wurzeln"
 )
 
 // AuditLine: ein exportierter Eintrag (eine JSON-Zeile).
@@ -236,6 +238,8 @@ func (s *Server) syslogConn(ctx context.Context) (net.Conn, error) {
 			return nil, errors.New("CA für Syslog nicht lesbar")
 		}
 		tc.RootCAs = pool
+	} else {
+		tc.RootCAs = wurzeln.Pool()
 	}
 	dctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()

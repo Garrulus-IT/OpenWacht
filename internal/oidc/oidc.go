@@ -24,6 +24,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/garrulus-it/openwacht/internal/wurzeln"
 )
 
 // Config einer Anbindung.
@@ -90,6 +92,8 @@ func (c Config) client() (*http.Client, error) {
 			return nil, errors.New("CA-Zertifikat nicht lesbar")
 		}
 		tc.RootCAs = pool
+	} else {
+		tc.RootCAs = wurzeln.Pool()
 	}
 	dial := c.Dial
 	if dial == nil {

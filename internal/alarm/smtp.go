@@ -32,6 +32,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/garrulus-it/openwacht/internal/wurzeln"
 )
 
 // SMTPConfig: Zugang zum Relay.
@@ -186,6 +188,8 @@ func (m *Mailer) sendOnce(ctx context.Context, c SMTPConfig, rcpts []string, msg
 		pool := x509.NewCertPool()
 		pool.AppendCertsFromPEM([]byte(c.CA))
 		tlsCfg.RootCAs = pool
+	} else {
+		tlsCfg.RootCAs = wurzeln.Pool()
 	}
 	if c.TLS == "tls" {
 		tc := tls.Client(conn, tlsCfg)

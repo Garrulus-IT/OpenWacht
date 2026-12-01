@@ -165,6 +165,15 @@ func Migrate(ctx context.Context, conn *pgx.Conn) (int, error) {
 	return n, nil
 }
 
+// Latest: Nummer der neuesten eingebetteten Migration.
+func Latest() (int, error) {
+	migs, err := Migrations()
+	if err != nil || len(migs) == 0 {
+		return 0, err
+	}
+	return migs[len(migs)-1].Version, nil
+}
+
 // Pending liefert die Zahl der noch nicht angewendeten Migrationen. Gibt es
 // die Migrationstabelle noch nicht (leere Datenbank), ist fresh wahr.
 // Ändert nichts an der Datenbank (für die Sicherung vor einem Update).

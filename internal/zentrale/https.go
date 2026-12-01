@@ -14,6 +14,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -247,6 +248,20 @@ func EnsureSetupCert(ctx context.Context, pool *pgxpool.Pool, master []byte, nam
 	}
 	_, err = pool.Exec(ctx, `SELECT openwacht.https_setup_init($1, $2, $3)`, sm.cert, sm.key, names)
 	return err
+}
+
+// PortAussen: Port, unter dem der Browser die Oberfläche erreicht, wenn er
+// nicht der ist, auf dem die Zentrale lauscht (Docker: Port des Docker-Hosts,
+// OPENWACHT_PORT). 0 oder 443 = Adresse ohne Port.
+var PortAussen int
+
+// HTTPSURL: Adresse der Oberfläche für einen Namen, mit PortAussen.
+func HTTPSURL(name string) string {
+	u := "https://" + hostForURL(name)
+	if PortAussen > 0 && PortAussen != 443 {
+		u += ":" + strconv.Itoa(PortAussen)
+	}
+	return u
 }
 
 // HostNames: Hostname und Adressen dieses Rechners ohne Loopback, für das
@@ -514,7 +529,7 @@ func (s *Server) handleInstallGet(w http.ResponseWriter, r *http.Request) {
 		}
 		out := map[string]any{"adresse": s.cfg.BaseURL.String(), "namen": in.Names, "zeitzone": zn,
 			"sicherung": map[string]int{"uhr": h, "tage": d}, "https": map[string]any{"aktiv": false},
-			"audit_tage": auditDays}
+			"audit_tage": auditDays, "container": s.cfg.Container}
 		if s.https != nil {
 			hi := s.https.info()
 			hi["aktiv"] = true
@@ -759,7 +774,7 @@ func (s *Server) handleAddressPut(w http.ResponseWriter, r *http.Request) {
 		fail(err)
 		return
 	}
-	base := "https://" + hostForURL(names[0])
+	base := HTTPSURL(names[0])
 	restart := s.cfg.Restart != nil
 	s.handle(w, r, "einstellungen adresse", func(ctx context.Context, tx pgx.Tx) (int, any, error) {
 		if _, err := tx.Exec(ctx, `SELECT openwacht.install_set_address($1, $2, $3, $4, $5, $6, $7)`,

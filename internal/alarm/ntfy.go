@@ -16,6 +16,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/garrulus-it/openwacht/internal/wurzeln"
 )
 
 // Freigegebene Benachrichtigungsziele
@@ -153,9 +155,11 @@ type Sender struct {
 
 // NewSender: ohne Proxy, ohne Weiterleitungen, mit festen Zeitlimits.
 func NewSender(t *Targets) *Sender {
+	dial := (&net.Dialer{Timeout: 10 * time.Second}).DialContext
 	tr := &http.Transport{
 		Proxy:                 nil,
-		DialContext:           (&net.Dialer{Timeout: 10 * time.Second}).DialContext,
+		DialContext:           dial,
+		DialTLSContext:        wurzeln.DialTLS(dial), // eigene Wurzeln der Installation, ohne Neustart
 		TLSHandshakeTimeout:   10 * time.Second,
 		ResponseHeaderTimeout: 15 * time.Second,
 		MaxIdleConns:          8,

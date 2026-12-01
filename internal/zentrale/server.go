@@ -150,9 +150,16 @@ type Config struct {
 	Origins []string
 	// Simulation: nur Klick-Demo, ersetzt Abfragen über das Netz (simulation.go).
 	Simulation Simulation
-	// Restart: Zentrale neu starten lassen (systemd startet sie wieder), z. B.
-	// nach einer neuen Adresse; nil = nicht möglich (ohne systemd).
+	// Restart: Zentrale neu starten lassen (systemd startet sie wieder bzw.
+	// im Container startet `container` sie im selben Prozess neu), z. B. nach
+	// einer neuen Adresse; nil = nicht möglich.
 	Restart func()
+	// Container: Betrieb mit `openwacht-zentrale container` (Docker); die
+	// Sicherung läuft dann im Container der Datenbank (ab 1.0.18).
+	Container bool
+	// ModeFromStartOptions: Betriebsart aus den Startoptionen (-basis-url,
+	// -adresse auf Loopback, -tls-zertifikat); die Seite zeigt sie nur an.
+	ModeFromStartOptions bool
 }
 
 func (c *Config) setDefaults() {
@@ -500,6 +507,13 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("PUT /api/v1/einstellungen/installation", protected(s.handleInstallPut))
 	mux.Handle("GET /api/v1/einstellungen/sicherungen", protected(s.handleBackupsGet))
 	mux.Handle("GET /api/v1/einstellungen/agent-ca", protected(s.handleAgentCAGet))
+	mux.Handle("GET /api/v1/einstellungen/betriebsart", protected(s.handleBetriebGet))
+	mux.Handle("PUT /api/v1/einstellungen/betriebsart", protected(s.handleBetriebPut))
+	mux.Handle("GET /api/v1/einstellungen/wurzeln", protected(s.handleWurzelnGet))
+	mux.Handle("PUT /api/v1/einstellungen/wurzeln", protected(s.handleWurzelnPut))
+	mux.Handle("GET /api/v1/einstellungen/container-sicherung", protected(s.handleSicherungGet))
+	mux.Handle("PUT /api/v1/einstellungen/container-sicherung", protected(s.handleSicherungPut))
+	mux.Handle("POST /api/v1/einstellungen/container-sicherung/jetzt", protected(s.handleSicherungJetzt))
 	mux.Handle("PUT /api/v1/einstellungen/adresse", protected(s.handleAddressPut))
 	mux.Handle("GET /api/v1/einstellungen/https", protected(s.handleHTTPSGet))
 	mux.Handle("PUT /api/v1/einstellungen/https", protected(s.handleHTTPSPut))

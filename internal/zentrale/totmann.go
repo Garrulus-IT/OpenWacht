@@ -33,6 +33,7 @@ import (
 	"time"
 
 	"github.com/garrulus-it/openwacht/internal/version"
+	"github.com/garrulus-it/openwacht/internal/wurzeln"
 )
 
 type deadMan struct {
@@ -70,6 +71,7 @@ func deadManClient() *http.Client {
 		Transport: &http.Transport{
 			Proxy:                 nil,
 			DialContext:           (&net.Dialer{Timeout: 5 * time.Second}).DialContext,
+			DialTLSContext:        wurzeln.DialTLS((&net.Dialer{Timeout: 5 * time.Second}).DialContext),
 			TLSHandshakeTimeout:   5 * time.Second,
 			ResponseHeaderTimeout: 10 * time.Second,
 			MaxIdleConns:          2,

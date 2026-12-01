@@ -166,3 +166,35 @@ func TestNormalizeNames(t *testing.T) {
 		t.Fatal("leere Liste angenommen")
 	}
 }
+
+// TestLeafOhneIPImCN: Mit nur IP-Adressen hat das Serverzertifikat keinen CN
+// (OpenSSL prüft einen CN wie 127.0.0.1 gegen die DNS-Beschränkung der Wurzel
+// und lehnt ab); mit DNS-Namen ist der erste der CN.
+func TestLeafOhneIPImCN(t *testing.T) {
+	now := time.Now()
+	for _, c := range []struct {
+		names []string
+		cn    string
+	}{{[]string{"127.0.0.1"}, ""}, {[]string{"10.0.0.5", "wacht.example"}, "wacht.example"}, {[]string{"wacht.example"}, "wacht.example"}} {
+		ca, err := NewHTTPSCA(c.names, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		m, err := ca.HTTPSLeaf(c.names, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if m.Leaf.Subject.CommonName != c.cn {
+			t.Errorf("%v: CN %q, erwartet %q", c.names, m.Leaf.Subject.CommonName, c.cn)
+		}
+		if _, err := m.Leaf.Verify(x509.VerifyOptions{Roots: poolOf(ca.Cert), DNSName: c.names[0]}); err != nil {
+			t.Errorf("%v: %v", c.names, err)
+		}
+	}
+}
+
+func poolOf(c *x509.Certificate) *x509.CertPool {
+	p := x509.NewCertPool()
+	p.AddCert(c)
+	return p
+}

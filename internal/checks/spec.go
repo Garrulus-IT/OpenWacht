@@ -21,6 +21,8 @@ import (
 	"slices"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/garrulus-it/openwacht/internal/wurzeln"
 )
 
 // Kinds: die erlaubten Check-Typen. Die Arten ab „dienst“ misst der Agent.
@@ -425,7 +427,7 @@ func checkURL(raw string) error {
 // roots: Systemzertifikate plus eigene CA.
 func (s *Spec) roots() (*x509.CertPool, error) {
 	if s.CAPEM == "" {
-		return nil, nil // Systemzertifikate
+		return wurzeln.Pool(), nil // Systemzertifikate (nil) bzw. dazu die eigenen Wurzeln der Installation
 	}
 	if len(s.CAPEM) > maxCAPEM {
 		return nil, errors.New("Eigene CA: höchstens 16 KiB")

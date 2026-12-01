@@ -118,6 +118,10 @@ func NewSetup(pool *pgxpool.Pool, key []byte, params *auth.Params) (*Setup, erro
 	return s, nil
 }
 
+// NeuerLinkHinweis: wie man einen neuen Einrichtungslink bekommt (Docker:
+// docker compose restart zentrale).
+var NeuerLinkHinweis = "sudo openwacht-zentrale einrichtungslink"
+
 // Done ist geschlossen, sobald die Einrichtung abgeschlossen ist.
 func (s *Setup) Done() <-chan struct{} { return s.done }
 
@@ -219,7 +223,7 @@ func (s *Setup) check(w http.ResponseWriter, r *http.Request, raw string) (strin
 		return "", false
 	}
 	if !ok {
-		writeError(w, http.StatusForbidden, "Der Einrichtungslink ist ungültig oder abgelaufen. Einen neuen gibt „sudo openwacht-zentrale einrichtungslink“ aus.")
+		writeError(w, http.StatusForbidden, "Der Einrichtungslink ist ungültig oder abgelaufen. Einen neuen gibt „"+NeuerLinkHinweis+"“ aus.")
 		return "", false
 	}
 	return hex.EncodeToString(h), true
@@ -636,7 +640,7 @@ func (s *Setup) handleFinish(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	baseURL := "https://" + hostForURL(names[0])
+	baseURL := HTTPSURL(names[0])
 	hour, days := int16(in.Sicherung.Uhr), int16(in.Sicherung.Tage)
 	_, err = s.pool.Exec(r.Context(), `SELECT openwacht.setup_finish($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
 		$13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)`,
