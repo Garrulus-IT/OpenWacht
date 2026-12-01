@@ -5,6 +5,10 @@ in German with a translation in brackets. Links point to the [English handbook](
 
 ## Unreleased
 
+- **Applying a template closes by itself.** When “Anwenden” (apply) of a template or template set has created
+  everything, the form closes; the message gives the number of sensors. Only if devices or sensors were skipped does
+  it stay open with the reasons. Clicking “Anwenden” on another set replaces a result that is still open instead of
+  leaving it.
 - **Topology as a layer plan.** The topology shows the network in fixed columns Internet → core → distribution →
   access → end devices, one band per tenant; quiet switches collapse into one row. At the top there is one line per
   cause; a cause is a failed device that others rest behind, or a watched port that is down where a device was last

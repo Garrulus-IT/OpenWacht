@@ -1036,12 +1036,13 @@ async function vorlagensaetze(page: Page, demo: Demo) {
   await saetze.locator("tr").filter({ hasText: "SwyxWare" }).getByRole("button", { name: "Anwenden" }).click();
   const form = page.locator("form").filter({ hasText: "„Swyx“ anwenden" });
   await form.getByLabel(/srv-tel01/).check();
-  await form.getByRole("button", { name: "Anlegen" }).click();
-  await form.getByRole("status").waitFor();
   await page.setViewportSize({ width: 1280, height: 1800 });
   await page.evaluate(() => window.scrollTo(0, 0));
   await foto(page, "vorlagensatz-anwenden", { element: form });
   await page.setViewportSize({ width: 1280, height: 800 });
+  // Alles angelegt: Das Formular schließt sich von selbst (1.0.17).
+  await form.getByRole("button", { name: "Anlegen" }).click();
+  await form.waitFor({ state: "detached" });
   const zustand: [string, string, string, string][] = [
     ["Swyx: Dienst SwyxServer", "ok", "Dienst läuft", ""],
     ["Swyx: Dienst ConfigDataStore", "ok", "Dienst läuft", ""],
