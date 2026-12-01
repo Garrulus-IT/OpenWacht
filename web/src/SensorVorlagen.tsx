@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "re
 import { api, type CheckTyp, type CheckZiel, type Geraet, type Gruppe, type Vorlage, type VorlagenSatz } from "./api";
 import { darfPflegen, mandantName, type Bereich } from "./bereich";
 import { CheckFormular, typText, zielText } from "./Checks";
-import { sichtFuer, useKennfarben, useVorlagen, type VorlagenListe } from "./SensorenReiter";
+import { modellText, nachHersteller, sichtFuer, useKennfarben, useVorlagen, type VorlagenListe } from "./SensorenReiter";
 import { Kennfarben } from "./Kennfarben";
 
 const intervallKurz = (s: number) => (s % 3600 === 0 ? `${s / 3600}\u00a0Std.` : s % 60 === 0 ? `${s / 60}\u00a0Min.` : `${s}\u00a0s`);
@@ -364,8 +364,14 @@ export function SensorVorlagen({ bereich, melden }: { bereich: Bereich; melden: 
                 </tr>
               </thead>
               <tbody>
-                {[...saetzeEigen, ...saetzeEingebaut].map((s, i) => (
-                  <tr key={s.id} className={i === saetzeEigen.length && i > 0 ? "zeile-trenner" : undefined}>
+                {nachHersteller([...saetzeEigen, ...saetzeEingebaut]).flatMap(([hersteller, gruppe]) => [
+                  <tr key={`h:${hersteller}`} className="zeile-hersteller">
+                    <th scope="colgroup" colSpan={3}>
+                      {hersteller} <span className="klein">({gruppe.length})</span>
+                    </th>
+                  </tr>,
+                  ...gruppe.map((s) => (
+                  <tr key={s.id}>
                     <td className="name">
                       {s.name}
                       {s.mandant_id && !s.werk_id && <span className="marke">eigen</span>}
@@ -378,7 +384,11 @@ export function SensorVorlagen({ bereich, melden }: { bereich: Bereich; melden: 
                       {s.mandant_id && bereich.mehrere && <span className="mandant-marke">{mandantName(bereich, s.mandant_id)}</span>}
                     </td>
                     <td className="klein umbruch">
-                      {s.modelle && s.modelle.length > 0 && <span className="marke">nur {s.modelle.join(", ")}</span>}{" "}
+                      {modellText(s.modelle) && (
+                        <span className="marke" title={s.modelle!.join(", ")}>
+                          {modellText(s.modelle)}
+                        </span>
+                      )}{" "}
                       <span className="satz-anzahl">{s.sensoren.length} Sensoren:</span>{" "}
                       {s.sensoren.map((v) => v.name.replace(/^[^:]+:\s*/, "")).join(" · ")}
                     </td>
@@ -410,7 +420,8 @@ export function SensorVorlagen({ bereich, melden }: { bereich: Bereich; melden: 
                       )}
                     </td>
                   </tr>
-                ))}
+                  )),
+                ])}
               </tbody>
             </table>
           </div>
@@ -459,7 +470,7 @@ function SatzFormular(props: {
   const quellen: { titel: string; liste: Vorlage[] }[] = [
     { titel: "Eigene Vorlagen", liste: props.eigene },
     { titel: "Eingebaute Vorlagen", liste: props.liste.eingebaut },
-    ...(props.liste.saetze ?? []).map((s) => ({ titel: `Satz ${s.name}`, liste: s.sensoren })),
+    ...nachHersteller(props.liste.saetze ?? []).flatMap(([h, l]) => l.map((s) => ({ titel: `Satz ${h} · ${s.name}`, liste: s.sensoren }))),
   ];
   const alle = quellen.flatMap((q) => q.liste);
 
@@ -814,15 +825,15 @@ export function AnwendenAuf(props: { geraete: Geraet[]; nurSaetze?: boolean; onF
             ))}
           </optgroup>
         )}
-        {(liste?.saetze?.length ?? 0) > 0 && (
-          <optgroup label="Vorlagensätze">
-            {sortiert(liste!.saetze!).map((s) => (
+        {nachHersteller(liste?.saetze ?? []).map(([h, l]) => (
+          <optgroup key={h} label={`Vorlagensätze ${h}`}>
+            {l.map((s) => (
               <option key={s.id} value={`satz:${s.id}`}>
                 {s.name} · {s.sensoren.length} Sensoren
               </option>
             ))}
           </optgroup>
-        )}
+        ))}
         {!props.nurSaetze && (liste?.eigene.length ?? 0) > 0 && (
           <optgroup label="Eigene Vorlagen">
             {sortiert(liste!.eigene).map((v) => (

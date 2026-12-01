@@ -5890,6 +5890,15 @@ td > .kenn-marke:first-child {
   border-top: 2px solid var(--linie);
 }
 
+/* 1.0.17: Kopfzeile je Hersteller in der Liste der Vorlagensätze */
+.zeile-hersteller th {
+  border-top: 2px solid var(--linie);
+  background: var(--zart);
+  color: var(--leise);
+  font-weight: 700;
+  text-align: left;
+}
+
 .gruppe-alle {
   list-style: none;
   text-align: right;

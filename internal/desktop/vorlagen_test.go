@@ -86,3 +86,21 @@ func TestSichtFuer(t *testing.T) {
 		t.Errorf("für B: %+v %+v", s.Eingebaut, s.Saetze)
 	}
 }
+
+// 1.0.17: Gruppen nach Hersteller, alphabetisch; eigene Sätze für sich,
+// angepasste Fassungen beim Hersteller des eingebauten Satzes.
+func TestNachHersteller(t *testing.T) {
+	m := "m"
+	g := NachHersteller([]VorlagenSatz{
+		{ID: "a", Name: "Zeta", Hersteller: "Cisco"}, {ID: "b", Name: "Alpha", Hersteller: "Cisco"},
+		{ID: "c", Name: "USV", Hersteller: "APC"}, {ID: "d", Name: "Mein Satz", MandantID: &m},
+		{ID: "e", Name: "FortiGate", Hersteller: "Fortinet", MandantID: &m, WerkID: "satz-fortinet-fortigate"},
+	})
+	var got []string
+	for _, x := range g {
+		got = append(got, x.Hersteller)
+	}
+	if strings.Join(got, "|") != "APC|Cisco|Eigene Vorlagensätze|Fortinet" || g[1].Saetze[0].Name != "Alpha" {
+		t.Errorf("Gruppen: %v %+v", got, g[1].Saetze)
+	}
+}

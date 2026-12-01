@@ -46,9 +46,36 @@ export function sichtFuer(liste: VorlagenListe, mandant: string): VorlagenListe 
     ...liste,
     eingebaut: liste.eingebaut.map((v) => fassung(liste.eigene, v.id) ?? v),
     eigene: liste.eigene.filter((v) => !v.werk_id),
-    saetze: (liste.saetze ?? []).map((s) => fassung(liste.eigene_saetze, s.id) ?? s),
+    saetze: (liste.saetze ?? []).map((s) => {
+      const f = fassung(liste.eigene_saetze, s.id);
+      return f ? { ...f, hersteller: s.hersteller } : s;
+    }),
     eigene_saetze: (liste.eigene_saetze ?? []).filter((s) => !s.werk_id),
   };
+}
+
+// 1.0.17: Hersteller eines Satzes (eingebaut) bzw. „Eigene Vorlagensätze“.
+export function satzHersteller(s: VorlagenSatz): string {
+  return s.mandant_id && !s.werk_id ? "Eigene Vorlagensätze" : (s.hersteller ?? "Sonstige");
+}
+
+// nachHersteller (1.0.17): Sätze nach Hersteller gruppiert, Hersteller und
+// Namen alphabetisch.
+export function nachHersteller(l: VorlagenSatz[]): [string, VorlagenSatz[]][] {
+  const gruppen = new Map<string, VorlagenSatz[]>();
+  for (const s of l.slice().sort((a, b) => a.name.localeCompare(b.name, "de"))) {
+    const h = satzHersteller(s);
+    gruppen.set(h, [...(gruppen.get(h) ?? []), s]);
+  }
+  return [...gruppen.entries()].sort(([a], [b]) => a.localeCompare(b, "de"));
+}
+
+// modellText (1.0.17): Modellbindung lesbar; sysObjectID-Präfixe heißen
+// „Geräte des Herstellers“.
+export function modellText(modelle: string[] | undefined): string {
+  if (!modelle || modelle.length === 0) return "";
+  if (modelle.some((m) => /^\d+(\.\d+)+\.?$/.test(m))) return "nur Geräte des Herstellers";
+  return `nur ${modelle.join(", ")}`;
 }
 
 const standardArt: Record<Sensor["art"], string> = { host: "Agent", snmp: "SNMP", check: "Zentrale" };

@@ -258,6 +258,7 @@ export interface VorlagenSatz {
   notiz: string;
   sensoren: Vorlage[];
   modelle?: string[]; // 1.0.16: Satz nur für diese Modelle
+  hersteller?: string; // 1.0.17: nur eingebaute Sätze, ordnet die Liste
   // nur eigene Sätze (0.46.0)
   mandant_id?: string;
   geaendert?: string;

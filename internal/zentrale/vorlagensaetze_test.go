@@ -17,9 +17,11 @@ import (
 // Jeder Sensor eines eingebauten Satzes ist ein gültiges Vorlagenziel.
 func TestVorlagensaetzeGueltig(t *testing.T) {
 	seen := map[string]bool{}
-	if len(builtinSets) != 25 {
+	// 25 bis 1.0.16, dazu 48 nach Herstellern (1.0.17)
+	if len(builtinSets) != 73 {
 		t.Fatalf("Sätze: %d", len(builtinSets))
 	}
+	swyxSet, _ := builtinSet("satz-swyx")
 	for _, set := range builtinSets {
 		if !strings.HasPrefix(set.ID, "satz-") || set.Name == "" || len(set.Sensoren) == 0 ||
 			len([]rune(set.Notiz)) > maxSetNote || len([]rune(set.Name)) > 60 {
@@ -41,7 +43,7 @@ func TestVorlagensaetzeGueltig(t *testing.T) {
 	}
 	// Leitprinzip 5: Sätze lesen keine Instanznamen einzeln aus, wo es um
 	// Leitungen geht (nur „*“ mit Zusammenfassung).
-	for _, v := range builtinSets[0].Sensoren {
+	for _, v := range swyxSet.Sensoren {
 		if strings.Contains(string(v.Ziel), "Trunk\"") && !strings.Contains(string(v.Ziel), `"instanz":"*"`) {
 			t.Errorf("Leitung einzeln: %s", v.Ziel)
 		}
@@ -78,7 +80,8 @@ func TestVorlagensaetzeAnwenden(t *testing.T) {
 	apply := func(user string, in map[string]any) response {
 		return as(t, user).do("POST", "/api/v1/sensor-vorlagen/anwenden", in)
 	}
-	swyx := len(builtinSets[0].Sensoren)
+	swyxSet, _ := builtinSet("satz-swyx")
+	swyx := len(swyxSet.Sensoren)
 
 	// Satz Swyx: alles am Gerät mit Agent, nichts am Gerät ohne
 	r = apply("v_fw", map[string]any{"satz_id": "satz-swyx", "geraete": []string{agDev, bare}})
@@ -294,5 +297,44 @@ func TestHP5400zl(t *testing.T) {
 	}
 	if !modellPasst(zl.Modelle, "HP J8697A Switch 5406zl, revision K.15.12.0012") || modellPasst(zl.Modelle, "Aruba JL001A 5406R zl2") {
 		t.Error("Modell-Filter")
+	}
+}
+
+// 1.0.17: Jeder eingebaute Satz hat einen Hersteller; die Liste ist nach
+// Hersteller und Name geordnet. Herstellersätze mit OIDs unter einer
+// Firmennummer sind an die sysObjectID gebunden, damit ein falsch
+// angewandter Satz keine Sensoren am falschen Gerät anlegt.
+func TestVorlagensaetzeHersteller(t *testing.T) {
+	for i, set := range builtinSets {
+		if set.Hersteller == "" {
+			t.Errorf("%s: ohne Hersteller", set.ID)
+		}
+		if i > 0 {
+			a, b := builtinSets[i-1], set
+			if strings.ToLower(a.Hersteller) > strings.ToLower(b.Hersteller) ||
+				a.Hersteller == b.Hersteller && strings.ToLower(a.Name) > strings.ToLower(b.Name) {
+				t.Errorf("Reihenfolge: %s vor %s", a.ID, b.ID)
+			}
+		}
+	}
+	for _, set := range herstellerSaetze {
+		if !strings.Contains(set.Notiz, "an keinem Gerät gemessen") {
+			t.Errorf("%s: Notiz sagt nicht, dass nichts gemessen ist", set.ID)
+		}
+		privat := false
+		for _, v := range set.Sensoren {
+			if strings.Contains(string(v.Ziel), `"oid":"1.3.6.1.4.1.`) {
+				privat = true
+			}
+		}
+		if privat && len(set.Modelle) == 0 && !slices.Contains([]string{"satz-synology-nas", "satz-std-linux"}, set.ID) {
+			t.Errorf("%s: Herstellerzweig ohne Modellbindung", set.ID)
+		}
+	}
+	// Die Bindung greift: FortiGate passt zur sysObjectID einer FortiGate,
+	// nicht zu der eines Cisco-Switches.
+	fg, _ := builtinSet("satz-fortinet-fortigate")
+	if !modellPasst(fg.Modelle, "FGT60F .1.3.6.1.4.1.12356.101.1.10004") || modellPasst(fg.Modelle, "Cisco IOS Software .1.3.6.1.4.1.9.1.2694") {
+		t.Errorf("Bindung FortiGate: %v", fg.Modelle)
 	}
 }

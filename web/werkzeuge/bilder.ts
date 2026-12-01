@@ -188,13 +188,18 @@ interface FotoOpt {
   element?: Locator;
   ganz?: boolean;
   breite?: number;
+  // 1.0.17: nur den oberen Teil des Elements (lange Listen)
+  hoehe?: number;
 }
 
 async function foto(page: Page, name: string, opt: FotoOpt = {}) {
   if (!gewollt(name)) return;
   await ruhe(page);
   await wieInstalliert(page);
-  const png = opt.element
+  const box = opt.element && opt.hoehe ? await opt.element.boundingBox() : null;
+  const png = box
+    ? await page.screenshot({ animations: "disabled", clip: { x: box.x, y: box.y, width: box.width, height: Math.min(box.height, opt.hoehe!) } })
+    : opt.element
     ? await opt.element.screenshot({ animations: "disabled" })
     : await page.screenshot({ fullPage: opt.ganz ?? false, animations: "disabled" });
   let ziel: string;
@@ -1044,7 +1049,8 @@ async function vorlagensaetze(page: Page, demo: Demo) {
   await saetze.waitFor();
   await page.setViewportSize({ width: 1280, height: 1800 });
   await page.evaluate(() => window.scrollTo(0, 0));
-  await foto(page, "sensor-vorlagensaetze", { element: saetze });
+  // 1.0.17: 73 Sätze; das Bild zeigt den Anfang mit den ersten Herstellern
+  await foto(page, "sensor-vorlagensaetze", { element: saetze, hoehe: 1500 });
   // Eigener Satz (0.46.0): eingebauten Satz „SQL Server“ kopieren, einen Eintrag entfernen, speichern
   await saetze.locator("tr").filter({ hasText: "Standardinstanz" }).getByRole("button", { name: "Als eigenen" }).click();
   const satzForm = page.getByRole("form", { name: "Vorlagensatz" });

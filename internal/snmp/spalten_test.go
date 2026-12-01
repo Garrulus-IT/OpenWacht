@@ -177,3 +177,30 @@ func TestSpaltenValidate(t *testing.T) {
 		t.Error("doppelte Spalte angenommen")
 	}
 }
+
+// 1.0.17: Die Herstellersätze fragen Zustände, die nur ein Einzelwert sind
+// (upsOutputSource.0), als Spalte ohne „.0“ ab, um mit „anzahl gleich“
+// einen schlechten Wert zu zählen. Der Walk liefert dann genau die eine
+// Zeile; fehlt der Wert, ist die Spalte leer (zählt 0).
+func TestSpalteAufEinzelwert(t *testing.T) {
+	const quelle = "1.3.6.1.2.1.33.1.4.1"
+	f := snmptest.New(t, "c",
+		snmptest.Num(quelle+".0", 5), // battery
+		snmptest.Num("1.3.6.1.2.1.33.1.4.2.0", 500),
+	)
+	c := loopbackClient()
+	snap, err := c.Poll(context.Background(), Config{Version: V2c, Host: "127.0.0.1", Port: f.Port(), Community: "c",
+		Columns: []string{quelle, "1.3.6.1.2.1.33.1.2.1"}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(snap.Columns) != 2 {
+		t.Fatalf("Spalten: %+v", snap.Columns)
+	}
+	if s := snap.Columns[0]; s.Rows != 1 || s.Values["5"] != 1 {
+		t.Errorf("Einzelwert als Spalte: %+v", s)
+	}
+	if s := snap.Columns[1]; s.Rows != 0 {
+		t.Errorf("fehlender Wert: %+v", s)
+	}
+}

@@ -150,39 +150,41 @@ func vorlagenMalen(m *maler, daten any) {
 		sort.SliceStable(out, func(i, j int) bool { return strings.ToLower(out[i].Name) < strings.ToLower(out[j].Name) })
 		return out
 	}
-	var tab [][]sZelle
-	for _, s := range append(sortSaetze(eigeneSaetze), sortSaetze(d.liste.Saetze)...) {
-		name := sZelle{text: s.Name, fett: true, klein: s.Notiz}
-		if s.MandantID != nil {
-			name.marke, name.markeFg, name.markeBg, name.markeRand = "eigen", th.F.Tinte, th.F.Flaeche, th.F.Linie
-			if s.WerkID != "" {
-				name.marke = "angepasst"
+	// 1.0.17: je Hersteller eine Tabelle
+	for _, g := range desktop.NachHersteller(append(sortSaetze(eigeneSaetze), sortSaetze(d.liste.Saetze)...)) {
+		var tab [][]sZelle
+		for _, s := range g.Saetze {
+			name := sZelle{text: s.Name, fett: true, klein: s.Notiz}
+			if s.MandantID != nil {
+				name.marke, name.markeFg, name.markeBg, name.markeRand = "eigen", th.F.Tinte, th.F.Flaeche, th.F.Linie
+				if s.WerkID != "" {
+					name.marke = "angepasst"
+				}
+				if mehrere && s.WerkID == "" {
+					name.mandant = a.mandantName(*s.MandantID)
+				}
 			}
-			if mehrere && s.WerkID == "" {
-				name.mandant = a.mandantName(*s.MandantID)
+			var k []sKnopf
+			if darf {
+				k = append(k, sKnopf{text: "Anwenden", art: "satzanwenden", wert: s.ID, stil: kHaupt})
 			}
-		}
-		var k []sKnopf
-		if darf {
-			k = append(k, sKnopf{text: "Anwenden", art: "satzanwenden", wert: s.ID, stil: kHaupt})
-		}
-		if darf && s.MandantID == nil {
-			k = append(k, sKnopf{text: "Bearbeiten", art: "satzanpassen", wert: s.ID})
-		}
-		if s.MandantID != nil && desktop.DarfAendern(rolle(*s.MandantID)) {
-			loeschen := "Löschen"
-			if s.WerkID != "" {
-				loeschen = "Zurücksetzen"
+			if darf && s.MandantID == nil {
+				k = append(k, sKnopf{text: "Bearbeiten", art: "satzanpassen", wert: s.ID})
 			}
-			k = append(k, sKnopf{text: "Bearbeiten", art: "satzbearbeiten", wert: s.ID},
-				sKnopf{text: loeschen, art: "satzloeschen", wert: s.ID, stil: kGefahr})
+			if s.MandantID != nil && desktop.DarfAendern(rolle(*s.MandantID)) {
+				loeschen := "Löschen"
+				if s.WerkID != "" {
+					loeschen = "Zurücksetzen"
+				}
+				k = append(k, sKnopf{text: "Bearbeiten", art: "satzbearbeiten", wert: s.ID},
+					sKnopf{text: loeschen, art: "satzloeschen", wert: s.ID, stil: kGefahr})
+			}
+			if darf && (s.MandantID == nil || s.WerkID != "") {
+				k = append(k, sKnopf{text: "Als eigenen", art: "satzkopie", wert: s.ID})
+			}
+			tab = append(tab, []sZelle{name, {text: desktop.SatzSensorenText(s), farbe: th.F.Leise}, {knoepfe: k}})
 		}
-		if darf && (s.MandantID == nil || s.WerkID != "") {
-			k = append(k, sKnopf{text: "Als eigenen", art: "satzkopie", wert: s.ID})
-		}
-		tab = append(tab, []sZelle{name, {text: desktop.SatzSensorenText(s), farbe: th.F.Leise}, {knoepfe: k}})
-	}
-	if len(tab) > 0 {
+		m.kleinTitel(fmt.Sprintf("%s (%d)", g.Hersteller, len(g.Saetze)))
 		m.tabelle([]sSpalte{{"Satz", 28, false}, {"Sensoren", 42, false}, {"", 30, false}}, tab)
 	}
 

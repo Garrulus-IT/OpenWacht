@@ -170,8 +170,9 @@ die Marke „angepasst“.
 
 ## Vorlagensätze
 
-Ein **Vorlagensatz** legt mehrere Sensoren für eine Anwendung auf einmal an. Eingebaut sind sechzehn Sätze: vierzehn für
-Windows-Server, einer für den NetScaler und einer für LANCOM-Switche. Jeder Sensor heißt „Satz: …“ und merkt sich den
+Ein **Vorlagensatz** legt mehrere Sensoren für eine Anwendung auf einmal an. Eingebaut sind 73 Sätze (ab 1.0.17),
+nach Hersteller geordnet: für Windows-Server und Anwendungen über den Agent, für den NetScaler, für LANCOM- und
+Aruba-Switche sowie für die gängigen Hersteller über SNMP (siehe unten „Sätze nach Herstellern“). Jeder Sensor heißt „Satz: …“ und merkt sich den
 Satz als Herkunft.
 
 ![Vorlagensätze](bilder/sensor-vorlagensaetze.webp)
@@ -249,6 +250,65 @@ Hinweise:
   HA-Sensor nur bei einem HA-Paar behalten.
 - Drucker hinter IQ4docs überwacht OpenWacht weiter über SNMP ([Kapitel 6](06-snmp.md)). Druckaufträge, Benutzer- und
   Dokumentnamen liest OpenWacht nicht.
+
+### Sätze nach Herstellern (ab 1.0.17)
+
+Für die gängigen Hersteller gibt es Sätze über SNMP: USV, NAS, Server-Controller, Firewalls, Switche, WLAN-Controller,
+Zeitserver, Telefonanlagen, Kameras und Load Balancer. Die Seite Sensor-Vorlagen, die Auswahl „Vorlagensatz“ am Gerät
+und die Desktop-App ordnen alle eingebauten Sätze nach **Hersteller**; eigene Sätze stehen unter „Eigene
+Vorlagensätze“.
+
+- **Herkunft:** Die OIDs stammen aus den MIBs der Hersteller und sind beim Bau mit den Net-SNMP-Werkzeugen gegen die
+  MIB aufgelöst; jeder Zustandswert ist gegen die Aufzählung der MIB geprüft. **An einem Gerät gemessen ist keiner
+  dieser Sätze**; das steht in der Notiz jedes Satzes. Schwellen sind eine Vorbelegung.
+- **Modellbindung:** Sätze mit OIDs eines Herstellers gelten nur für Geräte, deren sysObjectID unter der Firmennummer
+  des Herstellers liegt (Marke „nur Geräte des Herstellers“). Falsch angewandt, legen sie also keine Sensoren am
+  falschen Gerät an. Ohne Bindung sind die allgemeinen Sätze (USV, Drucker, Linux) sowie Synology, weil DSM sich als
+  Linux meldet.
+- **Zustände:** Wo eine MIB Zustände als Zahlen liefert, zählt der Sensor die Zeilen mit einem schlechten Wert
+  („anzahl gleich“) oder nimmt den schlechtesten Wert („Maximum“), damit leere Steckplätze keinen Alarm geben.
+- **Grenzen:** Supermicro-BMCs liefern über SNMP keinen Gesamtzustand (nur über Redfish). WatchGuard meldet CPU und
+  Verbindungen als Zähler und ist deshalb nicht dabei. Gude-Steckdosenleisten haben je Modell eine eigene MIB.
+
+| Hersteller | Sätze |
+| --- | --- |
+| Allgemein (Standard-MIBs) | USV (Standard-MIB, RFC 1628), Drucker (Printer-MIB), Linux (Net-SNMP), Windows (SNMP-Dienst) |
+| Allied Telesis | Allied Telesis (AlliedWare Plus) |
+| APC (Schneider Electric) | APC Smart-UPS (Network Management Card) |
+| Axis | Axis Netzwerkkameras |
+| Check Point | Check Point Gaia |
+| Cisco | Cisco UCS C-Serie (CIMC), Cisco Catalyst/ISR (IOS, IOS-XE), Cisco Business/Small Business (CBS, Catalyst 1x00), Cisco WLC (AireOS) |
+| CyberPower | CyberPower USV (RMCARD) |
+| D-Link | D-Link DGS/DXS |
+| Dell | Dell PowerEdge (iDRAC), Dell Networking (OS10), Dell Networking (OS9/FTOS) |
+| Eaton | Eaton USV (Network-M2/ConnectUPS) |
+| Extreme Networks | Extreme Networks (EXOS) |
+| F5 | F5 BIG-IP |
+| Fortinet | FortiGate |
+| Fujitsu | Fujitsu PRIMERGY (iRMC) |
+| HPE | HPE ProLiant (iLO), HPE FlexNetwork/H3C (Comware) |
+| HPE Aruba Networking | Aruba CX (AOS-CX), Aruba Mobility Controller (AOS 8) |
+| Huawei / xFusion | Huawei/xFusion FusionServer (iBMC), Huawei (VRP) |
+| innovaphone | innovaphone (IP-PBX/Gateways) |
+| iXsystems | TrueNAS (CORE/SCALE) |
+| Juniper Networks | Juniper (Junos) |
+| Kemp (Progress) | Kemp/Progress LoadMaster |
+| LANCOM | LANCOM Router/Gateways (LCOS) |
+| Lenovo | Lenovo ThinkSystem (XCC) |
+| Meinberg | Meinberg LANTIME |
+| MikroTik | MikroTik (RouterOS) |
+| Netgear | Netgear Smart/Managed (M4250, M4300, GS7xx) |
+| Palo Alto Networks | Palo Alto PAN-OS |
+| QNAP | QNAP NAS (QTS/QuTS) |
+| Ruckus (CommScope) | Ruckus ICX (FastIron) |
+| SonicWall | SonicWall (SonicOS) |
+| Sophos | Sophos Firewall (SFOS) |
+| Supermicro | Supermicro (BMC) |
+| Synology | Synology NAS (DSM) |
+| TP-Link | TP-Link JetStream/Omada |
+| Ubiquiti | Ubiquiti EdgeSwitch/UniFi Switch |
+| VMware (Broadcom) | VMware ESXi |
+| Zyxel | Zyxel USG/ZyWALL/ATP (ZLD) |
 
 ## Eigene Vorlagensätze
 

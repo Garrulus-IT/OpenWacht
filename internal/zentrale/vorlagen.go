@@ -12,6 +12,7 @@ package zentrale
 // Mandanten (openwacht.sensor_templates, RLS wie Checks).
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -113,6 +114,37 @@ type vorlagenSatz struct {
 	Sensoren []vorlageOut `json:"sensoren"`
 	// 1.0.16: Modelle, für die der ganze Satz gilt (auch an jedem Eintrag)
 	Modelle []string `json:"modelle,omitempty"`
+	// 1.0.17: Hersteller, nach dem Oberfläche und Desktop-App die Sätze ordnen
+	Hersteller string `json:"hersteller,omitempty"`
+}
+
+// mitHersteller (1.0.17): setzt den Hersteller eines eingebauten Satzes.
+func mitHersteller(h string, s vorlagenSatz) vorlagenSatz {
+	s.Hersteller = h
+	return s
+}
+
+// herstellerVon (1.0.17): Hersteller der Sätze, die es vor 1.0.17 gab.
+var herstellerVon = map[string]string{
+	"satz-swyx": "Enreach (Swyx)", "satz-ferrari": "Ferrari electronic", "satz-iq4docs": "IQ4docs",
+	"satz-exchange": "Microsoft", "satz-dc": "Microsoft", "satz-sql": "Microsoft", "satz-druck": "Microsoft", "satz-hyperv": "Microsoft",
+	"satz-citrix-vda": "Citrix", "satz-citrix-vda-snmp": "Citrix", "satz-citrix-sf": "Citrix", "satz-citrix-ddc": "Citrix",
+	"satz-citrix-cc": "Citrix", "satz-citrix-pvs": "Citrix", "satz-netscaler": "Citrix",
+	"satz-lancom-3000": "LANCOM", "satz-lancom-gs3510xp": "LANCOM", "satz-lancom-gs3628xup": "LANCOM", "satz-lancom-gs3652xp": "LANCOM",
+	"satz-lancom-gs4530xp": "LANCOM", "satz-lancom-xs6128qf": "LANCOM",
+	"satz-aruba-2530": "HPE Aruba Networking", "satz-aruba-2930": "HPE Aruba Networking", "satz-aruba-5400r": "HPE Aruba Networking",
+	"satz-hp-5400zl": "HPE Aruba Networking",
+}
+
+func init() {
+	for i := range builtinSets {
+		builtinSets[i].Hersteller = herstellerVon[builtinSets[i].ID]
+	}
+	builtinSets = append(builtinSets, herstellerSaetze...)
+	slices.SortStableFunc(builtinSets, func(a, b vorlagenSatz) int {
+		return cmp.Or(cmp.Compare(strings.ToLower(a.Hersteller), strings.ToLower(b.Hersteller)),
+			cmp.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)))
+	})
 }
 
 type satzEintrag struct {
