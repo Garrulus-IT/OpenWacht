@@ -60,3 +60,29 @@ func TestKennVorschlaegeWieImWeb(t *testing.T) {
 		t.Errorf("Web %v, App %v", web, KennVorschlaege)
 	}
 }
+
+// 1.0.17: Die angepasste Fassung steht für ihren Mandanten an der Stelle des
+// eingebauten Stücks und nie bei den eigenen.
+func TestSichtFuer(t *testing.T) {
+	a, b := "mandant-a", "mandant-b"
+	l := VorlagenListe{
+		Eingebaut: []Vorlage{{ID: "std-ping", Name: "Ping"}, {ID: "std-ssh", Name: "SSH"}},
+		Eigene: []Vorlage{{ID: "1", MandantID: &a, Name: "Ping A", WerkID: "std-ping"}, {ID: "2", MandantID: &b, Name: "Ping B", WerkID: "std-ping"},
+			{ID: "3", MandantID: &a, Name: "Eigene"}},
+		Saetze:       []VorlagenSatz{{ID: "satz-swyx", Name: "Swyx"}},
+		EigeneSaetze: []VorlagenSatz{{ID: "4", MandantID: &b, Name: "Swyx B", WerkID: "satz-swyx"}, {ID: "5", MandantID: &a, Name: "Mein Satz"}},
+	}
+	s := l.SichtFuer(a)
+	if len(s.Eingebaut) != 2 || s.Eingebaut[0].Name != "Ping A" || s.Eingebaut[1].Name != "SSH" {
+		t.Errorf("Eingebaut für A: %+v", s.Eingebaut)
+	}
+	if len(s.Eigene) != 1 || s.Eigene[0].Name != "Eigene" {
+		t.Errorf("Eigene für A: %+v", s.Eigene)
+	}
+	if len(s.Saetze) != 1 || s.Saetze[0].Name != "Swyx" || len(s.EigeneSaetze) != 1 || s.EigeneSaetze[0].Name != "Mein Satz" {
+		t.Errorf("Sätze für A: %+v %+v", s.Saetze, s.EigeneSaetze)
+	}
+	if s = l.SichtFuer(b); s.Eingebaut[0].Name != "Ping B" || s.Saetze[0].Name != "Swyx B" {
+		t.Errorf("für B: %+v %+v", s.Eingebaut, s.Saetze)
+	}
+}

@@ -14,6 +14,12 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 - **MSI: Fehlermeldungen statt Fehler 2814.** Wollte Windows Installer eine Meldung im Fehlerdialog zeigen, kam
   stattdessen „unexpected error … 2814“, weil die Tab-Reihenfolge Knöpfe nannte, die Windows Installer je Meldung
   ausblendet. Der Fehlerdialog ist jetzt aufgebaut wie im SDK (ungeprüft auf echtem Windows).
+- **Eingebaute Vorlagen und Vorlagensätze anpassen.** „Bearbeiten“ steht jetzt auch an eingebauten Vorlagen und
+  Sätzen und passt das Stück für den gewählten Mandanten an, ohne Kopie unter anderem Namen. Beim Anwenden bekommen
+  die Geräte dieses Mandanten die angepasste Fassung, auch über Geräte-Import, Desktop-App und API mit der
+  eingebauten Kennung; andere Mandanten behalten den Auslieferungszustand. „Zurücksetzen“ stellt ihn wieder her.
+  Die Desktop-App übernimmt beim Bearbeiten von Sätzen jetzt auch die Modellbindung der Einträge (Migration 0076,
+  [Kapitel 7](handbuch/07-sensoren-und-vorlagen.md#eingebaute-vorlagen-und-sätze-anpassen-ab-1017)).
 - **Topologie als Schichtenplan.** Die Topologie zeigt das Netz in festen Spalten Internet → Kern → Verteilung →
   Access → Endgeräte, je Mandant ein Band; ruhige Switche fallen zu einer Zeile zusammen. Oben steht je Ursache eine
   Zeile; Ursache ist ein ausgefallenes Gerät, hinter dem andere ruhen, oder ein überwachter Port im Zustand down, an dem

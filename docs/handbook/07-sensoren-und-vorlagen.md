@@ -145,7 +145,26 @@ Windows services, Docker, backup file, vzdump, Synology status and temperature, 
 **Anwenden** (apply) creates a **copy** on selected devices or a whole group (optionally with subgroups, any number of
 devices). `{adresse}` stands for the device’s address. Skipped are devices without address or without agent, targets not
 allowed and names already taken. Later changes to the template do not change existing sensors. “Als eigene” (as own)
-turns a built-in template into your own for adjusting.
+turns a built-in template into your own copy under its own name.
+
+#### Adjusting built-in templates and sets (from 1.0.17)
+
+“Bearbeiten” (edit) on a built-in template or a built-in template set adjusts it **for the selected tenant**; a copy
+under another name is no longer needed. The row stays in its place and carries the mark “angepasst” (adjusted).
+
+- **Effect:** When applying, the devices of this tenant get your version, no matter whether through the page, a
+  device’s tab “Sensoren”, “Vorlage anwenden” for several devices, the device import, the desktop app or the API with
+  the built-in ID (`std-…`, `satz-…`). Other tenants, including sub-tenants, keep the delivery state until they adjust
+  it as well. If you apply your version to devices of several tenants, each device gets the version of its own tenant
+  if there is one, otherwise yours.
+- **Zurücksetzen** (reset) discards the version; from then on the built-in one applies again. Sensors already created
+  stay as they are.
+- Each tenant has at most one version per built-in item. Rights as for your own templates: operators and admins of the
+  tenant change, readers see.
+- A new version of OpenWacht does not change adjusted versions. If a version improves the built-in item, you get that
+  only after “Zurücksetzen”.
+
+![Adjusted built-in template](../handbuch/bilder/vorlage-angepasst.webp)
 
 ## Template sets
 
@@ -232,7 +251,8 @@ Notes:
 
 Under **Einrichten → Sensor-Vorlagen → Vorlagensätze** (Setup → Sensor templates → Template sets), “+ Vorlagensatz”
 creates your own set for the selected tenant, for example “Standard-Windows-Server”. Entries come from your own templates,
-built-in templates and the sensors of the built-in sets; “Als eigenen” copies a built-in set for adjusting. Sensors per
+built-in templates and the sensors of the built-in sets; “Als eigenen” copies a built-in set under its own name,
+“Bearbeiten” adjusts it for the tenant (see above). Sensors per
 set and sets per tenant are not limited.
 
 ![Own template set](../handbuch/bilder/vorlagensatz-eigen.webp)

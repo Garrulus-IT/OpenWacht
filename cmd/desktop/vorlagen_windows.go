@@ -67,6 +67,8 @@ func vorlagenMalen(m *maler, daten any) {
 		m.ende()
 		return
 	}
+	// 1.0.17: Eingebautes so, wie es für den gewählten Mandanten gilt
+	d.liste = d.liste.SichtFuer(f.mandant)
 	such := vorlagenSuche()
 	var eigene []desktop.Vorlage
 	for _, v := range d.liste.Eigene {
@@ -94,12 +96,22 @@ func vorlagenMalen(m *maler, daten any) {
 				if darf {
 					k = append(k, sKnopf{text: "Anwenden", art: "anwenden", wert: v.ID, stil: kHaupt})
 				}
+				if v.WerkID != "" {
+					name.marke, name.markeFg, name.markeBg, name.markeRand = "angepasst", th.F.Tinte, th.F.Flaeche, th.F.Linie
+				}
+				if darf && !eigen && v.WerkID == "" {
+					k = append(k, sKnopf{text: "Bearbeiten", art: "anpassen", wert: v.ID})
+				}
+				if (eigen || v.WerkID != "") && v.MandantID != nil && desktop.DarfAendern(rolle(*v.MandantID)) {
+					loeschen := "Löschen"
+					if v.WerkID != "" {
+						loeschen = "Zurücksetzen"
+					}
+					k = append(k, sKnopf{text: "Bearbeiten", art: "bearbeiten", wert: v.ID},
+						sKnopf{text: loeschen, art: "loeschen", wert: v.ID, stil: kGefahr})
+				}
 				if darf && !eigen {
 					k = append(k, sKnopf{text: "Als eigene", art: "kopie", wert: v.ID})
-				}
-				if eigen && v.MandantID != nil && desktop.DarfAendern(rolle(*v.MandantID)) {
-					k = append(k, sKnopf{text: "Bearbeiten", art: "bearbeiten", wert: v.ID},
-						sKnopf{text: "Löschen", art: "loeschen", wert: v.ID, stil: kGefahr})
 				}
 				tab = append(tab, []sZelle{name, {text: desktop.TypName(v.Typ)}, {text: v.Wo()},
 					{text: desktop.ZielText(v.Typ, v.Ziel), farbe: th.F.Leise}, {text: vorlageTakt(v)}, {knoepfe: k}})
@@ -121,7 +133,9 @@ func vorlagenMalen(m *maler, daten any) {
 		m.knoepfe(sKnopf{text: "+ Vorlagensatz", art: "satzneu"})
 	}
 	m.klein("Ein Satz legt mehrere Sensoren für eine Anwendung auf einmal an, z. B. Dienste und Kennzahlen eines " +
-		"Windows-Servers. Eigene Sätze stellst du aus Vorlagen zusammen; „Als eigenen“ kopiert einen eingebauten Satz zum Anpassen.")
+		"Windows-Servers. Eigene Sätze stellst du aus Vorlagen zusammen. „Bearbeiten“ an einem eingebauten Satz oder einer " +
+		"eingebauten Vorlage passt das Stück für den gewählten Mandanten an: Beim Anwenden bekommen seine Geräte dann deine " +
+		"Fassung, „Zurücksetzen“ stellt den Auslieferungszustand wieder her. „Als eigenen“ legt stattdessen eine Kopie an.")
 	sortSaetze := func(l []desktop.VorlagenSatz) []desktop.VorlagenSatz {
 		var out []desktop.VorlagenSatz
 		for _, s := range l {
@@ -141,7 +155,10 @@ func vorlagenMalen(m *maler, daten any) {
 		name := sZelle{text: s.Name, fett: true, klein: s.Notiz}
 		if s.MandantID != nil {
 			name.marke, name.markeFg, name.markeBg, name.markeRand = "eigen", th.F.Tinte, th.F.Flaeche, th.F.Linie
-			if mehrere {
+			if s.WerkID != "" {
+				name.marke = "angepasst"
+			}
+			if mehrere && s.WerkID == "" {
 				name.mandant = a.mandantName(*s.MandantID)
 			}
 		}
@@ -150,11 +167,18 @@ func vorlagenMalen(m *maler, daten any) {
 			k = append(k, sKnopf{text: "Anwenden", art: "satzanwenden", wert: s.ID, stil: kHaupt})
 		}
 		if darf && s.MandantID == nil {
-			k = append(k, sKnopf{text: "Als eigenen", art: "satzkopie", wert: s.ID})
+			k = append(k, sKnopf{text: "Bearbeiten", art: "satzanpassen", wert: s.ID})
 		}
 		if s.MandantID != nil && desktop.DarfAendern(rolle(*s.MandantID)) {
+			loeschen := "Löschen"
+			if s.WerkID != "" {
+				loeschen = "Zurücksetzen"
+			}
 			k = append(k, sKnopf{text: "Bearbeiten", art: "satzbearbeiten", wert: s.ID},
-				sKnopf{text: "Löschen", art: "satzloeschen", wert: s.ID, stil: kGefahr})
+				sKnopf{text: loeschen, art: "satzloeschen", wert: s.ID, stil: kGefahr})
+		}
+		if darf && (s.MandantID == nil || s.WerkID != "") {
+			k = append(k, sKnopf{text: "Als eigenen", art: "satzkopie", wert: s.ID})
 		}
 		tab = append(tab, []sZelle{name, {text: desktop.SatzSensorenText(s), farbe: th.F.Leise}, {knoepfe: k}})
 	}
@@ -209,6 +233,7 @@ func kennfarbenMalen(m *maler, liste []desktop.KennfarbeEintrag, darf, mehrere b
 func vorlagenKlick(z ziel, daten any) {
 	f := a.f
 	d, _ := daten.(vorlagenDaten)
+	d.liste = d.liste.SichtFuer(f.mandant)
 	alle := append(append([]desktop.Vorlage{}, d.liste.Eingebaut...), d.liste.Eigene...)
 	finde := func(id string) *desktop.Vorlage {
 		for i := range alle {
@@ -231,18 +256,29 @@ func vorlagenKlick(z ziel, daten any) {
 	case "eingebaut":
 		vorlagenSicht.eingebauteOffen = !(vorlagenSicht.eingebauteOffen || vorlagenSuche() != "")
 	case "neu":
-		vorlageDialog(nil, false)
+		vorlageDialog(nil, false, "")
 	case "kopie":
 		if v := finde(z.wert); v != nil {
-			vorlageDialog(v, false)
+			vorlageDialog(v, false, "")
+		}
+	case "anpassen":
+		if v := finde(z.wert); v != nil {
+			vorlageDialog(v, false, v.ID)
 		}
 	case "bearbeiten":
 		if v := finde(z.wert); v != nil {
-			vorlageDialog(v, true)
+			vorlageDialog(v, true, "")
 		}
 	case "loeschen":
-		if v := finde(z.wert); v != nil && bestaetigenDialog(f.hwnd, "Vorlage „"+v.Name+"“ löschen?",
-			"Sensoren, die daraus angelegt wurden, bleiben.", "Löschen") {
+		v := finde(z.wert)
+		switch {
+		case v == nil:
+		case v.WerkID != "":
+			if bestaetigenDialog(f.hwnd, "Angepasste Vorlage „"+v.Name+"“ zurücksetzen?",
+				"Für den Mandanten gilt dann wieder die eingebaute Fassung. Sensoren, die daraus angelegt wurden, bleiben.", "Zurücksetzen") {
+				vorlagenAufruf(http.MethodDelete, "/api/v1/sensor-vorlagen/"+v.ID, nil, "Vorlage zurückgesetzt.")
+			}
+		case bestaetigenDialog(f.hwnd, "Vorlage „"+v.Name+"“ löschen?", "Sensoren, die daraus angelegt wurden, bleiben.", "Löschen"):
 			vorlagenAufruf(http.MethodDelete, "/api/v1/sensor-vorlagen/"+v.ID, nil, "Vorlage gelöscht.")
 		}
 	case "anwenden":
@@ -254,18 +290,29 @@ func vorlagenKlick(z ziel, daten any) {
 			anwendenDialog(s.Name, s.Sensoren, map[string]any{"satz_id": s.ID}, true)
 		}
 	case "satzneu":
-		satzDialog(nil, false, d)
+		satzDialog(nil, false, "", d)
 	case "satzkopie":
 		if s := satz(z.wert); s != nil {
-			satzDialog(s, true, d)
+			satzDialog(s, true, "", d)
+		}
+	case "satzanpassen":
+		if s := satz(z.wert); s != nil {
+			satzDialog(s, false, s.ID, d)
 		}
 	case "satzbearbeiten":
 		if s := satz(z.wert); s != nil {
-			satzDialog(s, false, d)
+			satzDialog(s, false, "", d)
 		}
 	case "satzloeschen":
-		if s := satz(z.wert); s != nil && bestaetigenDialog(f.hwnd, "Vorlagensatz „"+s.Name+"“ löschen?",
-			"Sensoren, die daraus angelegt wurden, bleiben.", "Löschen") {
+		s := satz(z.wert)
+		switch {
+		case s == nil:
+		case s.WerkID != "":
+			if bestaetigenDialog(f.hwnd, "Angepassten Vorlagensatz „"+s.Name+"“ zurücksetzen?",
+				"Für den Mandanten gilt dann wieder die eingebaute Fassung. Sensoren, die daraus angelegt wurden, bleiben.", "Zurücksetzen") {
+				vorlagenAufruf(http.MethodDelete, "/api/v1/sensor-vorlagensaetze/"+s.ID, nil, "Vorlagensatz zurückgesetzt.")
+			}
+		case bestaetigenDialog(f.hwnd, "Vorlagensatz „"+s.Name+"“ löschen?", "Sensoren, die daraus angelegt wurden, bleiben.", "Löschen"):
 			vorlagenAufruf(http.MethodDelete, "/api/v1/sensor-vorlagensaetze/"+s.ID, nil, "Vorlagensatz gelöscht.")
 		}
 	case "kennneu":
@@ -307,11 +354,15 @@ func vorlagenAufruf(methode, pfad string, body any, gut string) {
 }
 
 // vorlageDialog: neue Vorlage (v == nil), Kopie einer Vorlage oder bearbeiten.
-func vorlageDialog(v *desktop.Vorlage, bearbeiten bool) {
+// werk (1.0.17): Kennung der eingebauten Vorlage, die für den gewählten
+// Mandanten angepasst wird; gespeichert wird dann ihre Fassung für ihn.
+func vorlageDialog(v *desktop.Vorlage, bearbeiten bool, werk string) {
 	f := a.f
 	mandant := f.mandant
 	titel := "Neue Vorlage für „" + a.mandantName(mandant) + "“"
 	switch {
+	case werk != "" || bearbeiten && v.WerkID != "":
+		titel = "Eingebaute Vorlage „" + v.Name + "“ für „" + a.mandantName(mandant) + "“ anpassen"
 	case bearbeiten:
 		titel = "Vorlage „" + v.Name + "“ bearbeiten"
 	case v != nil:
@@ -415,6 +466,9 @@ func vorlageDialog(v *desktop.Vorlage, bearbeiten bool) {
 		fv, _ := strconv.Atoi(d.werte["fehlversuche"])
 		body := map[string]any{"name": strings.TrimSpace(d.werte["name"]), "typ": t.Schluessel, "ziel": ziel,
 			"intervall_sekunden": iv, "notiz": notiz, "fehlversuche": fv}
+		if werk != "" {
+			body["werk_id"] = werk
+		}
 		a.imHintergrund(func(ctx context.Context, cl desktop.Client) error {
 			if bearbeiten {
 				return cl.Anfrage(ctx, http.MethodPut, "/api/v1/sensor-vorlagen/"+v.ID, body, nil)
@@ -556,12 +610,17 @@ func anwendenDialog(name string, sensoren []desktop.Vorlage, auswahl map[string]
 }
 
 // satzDialog: eigenen Satz anlegen, aus einem eingebauten kopieren oder bearbeiten.
-func satzDialog(s *desktop.VorlagenSatz, kopie bool, d0 vorlagenDaten) {
+// werk (1.0.17): Kennung des eingebauten Satzes, der für den gewählten
+// Mandanten angepasst wird.
+func satzDialog(s *desktop.VorlagenSatz, kopie bool, werk string, d0 vorlagenDaten) {
 	f := a.f
 	mandant := f.mandant
-	neu := s == nil || kopie
+	neu := s == nil || kopie || werk != ""
 	titel := "Neuer Vorlagensatz für „" + a.mandantName(mandant) + "“"
-	if !neu {
+	switch {
+	case werk != "" || !neu && s.WerkID != "":
+		titel = "Eingebauten Vorlagensatz „" + s.Name + "“ für „" + a.mandantName(mandant) + "“ anpassen"
+	case !neu:
 		titel = "Vorlagensatz „" + s.Name + "“ bearbeiten"
 	}
 	// Auswahl: bisherige Einträge (behalten ihre Kennfarbe), dann alle Vorlagen
@@ -639,6 +698,9 @@ func satzDialog(s *desktop.VorlagenSatz, kopie bool, d0 vorlagenDaten) {
 			return
 		}
 		body := desktop.SatzEingabe(d.werte["name"], d.werte["notiz"], eintraege)
+		if werk != "" {
+			body["werk_id"] = werk
+		}
 		a.imHintergrund(func(ctx context.Context, cl desktop.Client) error {
 			if neu {
 				return cl.Anfrage(ctx, http.MethodPost, "/api/v1/mandanten/"+mandant+"/sensor-vorlagensaetze", body, nil)
