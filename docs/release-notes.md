@@ -14,6 +14,9 @@ in German with a translation in brackets. Links point to the [English handbook](
   0074). The network picture and the trees remain as a second view ([chapter 4](handbook/04-hosts.md#topology)).
 - **Desktop app: wall display view.** Under Wandanzeigen the button "Ansicht" chooses sunburst, floor plan, poster or
   focus and switches "Meldungen zeigen" (show messages) on or off, as in the web interface.
+- **Agent list as CSV.** Under Agents › Updates, “Agent-Liste als CSV” downloads computer, tenant, operating system,
+  version, address, last reported and blocked as a file; for scripts `GET /api/v1/agents/csv`
+  ([chapter 12](handbook/12-agent-updates.md#agent-list-as-csv-from-1017)).
 - **Wall display: view per display.** Besides the sunburst chart there are **Lageplan** (floor plan: every group a
   room, every device in a fixed place), **Plakat** (poster: groups one below the other, the type grows with the
   severity) and **Fokus** (focus: the most important message fills the wall). Admins choose per display under

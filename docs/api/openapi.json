@@ -478,6 +478,48 @@
         }
       }
     },
+    "/api/v1/agents/csv": {
+      "get": {
+        "summary": "Agent-Liste als CSV",
+        "description": "Je Agent Rechner, Mandant, Betriebssystem, Version, Adresse der letzten Meldung, zuletzt gemeldet und gesperrt (ab 1.0.17). Semikolon als Trenner, UTF-8 mit BOM; Zellen, die mit =, +, -, @ beginnen, bekommen ein Hochkomma vorangestellt.",
+        "tags": [
+          "Geräte"
+        ],
+        "parameters": [
+          {
+            "name": "mandant",
+            "in": "query",
+            "description": "nur diesen Mandanten (ohne Untermandanten); weglassen = alles Sichtbare",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "in Ordnung",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Fehler400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Fehler401"
+          },
+          "429": {
+            "$ref": "#/components/responses/Fehler429"
+          }
+        }
+      }
+    },
     "/api/v1/agents/{id}/verlauf": {
       "get": {
         "summary": "Verlauf eines Agents",

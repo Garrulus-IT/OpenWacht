@@ -453,6 +453,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/v1/mandanten/{id}/agent-tokens", protected(s.handleTokenList))
 	mux.Handle("DELETE /api/v1/agent-tokens/{id}", protected(s.handleTokenDelete))
 	mux.Handle("GET /api/v1/agents", protected(s.handleAgentList))
+	mux.Handle("GET /api/v1/agents/csv", protected(s.handleAgentCSV))
 	mux.Handle("POST /api/v1/agents/{id}/sperren", protected(s.handleAgentRevoke))
 	mux.Handle("DELETE /api/v1/agents/{id}", protected(s.handleAgentDelete))
 	mux.Handle("GET /api/v1/agents/{id}/verlauf", protected(s.handleAgentHistory))

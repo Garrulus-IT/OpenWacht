@@ -13,6 +13,9 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
   (Migration 0074). Netzbild und Bäume bleiben als zweite Ansicht ([Kapitel 4](handbuch/04-hosts.md#topologie)).
 - **Desktop-App: Ansicht der Wandanzeige.** Unter Wandanzeigen wählt der Knopf „Ansicht“ Sonnendiagramm, Lageplan,
   Plakat oder Fokus und schaltet „Meldungen zeigen“ ein oder aus, wie im Web.
+- **Agent-Liste als CSV.** Unter Agents › Updates lädt „Agent-Liste als CSV“ Rechner, Mandant, Betriebssystem,
+  Version, Adresse, zuletzt gemeldet und gesperrt als Datei; für Skripte `GET /api/v1/agents/csv`
+  ([Kapitel 12](handbuch/12-agent-updates.md#agent-liste-als-csv-ab-1017)).
 - **Wandanzeige: Ansicht je Anzeige.** Neben dem Sonnendiagramm gibt es **Lageplan** (jede Gruppe ein Raum, jedes
   Gerät an festem Platz), **Plakat** (Gruppen untereinander, die Schrift wächst mit der Schwere) und **Fokus** (die
   wichtigste Meldung füllt die Wand). Admins wählen je Anzeige unter Einrichten → Wandanzeigen → „Ansicht“;
