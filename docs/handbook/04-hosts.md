@@ -106,7 +106,7 @@ without problems into one row; a click expands either.
 - **Where the column comes from:** The root is a device with the layer "Internet", otherwise per tenant the device most
   others depend on, otherwise the switch with the most LLDP neighbours. Below it the depth counts: 1 core,
   2 distribution, 3 and more access. Devices without children of their own and with fewer than eight ports are end
-  devices. In the plan every device hangs off one device above it: first "hängt ab von" (depends on), otherwise the LLDP
+  devices, as are Windows or Linux hosts even if they report many network cards via SNMP (from 1.0.17). In the plan every device hangs off one device above it: first "hängt ab von" (depends on), otherwise the LLDP
   neighbour closest to the root. If the automatic choice is wrong, set a fixed layer in the side panel under
   "Einordnen" (or via the API, field `ebene`) (operator and admin; migration 0074). A device always stands to the right
   of the device it hangs off.

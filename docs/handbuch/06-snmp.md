@@ -17,7 +17,8 @@ läuft der Zähler an schnellen Ports zwischen zwei Abfragen womöglich mehrfach
 oft, verraten die Zähler nicht. OpenWacht zeigt den Verkehr dann als Untergrenze mit „≥“; genau wird er mit
 64-Bit-Zählern (SNMP v2c oder v3 statt v1) oder einem kürzeren Abfrageintervall.
 
-**Bild der Ports (ab 1.0.10):** Hat ein Gerät mindestens acht physische Ports, steht über der Tabelle der
+**Bild der Ports (ab 1.0.10):** Hat ein Gerät mindestens acht physische Ports und ist es kein Rechner mit Windows oder
+Linux (ab 1.0.17; erkannt an sysObjectID und Systembeschreibung), steht über der Tabelle der
 Schnittstellen ein Bild wie die Frontplatte: zwei Reihen, ungerade Ports oben, gerade unten, Uplinks rechts abgesetzt.
 Die Nummer zählt die physischen Ports in der Reihenfolge des Geräts; der Name des Geräts für den Port steht in den
 Einzelheiten. Jeder Port zeigt seinen Zustand als Form und Farbe: verbunden, nicht verbunden, nicht verbunden und

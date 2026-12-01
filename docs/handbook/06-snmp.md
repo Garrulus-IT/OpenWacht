@@ -17,7 +17,8 @@ the counter may wrap several times between two polls on fast ports, every 34 sec
 reveal how often. OpenWacht then shows the traffic as a lower bound with “≥”; it becomes exact with 64-bit counters
 (SNMP v2c or v3 instead of v1) or a shorter poll interval.
 
-**Port picture (from 1.0.10):** If a device has at least eight physical ports, a picture like the front panel appears
+**Port picture (from 1.0.10):** If a device has at least eight physical ports and is not a Windows or Linux host
+(from 1.0.17; recognised by sysObjectID and system description), a picture like the front panel appears
 above the interface table: two rows, odd ports at the top, even ports at the bottom, uplinks set apart on the right.
 The number counts the physical ports in the device’s order; the device’s own name for the port is in the details. Each
 port shows its state as shape and colour: connected, not connected, not connected and monitored (red), administratively
