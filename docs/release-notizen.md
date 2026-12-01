@@ -4,6 +4,24 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 
 ## Unveröffentlicht
 
+- **Docker für sich allein (1.0.18).** Neues Container-Abbild ohne Betriebssystem, gebaut von `tools/build` ohne
+  Dockerfile und ohne Basis-Abbild (`openwacht-zentrale_<version>_<arch>.oci.tar`, reproduzierbar, mit den Downloads).
+  `deploy/docker/compose.yaml` startet Zentrale, Trap-Dienst und eine eigene PostgreSQL: Passwörter und Hauptschlüssel
+  erzeugt der Datenbank-Container selbst (Volume `geheim`, keine `.env` mit Passwörtern mehr), die Datenbank ist nach
+  außen nicht erreichbar, beide Programm-Container laufen schreibgeschützt ohne root und ohne Capabilities. SNMP-Traps
+  gehen jetzt auch mit Docker (Port 162/udp, eigener Container unter eigenem Konto nur mit dem Trap-Schlüssel).
+  Sicherung im Datenbank-Container nach Zeitplan aus dem Browser, „Jetzt sichern“ und vor jedem Update von selbst
+  (Migration 0079), Zurückspielen per Skript, Offline-Paket mit Docker für Debian 13. Umstieg von der alten
+  Compose-Datei: `deploy/docker/LIESMICH.md` ([Kapitel 1](handbuch/01-installation.md#docker-ab-1018)).
+- **Betriebsart und eigene Wurzeln im Browser (1.0.18).** Unter Einstellungen › Installation lässt sich der Betrieb
+  hinter einem Reverse Proxy einstellen (Migration 0078; Startoptionen gehen vor; Neustart von selbst), mit Notausgang
+  `openwacht-zentrale betriebsart-zuruecksetzen`. Eigene Wurzeln aus der eigenen PKI gelten für ausgehende
+  Verbindungen (ntfy, Webhook, Mail, Firmen-Login, Verzeichnis, Webseiten-Sensoren, Syslog) ohne Neustart
+  ([Kapitel 2](handbuch/02-erste-einrichtung.md#einstellungen), [Kapitel 17](handbuch/17-haertung.md#3-betrieb-hinter-einem-reverse-proxy)).
+- **Zertifikat für IP-Adressen auch für curl und OpenSSL (1.0.18).** Mit eigener Wurzel stand bei Installationen nur
+  mit IP-Adresse die Adresse im CN des Serverzertifikats; OpenSSL lehnte das gegen die Beschränkung der Wurzel ab
+  (Browser nicht). Das Serverzertifikat hat jetzt nur noch DNS-Namen im CN; ein älteres erneuert die Zentrale beim
+  Start, die Wurzel bleibt.
 - **70 Vorlagensätze nach Herstellern, Sätze nach Hersteller geordnet.** Neue SNMP-Sätze für USV (Standard-MIB, APC,
   Eaton, CyberPower), NAS (Synology, QNAP, TrueNAS), Server-Controller (Dell iDRAC, HPE iLO, Fujitsu iRMC, Lenovo XCC,
   Huawei iBMC, Cisco CIMC, Supermicro), VMware ESXi, Linux, Windows, Drucker, Firewalls (Fortinet, Palo Alto,

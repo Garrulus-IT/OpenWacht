@@ -7,7 +7,8 @@ selbst betrieben. Freie Software unter der GNU AGPL v3 (siehe [Lizenz](#lizenz))
 
 Handbuch: [`docs/handbuch/`](docs/handbuch/README.md) (English: [`docs/handbook/`](docs/handbook/README.md)), Änderungen: [`docs/release-notizen.md`](docs/release-notizen.md) (English: [`docs/release-notes.md`](docs/release-notes.md)). Die Version steht in `VERSION`.
 Jeder Build legt neben `SHA256SUMS` eine Software-Stückliste (CycloneDX) ab; für Kunden ohne Internet gibt es ein
-Offline-Installationspaket (`deploy/offline/`, Handbuch Kapitel 14).
+Offline-Installationspaket (`deploy/offline/`, Handbuch Kapitel 14). Mit Docker läuft die Zentrale für sich allein mit
+eigener PostgreSQL und Trap-Dienst, Einrichtung und Sicherung im Browser (`deploy/docker/LIESMICH.md`, ab 1.0.18).
 
 ## Aufbau
 
@@ -25,7 +26,9 @@ Offline-Installationspaket (`deploy/offline/`, Handbuch Kapitel 14).
 | `web/` | Web-Oberfläche (SPA, React + TypeScript, Vite) |
 | `internal/webui/` | bettet die gebaute Oberfläche in die Zentrale ein |
 | `internal/db/` | PostgreSQL: Migrationen, Mandantenbaum, Row-Level Security |
-| `tools/build` | Build-Werkzeug für alle Zielplattformen, Debian-Paket, Stückliste |
+| `tools/build` | Build-Werkzeug für alle Zielplattformen, Debian-Paket, Container-Abbild (OCI), Stückliste |
+| `deploy/docker` | Betrieb mit Docker: `compose.yaml` (erzeugt aus Vorlage und `db/*.sh`), Offline-Paket |
+| `tools/probe` | Proben wie beim Betreiber: Docker, Update, Umstieg von der alten Compose-Datei |
 | `tools/sbom` | Stückliste (SBOM, CycloneDX 1.6) aus `go.mod`, `go.sum`, `web/package-lock.json` und der Build-Info der Binaries |
 | `tools/signieren` | Agent-Updates offline signieren (nur auf dem Rechner mit dem Update-Schlüssel) |
 | `internal/ontap` | NetApp ONTAP über die REST-API, nur lesend; Attrappe `internal/ontap/ontaptest` und `tools/ontapattrappe` für Tests und Bilder |

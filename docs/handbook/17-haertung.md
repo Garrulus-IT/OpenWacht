@@ -60,6 +60,24 @@ future.
 The central server does HTTPS itself; a reverse proxy is not needed. If you use one anyway (for example an existing
 WAF):
 
+**In the browser (from 1.0.18):** set Einstellungen › Installation › Betriebsart (Settings › Installation › operating
+mode) to “Ein Reverse Proxy davor”, enter the public address (`https://wacht.firma.example`), the listen address
+(default `127.0.0.1:8080`, port 1024 or higher, not 8444) and the trusted proxies, confirm with a code. The central
+server restarts and then listens without TLS on that address; it closes connections on port 443 of
+`openwacht-zentrale.socket` at once (disable the socket: `systemctl disable --now openwacht-zentrale.socket`). With
+Docker it always listens on 8080 in the container, published as `OPENWACHT_PROXY_PORT`. If the new mode locks you out,
+the emergency exit resets it:
+
+```bash
+sudo env OPENWACHT_DB_EIGENTUEMER="host=/run/postgresql user=openwacht_owner dbname=openwacht" \
+  runuser -u svc_openwacht_db -- openwacht-zentrale betriebsart-zuruecksetzen
+sudo systemctl restart openwacht-zentrale
+# Docker:
+docker compose exec zentrale openwacht-zentrale betriebsart-zuruecksetzen && docker compose restart zentrale
+```
+
+**With start options** (as before; they take precedence):
+
 - Central server with `-adresse 127.0.0.1:8443` (then without its own TLS, only on loopback) or with its own
   certificate, and **`-proxy <address of the proxy>/32`** in `/etc/openwacht/zentrale.env`. Without `-proxy`, the
   central server sees all sign-ins from the proxy’s address: rate limit and lock after failed attempts would then hit

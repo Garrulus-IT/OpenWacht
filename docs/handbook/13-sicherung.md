@@ -5,7 +5,7 @@
 | What | Where | How |
 | --- | --- | --- |
 | Database | PostgreSQL `openwacht` | automatically, daily (`/var/backups/openwacht/openwacht-<time>.dump`) |
-| Master key | `/etc/openwacht/schluessel` | back up **once, separately** (password manager, safe) |
+| Master key | `/etc/openwacht/schluessel` (Docker: volume `geheim`) | back up **once, separately** (password manager, safe) |
 | Update key (vendor) | offline | see [chapter 12](12-agent-updates.md) |
 
 Without the master key, the encrypted secrets in the database (SNMP credentials, AD password, agent CA, certificates)
@@ -34,6 +34,29 @@ package.
 
 Additionally copy the files to another system (for example with the VM backup or rsync). A second computer that
 continuously restores and checks every backup and takes over in case of failure: cold standby, [chapter 16](16-betrieb-und-skalierung.md#failover-concept-cold-standby).
+
+## With Docker (from 1.0.18)
+
+With Docker (`deploy/docker/compose.yaml`) the database container backs up into the volume `sicherung`; the central
+server image contains no `pg_dump`. Settings under **Einstellungen › Installation › Sicherung** (Settings ›
+Installation › Backup): daily at a time (default 02:30), retention as a number (default 14), include the master key
+(default on), “Jetzt sichern” (back up now) and the latest runs with their state. Before every update with new
+migrations the central server requests a backup itself and migrates only once it has finished (the last three are
+kept); if it fails, it does not migrate.
+
+A backup is `openwacht-<time>-<kind>-<no>.dump` (pg_dump), `.sha256` and, if set, `.schluessel`. Whoever has the volume
+with the key has everything: put it on your own protected storage or keep the key separately and switch off including
+it. Restore:
+
+```bash
+docker compose stop zentrale traps
+docker compose exec db sh /werkzeug/zurueckspielen.sh                  # list
+docker compose exec db sh /werkzeug/zurueckspielen.sh <file>.dump
+docker compose up -d
+```
+
+The previous database stays as `openwacht_vor_<time>` until you delete it. A different master key from the backup
+replaces the current one (kept as `schluessel.vor-<time>`), and the trap key is derived again.
 
 ## Restore
 

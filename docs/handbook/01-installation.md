@@ -219,33 +219,36 @@ services again. Details on restoring: [chapter 13](13-sicherung.md).
   “Downloads” and, if they are signed, under “Agent-Updates”; with “Automatisch übernehmen” (apply automatically) the
   agents update at their next report ([chapter 12](12-agent-updates.md)).
 
-## Docker (from 1.0.14)
+## Docker (from 1.0.18)
 
-The central server is available as an image with everything it needs (central server, downloads, CA certificates,
-time zones); it runs without root. PostgreSQL runs as its own container next to it. Template: `deploy/docker`.
+With Docker the central server runs on its own: central server, trap service and its own PostgreSQL in one
+`compose.yaml` (`deploy/docker/compose.yaml`, also in every build artefact and in the offline package). The image
+`openwacht-zentrale_<version>_<arch>.oci.tar` sits next to the Debian package; it contains only the central server and
+the downloads, no operating system, and runs without root. Details, including moving from the compose file up to
+1.0.17, are in `deploy/docker/LIESMICH.md` (English part at the end).
 
 ```bash
-# Build the image (from the repository, after go run ./tools/build -ziele alle -docker)
-docker build -t openwacht-zentrale:1.0.14 dist/docker
-
-# Operation: compose.yaml, postgres-init.sh and env.beispiel from deploy/docker in one folder
-cp env.beispiel .env        # enter three passwords of your own
+docker load -i openwacht-zentrale_1.0.18_amd64.oci.tar
+mkdir openwacht && cd openwacht        # put compose.yaml here
 docker compose up -d
-docker compose logs zentrale   # link to the setup assistant
+docker compose logs zentrale           # one-time link to the setup assistant
 ```
 
-- **Ports:** interface on 443 of the Docker host (8443 in the container), agent port 8444. The assistant link shows the
-  container’s addresses; use the Docker host’s address in the browser.
-- **Data:** database in the volume `datenbank`, master key and `zentrale.env` in the volume `daten`
-  (`/var/lib/openwacht`). Without the master key a database backup cannot be read.
-- **New assistant link:** `docker compose exec zentrale openwacht-zentrale einrichtungslink`.
-- **Update:** new image, adjust `OPENWACHT_VERSION` in `.env`, `docker compose up -d`. The central server migrates on
-  start. The update from the interface exists only with the Debian package.
-- **Backup:** `docker compose exec postgres pg_dump -U postgres -Fc openwacht > openwacht.dump`, plus the master key from
-  the volume `daten`. The daily backup of the Debian package does not exist in the container.
-- **Ping:** Docker allows ping without root (`net.ipv4.ping_group_range`); a host with an older Docker needs
-  `sysctls: net.ipv4.ping_group_range: "0 2147483647"` on the service `zentrale`.
-- **Not yet:** trap service (SNMP traps), cold standby.
+- **Secrets:** the database container generates passwords and the master key on first start (volume `geheim`, mode
+  0400). No `.env` with passwords; the database is not reachable from outside.
+- **Ports:** interface 8443, agents 8444, SNMP traps 162/udp on the Docker host (`OPENWACHT_PORT`,
+  `OPENWACHT_AGENT_PORT`, `OPENWACHT_TRAP_PORT`). With `OPENWACHT_NAMEN` the link shows the Docker host's name.
+- **Traps:** own container with its own account and database role; it only knows the trap key.
+- **Setup and operation in the browser** as on Debian: address and HTTPS, operating mode (reverse proxy,
+  [chapter 17](17-haertung.md#3-operation-behind-a-reverse-proxy)), own root certificates
+  ([chapter 2](02-erste-einrichtung.md#settings)), backup ([chapter 13](13-sicherung.md#with-docker-from-1018)).
+- **Backup:** in the database container on the schedule set in the browser, “Jetzt sichern” (back up now), and before
+  every update with migrations on its own. Restore: `docker compose exec db sh /werkzeug/zurueckspielen.sh <file>.dump`.
+- **Update:** load the new image, change the version in `compose.yaml` (twice), `docker compose up -d`. The update
+  from the interface exists only with the Debian package.
+- **Emergency exit** if the operating mode locks you out:
+  `docker compose exec zentrale openwacht-zentrale betriebsart-zuruecksetzen && docker compose restart zentrale`.
+- **Not yet:** cold standby.
 
 ## Windows Server (from 1.0.14)
 

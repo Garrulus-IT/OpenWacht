@@ -220,33 +220,36 @@ Dienste wieder. Einzelheiten zur Rücksicherung: [Kapitel 13](13-sicherung.md).
   „Downloads“ zum Herunterladen und, wenn sie signiert sind, unter „Agent-Updates“ bereit; mit „Automatisch übernehmen“
   aktualisieren sich die Agents beim nächsten Melden ([Kapitel 12](12-agent-updates.md)).
 
-## Docker (ab 1.0.14)
+## Docker (ab 1.0.18)
 
-Die Zentrale gibt es als Image mit allem, was sie braucht (Zentrale, Downloads, Zertifikate der Zertifizierungsstellen,
-Zeitzonen); es läuft ohne root. PostgreSQL läuft als eigener Container daneben. Vorlage: `deploy/docker`.
+Die Zentrale läuft mit Docker für sich allein: Zentrale, Trap-Dienst und eine eigene PostgreSQL in einer Datei
+`compose.yaml` (`deploy/docker/compose.yaml`, auch im Artefakt jedes Baus und im Offline-Paket). Das Abbild
+`openwacht-zentrale_<version>_<arch>.oci.tar` liegt neben dem Debian-Paket; es enthält nur die Zentrale und die
+Downloads, kein Betriebssystem, und läuft ohne root. Alles Nähere, auch der Umstieg von der Compose-Datei bis 1.0.17,
+steht in `deploy/docker/LIESMICH.md`.
 
 ```bash
-# Image bauen (aus dem Repository, nach go run ./tools/build -ziele alle -docker)
-docker build -t openwacht-zentrale:1.0.14 dist/docker
-
-# Betrieb: compose.yaml, postgres-init.sh und env.beispiel aus deploy/docker in einen Ordner
-cp env.beispiel .env        # drei eigene Passwörter eintragen
+docker load -i openwacht-zentrale_1.0.18_amd64.oci.tar
+mkdir openwacht && cd openwacht        # compose.yaml hier hineinlegen
 docker compose up -d
-docker compose logs zentrale   # Link zum Einrichtungsassistenten
+docker compose logs zentrale           # Einmal-Link zum Einrichtungsassistenten
 ```
 
-- **Ports:** Oberfläche auf 443 des Docker-Hosts (im Container 8443), Agent-Port 8444. Im Link des Assistenten stehen
-  die Adressen des Containers; im Browser die Adresse des Docker-Hosts nehmen.
-- **Daten:** Datenbank im Volume `datenbank`, Hauptschlüssel und `zentrale.env` im Volume `daten`
-  (`/var/lib/openwacht`). Ohne den Hauptschlüssel ist eine Sicherung der Datenbank unlesbar.
-- **Neuer Link zum Assistenten:** `docker compose exec zentrale openwacht-zentrale einrichtungslink`.
-- **Update:** neues Image, `OPENWACHT_VERSION` in `.env` anpassen, `docker compose up -d`. Beim Start migriert die
-  Zentrale selbst. Das Update aus der Oberfläche gibt es nur mit dem Debian-Paket.
-- **Sicherung:** `docker compose exec postgres pg_dump -U postgres -Fc openwacht > openwacht.dump`, dazu den
-  Hauptschlüssel aus dem Volume `daten`. Die tägliche Sicherung des Debian-Pakets gibt es im Container nicht.
-- **Ping:** Docker erlaubt Ping ohne root (`net.ipv4.ping_group_range`); ein Host mit älterem Docker braucht
-  `sysctls: net.ipv4.ping_group_range: "0 2147483647"` am Dienst `zentrale`.
-- **Noch nicht:** Trap-Dienst (SNMP-Traps), kalte Zweitinstanz.
+- **Geheimnisse:** Passwörter und Hauptschlüssel erzeugt der Datenbank-Container beim ersten Start (Volume `geheim`,
+  Rechte 0400). Keine `.env` mit Passwörtern; die Datenbank ist nach außen nicht erreichbar.
+- **Ports:** Oberfläche 8443, Agents 8444, SNMP-Traps 162/udp auf dem Docker-Host (`OPENWACHT_PORT`,
+  `OPENWACHT_AGENT_PORT`, `OPENWACHT_TRAP_PORT`). Mit `OPENWACHT_NAMEN` steht im Link gleich der Name des Docker-Hosts.
+- **Traps:** eigener Container unter eigenem Konto mit eigener Datenbankrolle; er kennt nur den Trap-Schlüssel.
+- **Einrichtung und Betrieb im Browser** wie unter Debian: Adresse und HTTPS, Betriebsart (Reverse Proxy,
+  [Kapitel 17](17-haertung.md#3-betrieb-hinter-einem-reverse-proxy)), eigene Wurzeln
+  ([Kapitel 2](02-erste-einrichtung.md#einstellungen)), Sicherung ([Kapitel 13](13-sicherung.md#mit-docker-ab-1018)).
+- **Sicherung:** im Datenbank-Container nach Zeitplan aus dem Browser, „Jetzt sichern“, vor jedem Update mit
+  Migrationen von selbst. Zurückspielen: `docker compose exec db sh /werkzeug/zurueckspielen.sh <datei>.dump`.
+- **Update:** neues Abbild laden, Version in `compose.yaml` ändern (zweimal), `docker compose up -d`. Das Update aus der
+  Oberfläche gibt es nur mit dem Debian-Paket.
+- **Notausgang**, wenn die Betriebsart den Zugang sperrt:
+  `docker compose exec zentrale openwacht-zentrale betriebsart-zuruecksetzen && docker compose restart zentrale`.
+- **Noch nicht:** kalte Zweitinstanz.
 
 ## Windows Server (ab 1.0.14)
 

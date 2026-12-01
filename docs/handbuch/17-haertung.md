@@ -59,6 +59,23 @@ Kontakt oder mit `-security-txt=false` gibt es die Datei nicht (404). `Expires` 
 
 Die Zentrale macht HTTPS selbst; ein Reverse Proxy ist nicht nötig. Wenn doch (z. B. vorhandene WAF):
 
+**Im Browser (ab 1.0.18):** Einstellungen › Installation › Betriebsart auf „Ein Reverse Proxy davor“ stellen, die
+öffentliche Adresse (`https://wacht.firma.example`), die Adresse zum Lauschen (Vorgabe `127.0.0.1:8080`, Port ab 1024,
+nicht 8444) und die vertrauten Proxies eintragen, mit Code bestätigen. Die Zentrale startet neu und lauscht dann ohne
+TLS auf dieser Adresse; Verbindungen auf Port 443 von `openwacht-zentrale.socket` schließt sie sofort (Socket abschalten:
+`systemctl disable --now openwacht-zentrale.socket`). Mit Docker lauscht sie im Container immer auf 8080, nach außen
+`OPENWACHT_PROXY_PORT`. Sperrt die neue Betriebsart den Zugang, setzt der Notausgang sie zurück:
+
+```bash
+sudo env OPENWACHT_DB_EIGENTUEMER="host=/run/postgresql user=openwacht_owner dbname=openwacht" \
+  runuser -u svc_openwacht_db -- openwacht-zentrale betriebsart-zuruecksetzen
+sudo systemctl restart openwacht-zentrale
+# Docker:
+docker compose exec zentrale openwacht-zentrale betriebsart-zuruecksetzen && docker compose restart zentrale
+```
+
+**Mit Startoptionen** (wie bisher; sie gehen vor):
+
 - Zentrale mit `-adresse 127.0.0.1:8443` (dann ohne eigenes TLS, nur auf Loopback) oder mit eigenem Zertifikat, und
   **`-proxy <Adresse des Proxys>/32`** in `/etc/openwacht/zentrale.env`. Ohne `-proxy` sieht die Zentrale alle
   Anmeldungen von der Adresse des Proxys: Rate Limit und Sperre nach Fehlversuchen träfen dann alle gemeinsam.

@@ -5,7 +5,7 @@
 | Was | Wo | Wie |
 | --- | --- | --- |
 | Datenbank | PostgreSQL `openwacht` | automatisch, täglich (`/var/backups/openwacht/openwacht-<zeit>.dump`) |
-| Hauptschlüssel | `/etc/openwacht/schluessel` | **einmal getrennt** sichern (Passwortmanager, Tresor) |
+| Hauptschlüssel | `/etc/openwacht/schluessel` (Docker: Volume `geheim`) | **einmal getrennt** sichern (Passwortmanager, Tresor) |
 | Update-Schlüssel (Hersteller) | offline | siehe [Kapitel 12](12-agent-updates.md) |
 
 Ohne den Hauptschlüssel sind die verschlüsselten Geheimnisse in der Datenbank (SNMP-Zugangsdaten, AD-Passwort,
@@ -33,6 +33,29 @@ der Liste). Diese Sicherung ist der Rückweg, falls das Update scheitert: einspi
 
 Die Dateien zusätzlich auf ein anderes System kopieren (z. B. mit der VM-Sicherung oder rsync). Ein zweiter Rechner,
 der jede Sicherung laufend einspielt und prüft und im Ausfall übernimmt: kalte Zweitinstanz, [Kapitel 16](16-betrieb-und-skalierung.md#ausfallkonzept-kalte-zweitinstanz).
+
+## Mit Docker (ab 1.0.18)
+
+Im Betrieb mit Docker (`deploy/docker/compose.yaml`) sichert der Datenbank-Container in das Volume `sicherung`; das
+Abbild der Zentrale enthält kein `pg_dump`. Eingestellt wird unter **Einstellungen › Installation › Sicherung**:
+täglich zur Uhrzeit (Vorgabe 02:30), Aufbewahrung als Anzahl (Vorgabe 14), Hauptschlüssel mitsichern (Vorgabe an),
+„Jetzt sichern“ und die letzten Läufe mit Zustand. Vor jedem Update mit neuen Migrationen fordert die Zentrale selbst
+eine Sicherung an und migriert erst, wenn sie fertig ist (die letzten drei bleiben); schlägt sie fehl, migriert sie
+nicht.
+
+Eine Sicherung sind `openwacht-<Zeit>-<Art>-<Nr>.dump` (pg_dump), `.sha256` und, wenn eingestellt, `.schluessel`.
+Wer das Volume mit dem Schlüssel hat, hat alles: auf eigenen, geschützten Speicher legen oder den Schlüssel getrennt
+aufbewahren und das Mitsichern abschalten. Zurückspielen:
+
+```bash
+docker compose stop zentrale traps
+docker compose exec db sh /werkzeug/zurueckspielen.sh                  # Liste
+docker compose exec db sh /werkzeug/zurueckspielen.sh <datei>.dump
+docker compose up -d
+```
+
+Die bisherige Datenbank bleibt als `openwacht_vor_<Zeit>` liegen, bis man sie löscht. Ein anderer Hauptschlüssel aus der
+Sicherung ersetzt den bisherigen (der bleibt als `schluessel.vor-<Zeit>`), der Trap-Schlüssel wird neu abgeleitet.
 
 ## Rücksicherung
 

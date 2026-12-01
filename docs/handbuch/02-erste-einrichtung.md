@@ -97,4 +97,19 @@ Anbindungen des Hauptmandanten gelten sofort.
 **Mail-Relay:** Server, Port, Verschlüsselung (STARTTLS, TLS; „keine“ nur auf Loopback), Absender, optional
 Anmeldung und eine eigene CA für ein internes Relay. „Testmail an mich“ prüft die Verbindung.
 
+**Betriebsart (ab 1.0.18):** „Die Zentrale selbst“ macht HTTPS (Vorgabe) oder „Ein Reverse Proxy davor“ mit
+öffentlicher Adresse, Adresse zum Lauschen und vertrauten Proxies. Die Zentrale startet danach neu. Startoptionen in
+der Unit (`-basis-url`, `-adresse` auf Loopback, `-tls-zertifikat`) gehen vor; die Seite zeigt das an. Einzelheiten
+und Notausgang: [Kapitel 17](17-haertung.md#3-betrieb-hinter-einem-reverse-proxy).
+
+**Eigene Wurzeln (ab 1.0.18):** Wurzelzertifikate aus der eigenen PKI (PEM, höchstens 20), denen die Zentrale bei
+ausgehenden Verbindungen zusätzlich zu denen des Systems vertraut: Alarm per ntfy, Webhook und Mail, Firmen-Login,
+Verzeichnis, Webseiten-Sensoren und Audit per Syslog, jeweils dort, wo keine eigene CA hinterlegt ist. Sie gelten
+sofort, ohne Neustart. Im Container (Docker) gibt es kein Zertifikatsverzeichnis des Systems; dort gelten die im
+Programm eingebauten öffentlichen Wurzeln und diese.
+
+**Sicherung (nur mit Docker, ab 1.0.18):** Zeitplan, Aufbewahrung, Hauptschlüssel mitsichern, „Jetzt sichern“ und
+die letzten Läufe ([Kapitel 13](13-sicherung.md#mit-docker-ab-1018)). Unter Debian steht dort wie bisher die Liste
+der Sicherungen des Timers.
+
 ![Mail mit internem Relay und eigener CA](bilder/einstellungen-mail.webp)

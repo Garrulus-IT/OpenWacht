@@ -5,6 +5,24 @@ in German with a translation in brackets. Links point to the [English handbook](
 
 ## Unreleased
 
+- **Docker on its own (1.0.18).** New container image without an operating system, built by `tools/build` without a
+  Dockerfile or base image (`openwacht-zentrale_<version>_<arch>.oci.tar`, reproducible, with the downloads).
+  `deploy/docker/compose.yaml` starts the central server, the trap service and its own PostgreSQL: the database
+  container generates passwords and master key itself (volume `geheim`, no `.env` with passwords any more), the database
+  is not reachable from outside, both program containers run read-only without root and without capabilities. SNMP
+  traps now work with Docker too (port 162/udp, own container with its own account and only the trap key). Backup in the
+  database container on a schedule set in the browser, “Jetzt sichern” (back up now) and before every update on its own
+  (migration 0079), restore by script, offline package with Docker for Debian 13. Moving from the old compose file:
+  `deploy/docker/LIESMICH.md` ([chapter 1](handbook/01-installation.md#docker-from-1018)).
+- **Operating mode and own root certificates in the browser (1.0.18).** Under Einstellungen › Installation (Settings ›
+  Installation) operation behind a reverse proxy can be set (migration 0078; start options take precedence; restarts on
+  its own), with the emergency exit `openwacht-zentrale betriebsart-zuruecksetzen`. Root certificates from your own PKI
+  apply to outgoing connections (ntfy, webhook, mail, company login, directory, website sensors, syslog) without a
+  restart ([chapter 2](handbook/02-erste-einrichtung.md#settings), [chapter 17](handbook/17-haertung.md#3-operation-behind-a-reverse-proxy)).
+- **Certificate for IP addresses also for curl and OpenSSL (1.0.18).** With an own root, installations with only an IP
+  address had that address in the CN of the server certificate; OpenSSL rejected it against the root's name
+  constraints (browsers did not). The server certificate now only has DNS names in the CN; the central server renews an
+  older one on start, the root stays.
 - **70 template sets by manufacturer, sets ordered by manufacturer.** New SNMP sets for UPS (standard MIB, APC, Eaton,
   CyberPower), NAS (Synology, QNAP, TrueNAS), server controllers (Dell iDRAC, HPE iLO, Fujitsu iRMC, Lenovo XCC, Huawei
   iBMC, Cisco CIMC, Supermicro), VMware ESXi, Linux, Windows, printers, firewalls (Fortinet, Palo Alto, Check Point,
