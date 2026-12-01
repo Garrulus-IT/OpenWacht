@@ -240,6 +240,9 @@ In the list of wall displays (admins of the tenant only):
     from the greatest distance.
   - **Fokus** (focus): the most important message fills the wall (the worst device, the newest one if several are
     equally bad), below it all groups in a bar.
+  - **Relief** (relief map): every group is a spot on a plane, always in the same place. Problems pile up contour
+    lines there: four for critical, two for warning and acknowledged, one for unknown. The worse, the higher the hill;
+    a quiet spot is a flat, faint line.
 - **Meldungen zeigen** (show messages, from 1.0.17, in the same dialog, off by default): the display runs without
   sign-in; whoever has the link or stands in front of the screen reads along. By default it therefore only gets
   device, state and since when. Only with the tick does the central server give this one display the sensor and
@@ -252,6 +255,8 @@ In the list of wall displays (admins of the tenant only):
 ![Wall display, view “Plakat”](../handbuch/bilder/wandanzeige-plakat.webp)
 
 ![Wall display, view “Fokus”](../handbuch/bilder/wandanzeige-fokus.webp)
+
+![Wall display, view “Relief”](../handbuch/bilder/wandanzeige-relief.webp)
 
 The **sunburst chart:**
 

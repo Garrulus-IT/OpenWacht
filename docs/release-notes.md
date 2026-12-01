@@ -12,14 +12,15 @@ in German with a translation in brackets. Links point to the [English handbook](
   the reason in one sentence and shows the front panel, the path to the internet with the break and the devices behind
   it. A device's layer follows from "hängt ab von" (depends on) and LLDP or is fixed in the new field "Ebene" (migration
   0074). The network picture and the trees remain as a second view ([chapter 4](handbook/04-hosts.md#topology)).
-- **Desktop app: wall display view.** Under Wandanzeigen the button "Ansicht" chooses sunburst, floor plan, poster or
-  focus and switches "Meldungen zeigen" (show messages) on or off, as in the web interface.
+- **Desktop app: wall display view.** Under Wandanzeigen the button "Ansicht" chooses sunburst, floor plan, poster,
+  focus or relief and switches "Meldungen zeigen" (show messages) on or off, as in the web interface.
 - **Agent list as CSV.** Under Agents › Updates, “Agent-Liste als CSV” downloads computer, tenant, operating system,
   version, address, last reported and blocked as a file; for scripts `GET /api/v1/agents/csv`
   ([chapter 12](handbook/12-agent-updates.md#agent-list-as-csv-from-1017)).
 - **Wall display: view per display.** Besides the sunburst chart there are **Lageplan** (floor plan: every group a
   room, every device in a fixed place), **Plakat** (poster: groups one below the other, the type grows with the
-  severity) and **Fokus** (focus: the most important message fills the wall). Admins choose per display under
+  severity), **Fokus** (focus: the most important message fills the wall) and **Relief** (every group a spot on a
+  plane, problems pile up contour lines; migration 0075). Admins choose per display under
   Einrichten → Wandanzeigen → “Ansicht”; existing displays keep the sunburst chart. Also new: **“Meldungen zeigen”**
   (show messages, off by default): only then does a display get the sensor and message of the conspicuous device;
   without the tick it still gets only device, state and, new, since when (migration 0073,

@@ -657,7 +657,7 @@ function AnzeigenListe({ bereich, melden }: { bereich: Bereich; melden: (e: unkn
         )}
       </div>
       <p className="klein">
-        Eine Wandanzeige zeigt den Zustand eines Mandanten auf einem Bildschirm, ohne Benutzerkonto: als Sonnendiagramm, Lageplan, Plakat oder
+        Eine Wandanzeige zeigt den Zustand eines Mandanten auf einem Bildschirm, ohne Benutzerkonto: als Sonnendiagramm, Lageplan, Plakat, Fokus oder
         Fokus („Ansicht“). Sie sieht nur Namen und Zustände, Meldungen nur, wenn du das je Anzeige einschaltest, und kann nichts ändern. Wer den Link hat, sieht die Anzeige; Löschen sperrt sie sofort. Ein Klick auf den Namen öffnet
         eine Vorschau in deiner Sitzung; „Neuer Link“ ersetzt den Link, der alte und alle damit angemeldeten Bildschirme gelten sofort
         nicht mehr.
@@ -860,6 +860,7 @@ const ANSICHTEN: { wert: AnzeigeAnsicht; name: string; hilfe: string }[] = [
   { wert: "lageplan", name: "Lageplan", hilfe: "Jede Gruppe ist ein Raum, jedes Gerät hat darin seinen festen Platz. Ein Problem steht groß an seiner Stelle." },
   { wert: "plakat", name: "Plakat", hilfe: "Die Gruppen untereinander; die Schrift wächst mit der Schwere. Aus der größten Entfernung lesbar." },
   { wert: "fokus", name: "Fokus", hilfe: "Die wichtigste Meldung füllt die Wand, darunter alle Gruppen in einer Leiste." },
+  { wert: "relief", name: "Relief", hilfe: "Jede Gruppe ist eine Stelle in einer Ebene. Probleme türmen dort Höhenlinien auf: je schwerer, desto höher der Berg." },
 ];
 
 // Ansicht der Wandanzeige und ob sie Meldungen zeigt (1.0.17). Ab Werk

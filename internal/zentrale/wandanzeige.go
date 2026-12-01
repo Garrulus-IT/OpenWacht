@@ -20,7 +20,7 @@ package zentrale
 // Anzeige, für die ein Admin „Meldungen zeigen“ eingeschaltet hat (1.0.17).
 //
 // Ansicht (1.0.17): Je Anzeige wählt ein Admin Sonnendiagramm, Lageplan,
-// Plakat oder Fokus; die Daten sind für alle Ansichten dieselben.
+// Plakat, Fokus oder Relief; die Daten sind für alle Ansichten dieselben.
 
 import (
 	"context"
@@ -66,7 +66,7 @@ type anzeigeIn struct {
 }
 
 // Ansichten der Wandanzeige (Migration 0073).
-var anzeigeAnsichten = map[string]bool{"sonne": true, "lageplan": true, "plakat": true, "fokus": true}
+var anzeigeAnsichten = map[string]bool{"sonne": true, "lageplan": true, "plakat": true, "fokus": true, "relief": true}
 
 // cleanView prüft die Ansicht; leer gilt als Sonnendiagramm.
 func cleanView(s string) (string, error) {
@@ -74,7 +74,7 @@ func cleanView(s string) (string, error) {
 		return "sonne", nil
 	}
 	if !anzeigeAnsichten[s] {
-		return "", badRequest("Ansicht unbekannt. Möglich sind sonne, lageplan, plakat und fokus.")
+		return "", badRequest("Ansicht unbekannt. Möglich sind sonne, lageplan, plakat, fokus und relief.")
 	}
 	return s, nil
 }

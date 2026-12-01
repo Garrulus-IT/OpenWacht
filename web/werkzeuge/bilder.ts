@@ -1388,8 +1388,8 @@ async function kennfarbenDemo(api: Api, demo: Demo) {
 
 // Wandanzeige im Querformat eines Leitstellen-Bildschirms (immer dunkel).
 async function wandanzeige(admin: Page, api: Api, demo: Demo) {
-  // Lageplan, Plakat und Fokus (1.0.17): je eine Anzeige mit dieser Ansicht, mit Meldungen
-  for (const ansicht of ["lageplan", "plakat", "fokus"]) {
+  // Lageplan, Plakat, Fokus und Relief (1.0.17): je eine Anzeige mit dieser Ansicht, mit Meldungen
+  for (const ansicht of ["lageplan", "plakat", "fokus", "relief"]) {
     if (!gewollt("wandanzeige-" + ansicht)) continue;
     const x = await api.rufe<{ link: string }>("POST", `/api/v1/mandanten/${demo.haupt}/anzeigen`, { name: "Flur", netz: "", mit_untermandanten: true, ansicht, meldungen: true });
     const c = await browser.newContext({ viewport: { width: 1920, height: 1080 }, colorScheme: "dark", locale: "de-DE", timezoneId: "Europe/Berlin" });

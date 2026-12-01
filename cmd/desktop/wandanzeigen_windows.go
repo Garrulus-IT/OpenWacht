@@ -25,13 +25,13 @@ type wandAnzeige struct {
 	Netz      *string    `json:"netz"`
 	ZuletztDa *time.Time `json:"zuletzt_da"`
 	Ton       *wandTon   `json:"ton"`
-	Ansicht   string     `json:"ansicht"`   // 1.0.17: sonne, lageplan, plakat, fokus
+	Ansicht   string     `json:"ansicht"`   // 1.0.17: sonne, lageplan, plakat, fokus, relief
 	Meldungen bool       `json:"meldungen"` // 1.0.17
 }
 
 // wandAnsichten: Werte und Namen wie ANSICHTEN in web/src/Verwaltung.tsx.
 var wandAnsichten = []struct{ wert, name string }{
-	{"sonne", "Sonnendiagramm"}, {"lageplan", "Lageplan"}, {"plakat", "Plakat"}, {"fokus", "Fokus"},
+	{"sonne", "Sonnendiagramm"}, {"lageplan", "Lageplan"}, {"plakat", "Plakat"}, {"fokus", "Fokus"}, {"relief", "Relief"},
 }
 
 // wandAnsichtName: Name der Ansicht, unbekannt oder leer = Sonnendiagramm.
@@ -75,7 +75,7 @@ func wandMalen(m *maler, daten any) {
 	}
 	m.panel("Wandanzeigen", kopf...)
 	m.klein("Eine Wandanzeige zeigt den Zustand eines Mandanten auf einem Bildschirm, ohne Benutzerkonto, als Sonnendiagramm, " +
-		"Lageplan, Plakat oder Fokus („Ansicht“). Ab Werk sieht sie nur Gerät, Zustand und seit wann und kann nichts ändern. " +
+		"Lageplan, Plakat, Fokus oder Relief („Ansicht“). Ab Werk sieht sie nur Gerät, Zustand und seit wann und kann nichts ändern. " +
 		"Wer den Link hat, sieht die Anzeige; Löschen sperrt sie sofort. " +
 		"Ein Klick auf den Namen öffnet eine Vorschau im Browser; „Neuer Link“ ersetzt den Link, der alte und alle damit " +
 		"angemeldeten Bildschirme gelten sofort nicht mehr.")
@@ -245,7 +245,7 @@ func wandLinkZeigen(name, link string) {
 func wandAnsichtDialog(x wandAnzeige) {
 	f := a.f
 	d := neuerDialog(f.hwnd, "Ansicht: "+x.Name)
-	d.einleitung = "Sonnendiagramm: Ringe, Zahlen und die Liste „Aktuell“. Lageplan, Plakat und Fokus sind für den Blick aus " +
+	d.einleitung = "Sonnendiagramm: Ringe, Zahlen und die Liste „Aktuell“. Lageplan, Plakat, Fokus und Relief sind für den Blick aus " +
 		"mehreren Metern gemacht. „Meldungen zeigen“ zeigt bei einem auffälligen Gerät auch Sensor und Meldung; die Anzeige " +
 		"läuft ohne Anmeldung, wer den Link hat oder vor dem Bildschirm steht, liest mit. Ohne den Haken stehen dort nur " +
 		"Gerät, Zustand und seit wann. Der Bildschirm übernimmt die Änderung mit der nächsten Abfrage (30 Sekunden)."
