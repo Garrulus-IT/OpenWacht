@@ -150,7 +150,7 @@ Farben, Schriften (D-DIN, JetBrains Mono) und Zustandsformen.
   wieder an; leer gelassen bleiben sie unverändert.
 - **Wandanzeigen:** Liste mit Umfang, Ansicht, Netz und letztem Abruf; Admins legen an (der Link erscheint nur einmal,
   „Link kopieren“ legt ihn in die Zwischenablage), erzeugen einen neuen Link, wählen unter „Ansicht“ Sonnendiagramm,
-  Lageplan, Plakat oder Fokus und „Meldungen zeigen“ (ab 1.0.17), stellen den Ton ein und löschen. Ein Klick auf den
+  Lageplan, Plakat, Fokus oder Relief und „Meldungen zeigen“ (ab 1.0.17), stellen den Ton ein und löschen. Ein Klick auf den
   Namen öffnet die Vorschau im Browser.
 - **Sensor-Vorlagen:** eigene Vorlagen, Vorlagensätze und (aufklappbar) die eingebauten, nach „misst“ gruppiert; die
   Suche oben rechts filtert nach Name, Art und Notiz. Operatoren und Admins legen Vorlagen an (Typ und Felder wie beim

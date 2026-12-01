@@ -237,6 +237,9 @@ In der Liste der Wandanzeigen (nur Admins des Mandanten):
     Entfernung lesbar.
   - **Fokus:** Die wichtigste Meldung füllt die Wand (das schlimmste Gerät, bei gleicher Schwere das neueste),
     darunter alle Gruppen in einer Leiste.
+  - **Relief:** Jede Gruppe ist eine Stelle in einer Ebene, immer am selben Platz. Probleme türmen dort Höhenlinien
+    auf: Kritisch vier, Warnung und Bestätigt zwei, Unbekannt eine. Je schwerer, desto höher der Berg; ein ruhiger Ort
+    ist eine flache, leise Linie.
 - **Meldungen zeigen** (ab 1.0.17, im selben Dialog, ab Werk aus): Die Anzeige läuft ohne Anmeldung; wer den Link hat
   oder vor dem Bildschirm steht, liest mit. Deshalb bekommt sie ab Werk nur Gerät, Zustand und seit wann. Erst mit dem
   Haken liefert die Zentrale dieser einen Anzeige auch Sensor und Meldung des auffälligen Geräts („Platte C: 97 %“),
@@ -249,6 +252,8 @@ In der Liste der Wandanzeigen (nur Admins des Mandanten):
 ![Wandanzeige, Ansicht „Plakat“](bilder/wandanzeige-plakat.webp)
 
 ![Wandanzeige, Ansicht „Fokus“](bilder/wandanzeige-fokus.webp)
+
+![Wandanzeige, Ansicht „Relief“](bilder/wandanzeige-relief.webp)
 
 Das **Sonnendiagramm:**
 

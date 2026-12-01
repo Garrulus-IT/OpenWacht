@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // Ansichten der Wandanzeige neben dem Sonnendiagramm (1.0.17): Lageplan,
-// Plakat und Fokus. Welche eine Anzeige zeigt, wählt ein Admin je Anzeige.
+// Plakat, Fokus und Relief. Welche eine Anzeige zeigt, wählt ein Admin je Anzeige.
 //
 // Gemeinsam: Ein „Ort“ ist ein Kind der Wurzel (Untermandant oder Gruppe)
 // mit allen Geräten darunter, in der Reihenfolge der Zentrale. Die
@@ -14,10 +14,10 @@ import { statusText } from "./Sonne";
 import { vor } from "./zeit";
 import { Zeichen } from "./Zeichen";
 
-export type WandAnsichtArt = "lageplan" | "plakat" | "fokus";
+export type WandAnsichtArt = "lageplan" | "plakat" | "fokus" | "relief";
 
 export function istWandAnsicht(a: string | undefined): a is WandAnsichtArt {
-  return a === "lageplan" || a === "plakat" || a === "fokus";
+  return a === "lageplan" || a === "plakat" || a === "fokus" || a === "relief";
 }
 
 const RANG: Record<AnzeigeStatus, number> = { crit: 0, quittiert: 1, warn: 2, unknown: 3, wartung: 4, ok: 5 };
@@ -303,10 +303,74 @@ function Fokus({ liste, jetzt }: { liste: Ort[]; jetzt: number }) {
   );
 }
 
+// --- Relief -----------------------------------------------------------------
+
+// Jeder Ort ist eine Stelle in einer Ebene, immer am selben Platz. Probleme
+// türmen dort Höhenlinien auf: Kritisch vier, Warnung und Bestätigt zwei,
+// Unbekannt eine. Die schwersten Linien liegen innen; ein ruhiger Ort ist
+// eine flache, leise Linie.
+const HOEHE: Partial<Record<AnzeigeStatus, number>> = { crit: 4, quittiert: 2, warn: 2, unknown: 1 };
+const RELIEF_MAX = 7;
+
+// Geschlossene, leicht unrunde Linie um die Mitte des Bildes (440 × 360).
+function hoehenlinie(r: number, phase: number) {
+  let d = "";
+  for (let a = 0; a <= 360; a += 6) {
+    const t = (a * Math.PI) / 180;
+    const q = r * (1 + 0.07 * Math.sin(3 * t + phase) + 0.045 * Math.sin(5 * t + 2 * phase));
+    d += `${a ? "L" : "M"}${(220 + q * Math.cos(t) * 1.2).toFixed(1)} ${(180 + q * Math.sin(t)).toFixed(1)}`;
+  }
+  return d + "Z";
+}
+
+function Relief({ liste, jetzt }: { liste: Ort[]; jetzt: number }) {
+  const spalten = Math.max(1, Math.ceil(Math.sqrt(liste.length * 1.8)));
+  return (
+    <ul className="wa-relief" style={{ gridTemplateColumns: `repeat(${spalten}, minmax(0, 1fr))` }}>
+      {liste.map((o, i) => {
+        // außen die leichteren, innen die schwersten Linien
+        const ringe: AnzeigeStatus[] = [];
+        for (const g of [...o.probleme].reverse()) for (let k = 0; k < (HOEHE[g.status] ?? 0); k++) ringe.push(g.status);
+        const sicht = ringe.slice(-RELIEF_MAX);
+        const erst = o.probleme[0];
+        return (
+          <li key={o.name} className={erst ? "wa-berg wa-berg-laut" : "wa-berg"}>
+            <div className="wa-berg-bild">
+              <svg viewBox="0 0 440 360" aria-hidden="true">
+                <path className="wa-hoehe wa-hoehe-ruhe" d={hoehenlinie(30 + sicht.length * 15 + 20, i)} />
+                {sicht.length === 0 && <path className="wa-hoehe wa-hoehe-ruhe" d={hoehenlinie(30, i)} />}
+                {sicht.map((s, k) => (
+                  <path key={k} className={`wa-hoehe wa-hoehe-${s}`} d={hoehenlinie(30 + (sicht.length - k) * 15, i + k * 0.15)} />
+                ))}
+              </svg>
+              {erst ? <Form status={erst.status} className={`wa-berg-form wa-berg-form-${erst.status}`} /> : <Form status="ok" className="wa-berg-form wa-leise" />}
+            </div>
+            <h2 className="wa-berg-ort">{o.name}</h2>
+            {erst ? (
+              <ul className="wa-berg-liste">
+                {o.probleme.slice(0, 2).map((g, k) => (
+                  <li key={k}>
+                    <Form status={g.status} />
+                    <b>{g.name}</b>
+                    <span className="wa-meldung">{k === 1 && o.probleme.length > 2 ? `und ${o.probleme.length - 2} weitere` : (g.meldung ?? dauer(g, jetzt))}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="wa-berg-ruhe">{anzahl(o.geraete.length, "Gerät", "Geräte")} in Ordnung</p>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export function WandAnsicht({ art, baum, jetzt }: { art: WandAnsichtArt; baum: AnzeigeKnoten; jetzt: number }) {
   const liste = orte(baum);
   if (liste.length === 0) return <p className="wa-leer">Noch keine Geräte in dieser Anzeige.</p>;
   if (art === "plakat") return <Plakat liste={liste} jetzt={jetzt} />;
+  if (art === "relief") return <Relief liste={liste} jetzt={jetzt} />;
   if (art === "fokus") return <Fokus liste={liste} jetzt={jetzt} />;
   return <Lageplan liste={liste} jetzt={jetzt} />;
 }

@@ -601,7 +601,7 @@ func TestAnzeigeAnsichtUndMeldungen(t *testing.T) {
 	if d.body["ansicht"] != "sonne" || strings.Contains(d.raw, "geheime Meldung") {
 		t.Errorf("abgewiesene Änderung hat gewirkt: %s", d.raw)
 	}
-	for _, a := range []string{"lageplan", "plakat", "fokus"} {
+	for _, a := range []string{"lageplan", "plakat", "relief", "fokus"} {
 		p := as(t, "v_it").do("PUT", pfad, map[string]any{"ansicht": a, "meldungen": true})
 		expectStatus(t, "Ansicht "+a, p, 200)
 		if p.body["ansicht"] != a || p.body["meldungen"] != true {

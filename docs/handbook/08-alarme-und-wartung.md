@@ -149,7 +149,7 @@ like the web interface so that nobody has to learn two interfaces: the same side
   both passwords, v1/v2c with community) and delete. Like the web, the app never shows the credentials again; left empty,
   they remain unchanged.
 - **Wall displays:** list with scope, view, network and last retrieval; admins create (the link only appears once, “Link
-  kopieren” puts it on the clipboard), generate a new link, choose sunburst, floor plan, poster or focus and “Meldungen
+  kopieren” puts it on the clipboard), generate a new link, choose sunburst, floor plan, poster, focus or relief and “Meldungen
   zeigen” (show messages) under “Ansicht” (from 1.0.17), set the sound and delete. A click on the name opens the
   preview in the browser.
 - **Sensor templates:** own templates, template sets and (expandable) the built-in ones, grouped by “misst” (measures);

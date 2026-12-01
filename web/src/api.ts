@@ -795,7 +795,7 @@ export interface Anzeige {
   meldungen?: boolean;
 }
 
-export type AnzeigeAnsicht = "sonne" | "lageplan" | "plakat" | "fokus";
+export type AnzeigeAnsicht = "sonne" | "lageplan" | "plakat" | "fokus" | "relief";
 
 export type AnzeigeStatus = "ok" | "warn" | "crit" | "quittiert" | "unknown" | "wartung";
 
