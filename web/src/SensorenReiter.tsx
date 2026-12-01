@@ -5,7 +5,7 @@
 // Vorlage. Bearbeiten und Löschen auch hier (0.99.2), dazu alle Sensoren einer Vorlage bzw. eines Satzes
 // auf einmal entfernen; Pausieren unter „Übersicht“.
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { api, meldungMitWert, type Agent, type Check, type Geraet, type KennfarbeEintrag, type Sensor, type Vorlage, type VorlagenSatz } from "./api";
 import { KennMarke, kennStil, type Kennfarbe } from "./kennfarbe";
 import { anzeige, anzeigeText, CheckFormular, istAgentArt, typText, zielText } from "./Checks";
@@ -34,6 +34,21 @@ export function useVorlagen(aktiv: boolean, melden: (e: unknown) => void) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aktiv, stand]);
   return { liste, neuLaden: () => setStand((x) => x + 1) };
+}
+
+// Sicht eines Mandanten auf die Vorlagen (1.0.17): Hat er ein eingebautes
+// Stück angepasst, steht seine Fassung an dessen Stelle. Angepasste Fassungen
+// zählen nie zu den eigenen Vorlagen; ohne Mandant bleibt alles eingebaut.
+export function sichtFuer(liste: VorlagenListe, mandant: string): VorlagenListe {
+  const fassung = <T extends { werk_id?: string; mandant_id?: string | null }>(eigene: T[] | undefined, id: string) =>
+    mandant ? (eigene ?? []).find((v) => v.werk_id === id && v.mandant_id === mandant) : undefined;
+  return {
+    ...liste,
+    eingebaut: liste.eingebaut.map((v) => fassung(liste.eigene, v.id) ?? v),
+    eigene: liste.eigene.filter((v) => !v.werk_id),
+    saetze: (liste.saetze ?? []).map((s) => fassung(liste.eigene_saetze, s.id) ?? s),
+    eigene_saetze: (liste.eigene_saetze ?? []).filter((s) => !s.werk_id),
+  };
 }
 
 const standardArt: Record<Sensor["art"], string> = { host: "Agent", snmp: "SNMP", check: "Zentrale" };
@@ -116,7 +131,8 @@ export function SensorenReiter(props: {
   melden: (e: unknown) => void;
 }) {
   const { g, agent } = props;
-  const { liste } = useVorlagen(true, props.melden);
+  const { liste: alleVorlagen } = useVorlagen(true, props.melden);
+  const liste = useMemo(() => (alleVorlagen ? sichtFuer(alleVorlagen, g.mandant_id) : null), [alleVorlagen, g.mandant_id]);
   const kennfarben = useKennfarben(props.melden);
   const [schritt, setSchritt] = useState<"" | "wahl" | "formular" | "satz">("");
   const [wahl, setWahl] = useState("");

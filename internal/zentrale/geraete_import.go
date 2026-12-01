@@ -383,6 +383,27 @@ func (s *Server) newImporter(ctx context.Context, tx pgx.Tx, tenant string) (*im
 	for _, t := range custom {
 		imp.templates[strings.ToLower(t.Name)] = t
 	}
+	// 1.0.17: Hat der Mandant eine eingebaute Vorlage angepasst, gilt seine
+	// Fassung auch unter der eingebauten Kennung.
+	eigeneFassung, err := tx.Query(ctx, `SELECT builtin_id, id::text, name, kind, target, interval_s
+		FROM openwacht.sensor_templates WHERE tenant_id = $1 AND builtin_id IS NOT NULL`, tenant)
+	if err != nil {
+		return nil, err
+	}
+	for eigeneFassung.Next() {
+		var werk string
+		var v vorlageOut
+		var target []byte
+		if err := eigeneFassung.Scan(&werk, &v.ID, &v.Name, &v.Typ, &target, &v.Intervall); err != nil {
+			eigeneFassung.Close()
+			return nil, err
+		}
+		v.Ziel = target
+		imp.templates[werk] = v
+	}
+	if err := eigeneFassung.Err(); err != nil {
+		return nil, err
+	}
 	rows, err = tx.Query(ctx, `SELECT id::text, name FROM openwacht.devices WHERE tenant_id = $1 ORDER BY id`, tenant)
 	if err != nil {
 		return nil, err

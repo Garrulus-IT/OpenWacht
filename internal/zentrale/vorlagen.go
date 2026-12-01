@@ -23,6 +23,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/garrulus-it/openwacht/internal/checks"
 )
@@ -46,6 +47,9 @@ type vorlageOut struct {
 	// 1.0.16: nur für diese Modelle (Teiltext der Systembeschreibung oder
 	// sysObjectID, ohne Groß/klein); leer = alle Geräte
 	Modelle []string `json:"modelle,omitempty"`
+	// 1.0.17: Kennung der eingebauten Vorlage, deren angepasste Fassung für
+	// den Mandanten dies ist; leer bei gewöhnlichen eigenen Vorlagen
+	WerkID string `json:"werk_id,omitempty"`
 }
 
 // builtinTemplates: die gängigsten Sensoren. IDs mit Präfix „std-“.
@@ -734,6 +738,29 @@ type vorlageIn struct {
 	Fehlversuche *int `json:"fehlversuche"`
 	// 1.0.16: nur für diese Modelle (nur in Vorlagensätzen)
 	Modelle []string `json:"modelle"`
+	// 1.0.17, nur beim Anlegen: Kennung der eingebauten Vorlage, die für
+	// diesen Mandanten angepasst wird
+	WerkID string `json:"werk_id"`
+}
+
+// schonAngepasst macht aus dem Verstoß gegen „je Mandant eine angepasste
+// Fassung“ oder gegen den eindeutigen Namen eine verständliche Antwort.
+func schonAngepasst(err error, name string) error {
+	var pe *pgconn.PgError
+	if !errors.As(err, &pe) || pe.Code != "23505" {
+		return err
+	}
+	switch pe.ConstraintName {
+	case "sensor_templates_builtin", "sensor_template_sets_builtin":
+		return &apiError{http.StatusConflict, "Für diesen Mandanten gibt es schon eine angepasste Fassung. Bitte die Seite neu laden."}
+	case "sensor_templates_name":
+		return &apiError{http.StatusConflict, "Bei diesem Mandanten gibt es schon eine eigene Vorlage mit dem Namen „" + name +
+			"“. Bitte einen anderen Namen wählen oder die eigene Vorlage umbenennen."}
+	case "sensor_template_sets_name":
+		return &apiError{http.StatusConflict, "Bei diesem Mandanten gibt es schon einen eigenen Vorlagensatz mit dem Namen „" + name +
+			"“. Bitte einen anderen Namen wählen oder den eigenen Satz umbenennen."}
+	}
+	return err
 }
 
 func parseTemplateIn(in vorlageIn) (vorlageIn, []byte, error) {
@@ -766,7 +793,8 @@ func parseTemplateIn(in vorlageIn) (vorlageIn, []byte, error) {
 
 func (s *Server) handleTemplateList(w http.ResponseWriter, r *http.Request) {
 	s.handle(w, r, "vorlagen", func(ctx context.Context, tx pgx.Tx) (int, any, error) {
-		rows, err := tx.Query(ctx, `SELECT id::text, tenant_id::text, name, kind, target, interval_s, note, changed_at, fail_threshold
+		rows, err := tx.Query(ctx, `SELECT id::text, tenant_id::text, name, kind, target, interval_s, note, changed_at, fail_threshold,
+				coalesce(builtin_id, '')
 			FROM openwacht.sensor_templates ORDER BY lower(name), id`)
 		if err != nil {
 			return 0, nil, err
@@ -776,7 +804,10 @@ func (s *Server) handleTemplateList(w http.ResponseWriter, r *http.Request) {
 			var tid string
 			var target []byte
 			var changed time.Time
-			err := row.Scan(&v.ID, &tid, &v.Name, &v.Typ, &target, &v.Intervall, &v.Notiz, &changed, &v.Fehlversuche)
+			err := row.Scan(&v.ID, &tid, &v.Name, &v.Typ, &target, &v.Intervall, &v.Notiz, &changed, &v.Fehlversuche, &v.WerkID)
+			if b, ok := builtinTemplate(v.WerkID); ok {
+				v.Modelle = b.Modelle
+			}
 			v.MandantID, v.Ziel, v.Geaendert = &tid, target, &changed
 			v.AmAgent, v.BrauchtAdresse = checks.IsAgentKind(v.Typ), checks.UsesPlaceholder(target)
 			return v, err
@@ -809,13 +840,23 @@ func (s *Server) handleTemplateCreate(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return 0, nil, err
 		}
-		var id string
-		if err := tx.QueryRow(ctx, `INSERT INTO openwacht.sensor_templates (tenant_id, name, kind, target, interval_s, note, fail_threshold)
-			VALUES ($1, $2, $3, $4, $5, $6, nullif($7::smallint, 0)) RETURNING id::text`,
-			tid, in.Name, in.Typ, target, in.Intervall, in.Notiz, in.Fehlversuche).Scan(&id); err != nil {
-			return 0, nil, err // fremder Mandant oder Leser: 42501 → 403
+		if in.WerkID != "" {
+			if _, ok := builtinTemplate(in.WerkID); !ok {
+				return 0, nil, badRequest("Eingebaute Vorlage unbekannt.")
+			}
 		}
-		if err := audit(ctx, tx, &tid, "vorlage.angelegt", map[string]any{"id": id, "name": in.Name, "typ": in.Typ}); err != nil {
+		var id string
+		if err := tx.QueryRow(ctx, `INSERT INTO openwacht.sensor_templates (tenant_id, name, kind, target, interval_s, note, fail_threshold,
+				builtin_id)
+			VALUES ($1, $2, $3, $4, $5, $6, nullif($7::smallint, 0), nullif($8, '')) RETURNING id::text`,
+			tid, in.Name, in.Typ, target, in.Intervall, in.Notiz, in.Fehlversuche, in.WerkID).Scan(&id); err != nil {
+			return 0, nil, schonAngepasst(err, in.Name) // fremder Mandant oder Leser: 42501 → 403
+		}
+		details := map[string]any{"id": id, "name": in.Name, "typ": in.Typ}
+		if in.WerkID != "" {
+			details["eingebaut"] = in.WerkID
+		}
+		if err := audit(ctx, tx, &tid, "vorlage.angelegt", details); err != nil {
 			return 0, nil, err
 		}
 		return http.StatusCreated, map[string]any{"id": id}, nil
@@ -840,7 +881,7 @@ func (s *Server) handleTemplateUpdate(w http.ResponseWriter, r *http.Request) {
 		if err := tx.QueryRow(ctx, `UPDATE openwacht.sensor_templates SET name = $2, kind = $3, target = $4, interval_s = $5, note = $6,
 				fail_threshold = CASE WHEN $7::smallint IS NULL THEN fail_threshold ELSE nullif($7::smallint, 0) END
 			WHERE id = $1 RETURNING tenant_id::text`, id, in.Name, in.Typ, target, in.Intervall, in.Notiz, in.Fehlversuche).Scan(&tid); err != nil {
-			return 0, nil, err // nicht sichtbar oder nur Leser: 404
+			return 0, nil, schonAngepasst(err, in.Name) // nicht sichtbar oder nur Leser: 404
 		}
 		if err := audit(ctx, tx, &tid, "vorlage.geaendert", map[string]any{"id": id, "name": in.Name, "typ": in.Typ}); err != nil {
 			return 0, nil, err
@@ -905,10 +946,68 @@ func (s *Server) loadTemplate(ctx context.Context, tx pgx.Tx, id string) (vorlag
 	}
 	var v vorlageOut
 	var target []byte
-	err := tx.QueryRow(ctx, `SELECT id::text, name, kind, target, interval_s, fail_threshold FROM openwacht.sensor_templates WHERE id = $1`, id).
-		Scan(&v.ID, &v.Name, &v.Typ, &target, &v.Intervall, &v.Fehlversuche)
+	err := tx.QueryRow(ctx, `SELECT id::text, name, kind, target, interval_s, fail_threshold, coalesce(builtin_id, '')
+		FROM openwacht.sensor_templates WHERE id = $1`, id).
+		Scan(&v.ID, &v.Name, &v.Typ, &target, &v.Intervall, &v.Fehlversuche, &v.WerkID)
 	v.Ziel = target
+	if b, ok := builtinTemplate(v.WerkID); ok {
+		v.Modelle = b.Modelle
+	}
 	return v, err
+}
+
+// angepasst: was beim Anwenden für einen Mandanten statt des gewählten
+// eingebauten Stücks gilt (1.0.17).
+type angepasst struct {
+	items  []vorlageOut
+	origin string
+}
+
+// angepassteVorlagen liefert je Mandant die angepasste Fassung der
+// eingebauten Vorlage werk; nur sichtbare Mandanten (RLS).
+func angepassteVorlagen(ctx context.Context, tx pgx.Tx, werk string) (map[string]angepasst, error) {
+	rows, err := tx.Query(ctx, `SELECT tenant_id::text, id::text, name, kind, target, interval_s, fail_threshold
+		FROM openwacht.sensor_templates WHERE builtin_id = $1`, werk)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	b, _ := builtinTemplate(werk)
+	out := map[string]angepasst{}
+	for rows.Next() {
+		var tid string
+		var target []byte
+		v := vorlageOut{WerkID: werk, Modelle: b.Modelle}
+		if err := rows.Scan(&tid, &v.ID, &v.Name, &v.Typ, &target, &v.Intervall, &v.Fehlversuche); err != nil {
+			return nil, err
+		}
+		v.Ziel = target
+		out[tid] = angepasst{[]vorlageOut{v}, v.Name}
+	}
+	return out, rows.Err()
+}
+
+// angepassteSaetze: dasselbe für den eingebauten Satz werk.
+func angepassteSaetze(ctx context.Context, tx pgx.Tx, werk string) (map[string]angepasst, error) {
+	rows, err := tx.Query(ctx, `SELECT tenant_id::text, id::text, name, items FROM openwacht.sensor_template_sets WHERE builtin_id = $1`, werk)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]angepasst{}
+	for rows.Next() {
+		var tid, id, name string
+		var raw []byte
+		if err := rows.Scan(&tid, &id, &name, &raw); err != nil {
+			return nil, err
+		}
+		items, err := setItemsOut(id, raw)
+		if err != nil {
+			return nil, err
+		}
+		out[tid] = angepasst{items, name}
+	}
+	return out, rows.Err()
 }
 
 // handleTemplateApply legt aus einer Vorlage je Gerät einen Sensor an (eine
@@ -923,28 +1022,49 @@ func (s *Server) handleTemplateApply(w http.ResponseWriter, r *http.Request) {
 	s.handle(w, r, "vorlage anwenden", func(ctx context.Context, tx pgx.Tx) (int, any, error) {
 		var items []vorlageOut
 		origin, isSet := "", false
+		// 1.0.17: Bei einem eingebauten Stück (oder seiner angepassten Fassung)
+		// bekommt jedes Gerät die Fassung seines Mandanten, sofern es dort eine gibt.
+		var eigeneFassung map[string]angepasst
+		var err error
 		switch {
 		case in.SatzID != "" && in.VorlageID != "":
 			return 0, nil, badRequest("Entweder eine Vorlage oder einen Vorlagensatz angeben.")
 		case in.SatzID != "":
+			werk := in.SatzID
 			if set, ok := builtinSet(in.SatzID); ok {
 				items, origin, isSet = set.Sensoren, set.Name, true
-				break
+			} else {
+				// eigener Satz (0.46.0): nur sichtbare (RLS), sonst 404
+				var list []vorlageOut
+				var name string
+				if list, name, werk, err = loadOwnSet(ctx, tx, in.SatzID); err != nil {
+					return 0, nil, err
+				}
+				items, origin, isSet = list, name, true
 			}
-			// eigener Satz (0.46.0): nur sichtbare (RLS), sonst 404
-			list, name, err := loadOwnSet(ctx, tx, in.SatzID)
-			if err != nil {
-				return 0, nil, err
+			if werk != "" {
+				if eigeneFassung, err = angepassteSaetze(ctx, tx, werk); err != nil {
+					return 0, nil, err
+				}
 			}
-			items, origin, isSet = list, name, true
 		default:
 			t, err := s.loadTemplate(ctx, tx, in.VorlageID)
 			if err != nil {
 				return 0, nil, err
 			}
 			items, origin = []vorlageOut{t}, t.Name
+			werk := t.WerkID
+			if t.MandantID == nil && werk == "" {
+				if _, ok := builtinTemplate(t.ID); ok {
+					werk = t.ID
+				}
+			}
+			if werk != "" {
+				if eigeneFassung, err = angepassteVorlagen(ctx, tx, werk); err != nil {
+					return 0, nil, err
+				}
+			}
 		}
-		var err error
 		if (len(in.Geraete) > 0) == (in.GruppeID != "") {
 			return 0, nil, badRequest("Entweder Geräte oder eine Gruppe angeben.")
 		}
@@ -1003,6 +1123,10 @@ func (s *Server) handleTemplateApply(w http.ResponseWriter, r *http.Request) {
 		skipped := []uebersprungen{}
 		created := map[string][]string{}
 		for _, d := range devs {
+			items, origin := items, origin
+			if f, ok := eigeneFassung[d.tenant]; ok {
+				items, origin = f.items, f.origin
+			}
 			for _, t := range items {
 				sensor := ""
 				if isSet {
