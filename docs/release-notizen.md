@@ -4,6 +4,16 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 
 ## Unveröffentlicht
 
+- **70 Vorlagensätze nach Herstellern, Sätze nach Hersteller geordnet.** Neue SNMP-Sätze für USV (Standard-MIB, APC,
+  Eaton, CyberPower), NAS (Synology, QNAP, TrueNAS), Server-Controller (Dell iDRAC, HPE iLO, Fujitsu iRMC, Lenovo XCC,
+  Huawei iBMC, Cisco CIMC, Supermicro), VMware ESXi, Linux, Windows, Drucker, Firewalls (Fortinet, Palo Alto,
+  Check Point, Sophos, SonicWall, Zyxel), Switche und Router (Cisco, Juniper, Aruba CX, HPE Comware, Dell, Netgear,
+  Ubiquiti, MikroTik, D-Link, TP-Link, Huawei, Allied Telesis, Ruckus, Extreme, LANCOM-Router), WLAN-Controller,
+  Meinberg, innovaphone, Axis, F5 und Kemp, dazu Rechenzentrum: Rittal CMC III, NetBotz, AKCP, HW group, Geist,
+  Steckdosenleisten (APC, Eaton, Raritan, Schleifenbauer, Vertiv), Liebert-Klima, Cisco ASA und Nexus, Arista,
+  Hirschmann, Stormshield, Barracuda, Dell EqualLogic, Hikvision-Rekorder, Ruckus-Controller und Peplink. Die OIDs sind beim Bau aus den MIBs der Hersteller aufgelöst und geprüft,
+  an keinem Gerät gemessen; Herstellersätze gelten nur für Geräte des Herstellers. Weboberfläche und Desktop-App ordnen
+  alle eingebauten Sätze nach Hersteller ([Kapitel 7](handbuch/07-sensoren-und-vorlagen.md#sätze-nach-herstellern-ab-1017)).
 - **Agent-Setup räumt Reste selbst weg.** Ist nur noch der Dienst eingetragen, aber weder Paket noch Programmdatei
   da (abgebrochene Installation), bietet das Setup „Reste entfernen“ an und richtet danach neu ein. Bisher brach es ab
   und empfahl einen Befehl, der ohne Programmdatei nicht läuft ([Kapitel 5](handbuch/05-agent.md)).

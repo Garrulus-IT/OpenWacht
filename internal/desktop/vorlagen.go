@@ -43,6 +43,44 @@ type VorlagenSatz struct {
 	MandantID *string   `json:"mandant_id"`
 	// 1.0.17: angepasste Fassung dieses eingebauten Satzes
 	WerkID string `json:"werk_id,omitempty"`
+	// 1.0.17: Hersteller (nur eingebaute Sätze)
+	Hersteller string `json:"hersteller,omitempty"`
+	// 1.0.16: nur für diese Modelle
+	Modelle []string `json:"modelle,omitempty"`
+}
+
+// SatzGruppe (1.0.17): Sätze eines Herstellers.
+type SatzGruppe struct {
+	Hersteller string
+	Saetze     []VorlagenSatz
+}
+
+// NachHersteller ordnet Sätze nach Hersteller und Namen; eigene Sätze
+// (ohne angepasste Fassungen) stehen unter „Eigene Vorlagensätze“.
+func NachHersteller(l []VorlagenSatz) []SatzGruppe {
+	idx := map[string]int{}
+	var out []SatzGruppe
+	for _, s := range l {
+		h := s.Hersteller
+		switch {
+		case s.MandantID != nil && s.WerkID == "":
+			h = "Eigene Vorlagensätze"
+		case h == "":
+			h = "Sonstige"
+		}
+		i, ok := idx[h]
+		if !ok {
+			i = len(out)
+			idx[h] = i
+			out = append(out, SatzGruppe{Hersteller: h})
+		}
+		out[i].Saetze = append(out[i].Saetze, s)
+	}
+	sort.SliceStable(out, func(i, j int) bool { return strings.ToLower(out[i].Hersteller) < strings.ToLower(out[j].Hersteller) })
+	for _, g := range out {
+		sort.SliceStable(g.Saetze, func(i, j int) bool { return strings.ToLower(g.Saetze[i].Name) < strings.ToLower(g.Saetze[j].Name) })
+	}
+	return out
 }
 
 // VorlagenListe: Antwort von GET /api/v1/sensor-vorlagen.
@@ -84,6 +122,7 @@ func (l VorlagenListe) SichtFuer(mandant string) VorlagenListe {
 	}
 	for _, s := range l.Saetze {
 		if f, ok := satzFassung[s.ID]; ok {
+			f.Hersteller = s.Hersteller
 			s = f
 		}
 		out.Saetze = append(out.Saetze, s)
