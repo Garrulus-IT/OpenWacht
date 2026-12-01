@@ -92,6 +92,8 @@ var texteAgent = map[string]text{
 	"a_reg_fehl_token":       {"Die Zentrale hat das Token abgelehnt (abgelaufen, aufgebraucht oder widerrufen).", "The central server rejected the token (expired, used up or revoked)."},
 	"a_reg_fehl_netz":        {"Die Zentrale war nicht erreichbar.", "The central server could not be reached."},
 	"a_reg_fehl_zert":        {"Das Zertifikat der Zentrale passt nicht zum Token.", "The certificate of the central server does not match the token."},
+	"a_reg_fehl_sonst":       {"Der Agent ließ sich nicht einrichten.", "The agent could not be set up."},
+	"a_reg_fehl_sonst_text":  {"Der Grund steht in der letzten Zeile des Protokolls unten. Am Token liegt es nicht; ein neues Token hilft hier nicht.", "The reason is in the last line of the log below. The token is not the cause; a new token does not help here."},
 	"a_reg_fehl_text":        {"Der Agent ist installiert, aber nicht registriert. Weiter: in der Zentrale ein neues Token erzeugen bzw. Adresse und Port prüfen und hier erneut eingeben.", "The agent is installed but not registered. Next: create a new token on the central server or check address and port, then enter it here again."},
 	"a_neues_token":          {"&Neues Token", "&New token"},
 	"a_unklar_hand":          {"Es gibt den Dienst openwacht-agent, aber kein installiertes Paket. Bitte von Hand entfernen (als Administrator: openwacht-agent paket-entfernen) und danach dieses Setup erneut starten.", "The openwacht-agent service exists, but no installed package. Please remove it manually (as administrator: openwacht-agent paket-entfernen), then run this setup again."},

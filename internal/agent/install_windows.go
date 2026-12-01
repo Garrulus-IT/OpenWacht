@@ -242,7 +242,16 @@ type serviceRequiredPrivilegesInfo struct {
 // InstallService richtet den Dienst ein oder aktualisiert ihn:
 // virtuelles Konto statt LocalSystem, verzögerter Autostart, Neustart bei
 // Fehlern, nur ein Privileg. Dazu eine Ereignisquelle für das Anwendungsprotokoll.
-func InstallService(bin, dir string) error {
+//
+// Zurück kommen Hinweise für die Ausgabe (1.0.17): Dinge, die nicht gelangen,
+// die Einrichtung aber nicht verhindern.
+func InstallService(bin, dir string) ([]string, error) {
+	var hinweise []string
+	err := installService(bin, dir, &hinweise)
+	return hinweise, err
+}
+
+func installService(bin, dir string, hinweise *[]string) error {
 	m, err := mgr.Connect()
 	if err != nil {
 		return fmt.Errorf("Dienststeuerung: %w", err)
@@ -298,8 +307,8 @@ func InstallService(bin, dir string) error {
 		!strings.Contains(err.Error(), "already exists") {
 		return fmt.Errorf("Ereignisquelle anlegen: %w", err)
 	}
-	if err := addToPerfMonUsers(); err != nil {
-		return err
+	if h := addToPerfMonUsers(); h != "" {
+		*hinweise = append(*hinweise, h)
 	}
 	return InstallUpdateUnits(bin, dir)
 }
@@ -308,38 +317,36 @@ func InstallService(bin, dir string) error {
 // („Performance Monitor Users“), Name je nach Sprache verschieden.
 const perfMonUsersSID = "S-1-5-32-558"
 
-const errMemberInAlias = 1378 // ERROR_MEMBER_IN_ALIAS: schon Mitglied
-
 var procNetLocalGroupAddMembers = windows.NewLazySystemDLL("netapi32.dll").NewProc("NetLocalGroupAddMembers")
 
 // addToPerfMonUsers nimmt das Dienstkonto in die Gruppe auf (0.99.2), sonst
 // liefert PDH für Leistungsindikatoren 0xC0000BC8 (kein Zugriff). Bisher
 // erledigte das ein Ausroll-Skript. Die Gruppe darf nur Leistungsdaten lesen;
-// wirksam wird die Mitgliedschaft beim nächsten Start des Dienstes.
-func addToPerfMonUsers() error {
+// wirksam wird die Mitgliedschaft beim nächsten Start des Dienstes. Gelingt
+// die Aufnahme nicht, kommt ein Hinweis zurück statt eines Fehlers (1.0.17,
+// siehe perfGruppeHinweis).
+func addToPerfMonUsers() string {
+	const gruppe = "Leistungsüberwachungsbenutzer"
 	group, err := windows.StringToSid(perfMonUsersSID)
 	if err != nil {
-		return err
+		return perfGruppeHinweis(gruppe, 1, err.Error())
 	}
 	name, _, _, err := group.LookupAccount("")
 	if err != nil {
-		return fmt.Errorf("Gruppe Leistungsüberwachungsbenutzer nicht gefunden: %w", err)
+		return perfGruppeHinweis(gruppe, 1, "Gruppe nicht gefunden: "+err.Error())
 	}
 	svc, err := windows.StringToSid(ServiceSID(ServiceName))
 	if err != nil {
-		return err
+		return perfGruppeHinweis(name, 1, err.Error())
 	}
 	gname, err := windows.UTF16PtrFromString(name)
 	if err != nil {
-		return err
+		return perfGruppeHinweis(name, 1, err.Error())
 	}
 	// LOCALGROUP_MEMBERS_INFO_0: nur die SID
 	member := struct{ sid *windows.SID }{svc}
 	r, _, _ := procNetLocalGroupAddMembers.Call(0, uintptr(unsafe.Pointer(gname)), 0, uintptr(unsafe.Pointer(&member)), 1)
-	if r != 0 && r != errMemberInAlias {
-		return fmt.Errorf("Dienstkonto in die Gruppe %s aufnehmen: %w", name, syscall.Errno(r))
-	}
-	return nil
+	return perfGruppeHinweis(name, uint32(r), syscall.Errno(r).Error())
 }
 
 var procNetLocalGroupDelMembers = windows.NewLazySystemDLL("netapi32.dll").NewProc("NetLocalGroupDelMembers")

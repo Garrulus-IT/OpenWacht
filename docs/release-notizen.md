@@ -4,6 +4,16 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 
 ## Unveröffentlicht
 
+- **Agent lässt sich auf Domänencontrollern einrichten.** Die Einrichtung brach dort ab, weil Windows das Dienstkonto
+  nicht in die Gruppe „Leistungsüberwachungsbenutzer“ aufnimmt („Falscher Parameter“). Das ist jetzt ein Hinweis in
+  der Ausgabe; der Agent wird eingerichtet und registriert. Leistungsindikatoren können auf Domänencontrollern
+  „kein Zugriff“ melden ([Kapitel 5](handbuch/05-agent.md)).
+- **Agent-Setup nennt den richtigen Grund.** Scheiterte die Einrichtung aus einem anderen Grund als Netz oder
+  Zertifikat, stand dort immer „Die Zentrale hat das Token abgelehnt“. Das steht jetzt nur noch da, wenn die Zentrale
+  das Token wirklich abgelehnt hat; sonst verweist das Setup auf die letzte Zeile des Protokolls.
+- **MSI: Fehlermeldungen statt Fehler 2814.** Wollte Windows Installer eine Meldung im Fehlerdialog zeigen, kam
+  stattdessen „unexpected error … 2814“, weil die Tab-Reihenfolge Knöpfe nannte, die Windows Installer je Meldung
+  ausblendet. Der Fehlerdialog ist jetzt aufgebaut wie im SDK (ungeprüft auf echtem Windows).
 - **Topologie als Schichtenplan.** Die Topologie zeigt das Netz in festen Spalten Internet → Kern → Verteilung →
   Access → Endgeräte, je Mandant ein Band; ruhige Switche fallen zu einer Zeile zusammen. Oben steht je Ursache eine
   Zeile; Ursache ist ein ausgefallenes Gerät, hinter dem andere ruhen, oder ein überwachter Port im Zustand down, an dem

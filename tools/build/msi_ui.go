@@ -375,6 +375,23 @@ func msiUITabellen() []msiTable {
 			naechst[n] = reihe[(i+1)%len(reihe)]
 		}
 		w, h := msiDialogGroesse(d.name)
+		if d.name == "ErrorDlg" {
+			// Windows Installer zeigt je Meldung nur die passenden der Knöpfe A, C,
+			// I, N, O, R, Y und entfernt die übrigen. Eine Tab-Reihenfolge über
+			// alle sieben zeigt dann auf entfernte Knöpfe (Fehler 2814 statt der
+			// Meldung). Wie bei WiX: Start am Text, der Kreis besteht nur aus dem
+			// Text, kein Knopf nennt einen nächsten, kein fester Standard- oder
+			// Abbruchknopf.
+			dialog.rows = append(dialog.rows, []any{d.name, 50, 50, w, h, d.attr, d.titel, "ErrorText", nil, nil})
+			for _, c := range d.ctrls {
+				var n any
+				if c.name == "ErrorText" {
+					n = "ErrorText"
+				}
+				control.rows = append(control.rows, []any{d.name, c.name, c.typ, c.x, c.y, c.w, c.h, c.attr, c.prop, c.text, n, nil})
+			}
+			continue
+		}
 		dialog.rows = append(dialog.rows, []any{d.name, 50, 50, w, h, d.attr, d.titel, erst, d.vor, d.abbruch})
 		for _, c := range d.ctrls {
 			n := naechst[c.name]

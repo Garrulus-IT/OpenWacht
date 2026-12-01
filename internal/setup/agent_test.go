@@ -99,3 +99,18 @@ func TestPaketArgumenteOhneToken(t *testing.T) {
 		t.Error("Entfernen")
 	}
 }
+
+// 1.0.17: Nur was vom Token handelt, heißt „Token abgelehnt“.
+func TestRegFehlerArt(t *testing.T) {
+	for ausgabe, want := range map[string]string{
+		"Fehler: Dienstkonto in die Gruppe Systemmonitorbenutzer aufnehmen: Falscher Parameter.": "sonst",
+		"Fehler: Das Token ist ungültig, abgelaufen oder schon verbraucht.":                      "token",
+		"Fehler: das Zertifikat der Zentrale passt nicht zum Token":                              "zert",
+		"Fehler: keine Verbindung zur Zentrale":                                                  "netz",
+		"":                                                                                       "sonst",
+	} {
+		if got := RegFehlerArt(ausgabe); got != want {
+			t.Errorf("%q: %s, erwartet %s", ausgabe, got, want)
+		}
+	}
+}

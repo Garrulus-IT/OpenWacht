@@ -269,6 +269,10 @@ openwacht-agent sensoren -arten "dienst,leistungsindikator" -indikatoren "SwyxSe
   „Leistungsüberwachungsbenutzer“ (S-1-5-32-558) auf; Entfernen nimmt es wieder heraus. Meldet der Sensor trotzdem
   „kein Zugriff“, von Hand: `Add-LocalGroupMember -SID S-1-5-32-558 -Member "NT SERVICE\openwacht-agent"`,
   danach den Dienst neu starten.
+- **Domänencontroller (ab 1.0.17):** Dort liegt die Gruppe im Verzeichnis und nimmt das Dienstkonto nicht auf
+  („Falscher Parameter“). Die Einrichtung meldet das als Hinweis und läuft weiter; bis 1.0.16 brach sie an dieser
+  Stelle ab. Sensoren der Art Leistungsindikator können auf einem Domänencontroller „kein Zugriff“ melden; Dienste,
+  Prozesse und die übrigen Messwerte sind davon nicht betroffen.
 - Dienst-Sensoren finden einen Windows-Dienst auch über den **Anzeigenamen** (z. B. „SwyxServer“), wenn der
   Dienstname anders lautet.
 

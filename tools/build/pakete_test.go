@@ -611,6 +611,19 @@ func TestMSIAssistent(t *testing.T) {
 		// bei nur einem Steuerelement (Windows Installer: Fehler 2814)
 		start := d["Control_First"]
 		c := start
+		if n == "ErrorDlg" {
+			// Fehlerdialog: Windows Installer entfernt die nicht gebrauchten
+			// Knöpfe; keiner darf einen nächsten nennen (sonst Fehler 2814).
+			if start != "ErrorText" || d["Control_Default"] != "" || d["Control_Cancel"] != "" {
+				t.Errorf("ErrorDlg: Start %q, Standard %q, Abbruch %q", start, d["Control_Default"], d["Control_Cancel"])
+			}
+			for name, x := range ctrl[n] {
+				if name == "ErrorText" && x["Control_Next"] != "ErrorText" || name != "ErrorText" && x["Control_Next"] != "" {
+					t.Errorf("ErrorDlg.%s nennt %q als nächstes Steuerelement", name, x["Control_Next"])
+				}
+			}
+			continue
+		}
 		for i := 0; ; i++ {
 			nx := ctrl[n][c]["Control_Next"]
 			if nx == "" || !gibt(n, nx) {
