@@ -4,6 +4,10 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 
 ## Unveröffentlicht
 
+- **Vorlagensätze im Geräte-Import.** Die Spalte `vorlage` nimmt auch einen Vorlagensatz an, etwa
+  `LANCOM GS-3510XP`. Sensoren ohne Modellbindung entstehen sofort; Sensoren für bestimmte Modelle warten auf die
+  erste erfolgreiche SNMP-Abfrage und entstehen dann nur bei passendem Modell (Migration 0077,
+  [Kapitel 6](handbuch/06-snmp.md#geräte-aus-csv-importieren)).
 - **Agent lässt sich auf Domänencontrollern einrichten.** Die Einrichtung brach dort ab, weil Windows das Dienstkonto
   nicht in die Gruppe „Leistungsüberwachungsbenutzer“ aufnimmt („Falscher Parameter“). Das ist jetzt ein Hinweis in
   der Ausgabe; der Agent wird eingerichtet und registriert. Leistungsindikatoren können auf Domänencontrollern

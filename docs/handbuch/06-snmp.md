@@ -100,6 +100,12 @@ nas-archiv;10.20.0.30;Hauptsitz;;std-ping
 - `gruppe` als Pfad `Hauptsitz/Keller`; die Gruppen müssen schon bestehen.
 - `profil`: Name eines SNMP-Profils (nur Admins). Dann fragt die Zentrale per SNMP auf Port 161 alle 60 s ab.
 - `vorlage`: Name einer Sensor-Vorlage oder ID einer eingebauten (`std-ping`). Keine Agent-Vorlagen.
+- **Vorlagensätze in `vorlage` (ab 1.0.17):** auch der Name eines Satzes (`LANCOM GS-3510XP`) oder seine ID
+  (`satz-lancom-gs3510xp`); eine Vorlage gleichen Namens geht vor. Hat der Mandant den Satz angepasst, gilt seine
+  Fassung. Sensoren ohne Modellbindung legt der Import gleich an. Sensoren, die nur für bestimmte Modelle gelten (wie
+  in den LANCOM- und HP-Sätzen), warten auf die erste erfolgreiche SNMP-Abfrage und entstehen dann nur, wenn
+  Systembeschreibung oder sysObjectID zum Modell passen; sonst entfallen sie. Sensoren für den Agent überspringt der
+  Import. Die Vorschau nennt je Zeile, wie viele Sensoren sofort entstehen und wie viele warten.
 - **Prüfen** zeigt je Zeile OK oder den Fehler. **Übernehmen** geht erst, wenn alles fehlerfrei ist, und übernimmt
   alles oder nichts.
 - **Namen, die es im Mandanten schon gibt (ab 1.0.16):** Die Vorschau fragt je Zeile in der Spalte „Vorhanden“ (oder

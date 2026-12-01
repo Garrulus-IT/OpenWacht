@@ -216,7 +216,8 @@ export function GeraeteImport(props: { mandant: Mandant; onSchliessen: (angelegt
           Neue Geräte in „{props.mandant.name}“. Kopfzeile mit den Spalten{" "}
           <code>name;adresse;gruppe;profil;vorlage</code> (Trennzeichen <code>;</code> oder <code>,</code>, nur <code>name</code> ist
           Pflicht). Gruppen als Pfad <code>Oben/Unten</code>, sie müssen schon bestehen. Profil ist ein SNMP-Profil (nur Admins), Vorlage
-          eine Sensor-Vorlage ohne Agent.
+          eine Sensor-Vorlage ohne Agent oder ein Vorlagensatz; Sensoren für bestimmte Modelle entstehen nach der ersten
+          SNMP-Abfrage.
         </p>
         <label className="feld formular-voll">
           <span>Datei</span>

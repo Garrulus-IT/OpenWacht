@@ -5,6 +5,10 @@ in German with a translation in brackets. Links point to the [English handbook](
 
 ## Unreleased
 
+- **Template sets in the device import.** The column `vorlage` also accepts a template set, for example
+  `LANCOM GS-3510XP`. Sensors without a model binding are created at once; sensors for certain models wait for the
+  first successful SNMP query and are then created only if the model matches (migration 0077,
+  [chapter 6](handbook/06-snmp.md#importing-devices-from-csv)).
 - **Agent can be set up on domain controllers.** Setup stopped there because Windows does not add the service account
   to the group “Performance Monitor Users” (“The parameter is incorrect”). This is now a note in the output; the agent
   is set up and registered. Performance counters may report “kein Zugriff” (no access) on domain controllers
