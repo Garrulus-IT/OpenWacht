@@ -15,6 +15,20 @@ in German with a translation in brackets. Links point to the [English handbook](
 - **MSI: error messages instead of error 2814.** When Windows Installer wanted to show a message in the error dialog,
   “unexpected error … 2814” appeared instead, because the tab order named buttons that Windows Installer hides per
   message. The error dialog is now built as in the SDK (not yet checked on real Windows).
+- **Adjust built-in templates and template sets.** “Bearbeiten” (edit) is now also available on built-in templates
+  and sets and adjusts the item for the selected tenant, without a copy under another name. When applying, the
+  devices of this tenant get the adjusted version, also through device import, desktop app and API with the built-in
+  ID; other tenants keep the delivery state. “Zurücksetzen” (reset) restores it. When editing sets, the desktop app
+  now also keeps the model binding of the entries (migration 0076,
+  [chapter 7](handbook/07-sensoren-und-vorlagen.md#adjusting-built-in-templates-and-sets-from-1017)).
+- **No port picture on servers any more.** Windows and Linux hosts that report eight or more Ethernet interfaces via
+  SNMP (Windows also counts filters and miniports) were treated as a switch: the device showed a port picture, the
+  layer plan placed it as a switch, the network map said “Ports”. OpenWacht now recognises hosts by sysObjectID and
+  system description; the table of interfaces stays.
+- **Applying a template closes by itself.** When “Anwenden” (apply) of a template or template set has created
+  everything, the form closes; the message gives the number of sensors. Only if devices or sensors were skipped does
+  it stay open with the reasons. Clicking “Anwenden” on another set replaces a result that is still open instead of
+  leaving it.
 - **Topology as a layer plan.** The topology shows the network in fixed columns Internet → core → distribution →
   access → end devices, one band per tenant; quiet switches collapse into one row. At the top there is one line per
   cause; a cause is a failed device that others rest behind, or a watched port that is down where a device was last

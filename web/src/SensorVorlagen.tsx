@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "re
 import { api, type CheckTyp, type CheckZiel, type Geraet, type Gruppe, type Vorlage, type VorlagenSatz } from "./api";
 import { darfPflegen, mandantName, type Bereich } from "./bereich";
 import { CheckFormular, typText, zielText } from "./Checks";
-import { useKennfarben, useVorlagen, type VorlagenListe } from "./SensorenReiter";
+import { sichtFuer, useKennfarben, useVorlagen, type VorlagenListe } from "./SensorenReiter";
 import { Kennfarben } from "./Kennfarben";
 
 const intervallKurz = (s: number) => (s % 3600 === 0 ? `${s / 3600}\u00a0Std.` : s % 60 === 0 ? `${s / 60}\u00a0Min.` : `${s}\u00a0s`);
@@ -17,15 +17,20 @@ const intervallKurz = (s: number) => (s % 3600 === 0 ? `${s / 3600}\u00a0Std.` :
 const vorlagenGeraet: Geraet = { id: "", mandant_id: "", name: "", adresse: "{adresse}" } as Geraet;
 
 export function SensorVorlagen({ bereich, melden }: { bereich: Bereich; melden: (e: unknown) => void }) {
-  const { liste, neuLaden } = useVorlagen(true, melden);
+  // 1.0.17: Eingebaute Vorlagen und Sätze zeigt die Seite so, wie sie für den
+  // gewählten Mandanten gelten (angepasst oder im Auslieferungszustand).
+  const { liste: alleVorlagen, neuLaden } = useVorlagen(true, melden);
+  const liste = useMemo(() => (alleVorlagen ? sichtFuer(alleVorlagen, bereich.mandant.id) : null), [alleVorlagen, bereich.mandant.id]);
   const [geraete, setGeraete] = useState<Geraet[]>([]);
   const [gruppen, setGruppen] = useState<Gruppe[]>([]);
   const [netze, setNetze] = useState<string[]>([]);
-  // „neu“, ID einer eigenen Vorlage (bearbeiten) oder „kopie:<id>“
+  // „neu“, ID einer eigenen Vorlage oder angepassten Fassung (bearbeiten),
+  // „kopie:<id>“ oder „werk:<id>“ (eingebaute Vorlage für den Mandanten anpassen)
   const [form, setForm] = useState("");
   const [anwenden, setAnwenden] = useState<Vorlage | VorlagenSatz | null>(null);
   const [loeschen, setLoeschen] = useState<Vorlage | null>(null);
-  // Satz-Formular (0.46.0): „neu“, ID eines eigenen Satzes oder „kopie:<id>“ (eingebauter Satz)
+  // Satz-Formular (0.46.0): „neu“, ID eines eigenen Satzes oder einer angepassten
+  // Fassung, „kopie:<id>“ oder „werk:<id>“ (eingebauter Satz)
   const [satzForm, setSatzForm] = useState("");
   const [satzLoeschen, setSatzLoeschen] = useState<VorlagenSatz | null>(null);
   const darf = darfPflegen(bereich, bereich.mandant.id);
@@ -55,16 +60,33 @@ export function SensorVorlagen({ bereich, melden }: { bereich: Bereich; melden: 
 
   const eigene = (liste?.eigene ?? []).filter((v) => v.mandant_id && bereich.ids.has(v.mandant_id));
   const eigeneSaetze = (liste?.eigene_saetze ?? []).filter((s) => s.mandant_id && bereich.ids.has(s.mandant_id));
-  const satzVorbelegt: VorlagenSatz | null = satzForm.startsWith("kopie:")
-    ? ((liste?.saetze ?? []).find((s) => s.id === satzForm.slice(6)) ?? null)
-    : (eigeneSaetze.find((s) => s.id === satzForm) ?? null);
+  const vorsatz = (s: string) => (s.startsWith("kopie:") ? 6 : s.startsWith("werk:") ? 5 : 0);
+  const satzVorbelegt: VorlagenSatz | null = [...eigeneSaetze, ...(liste?.saetze ?? [])].find((s) => s.id === satzForm.slice(vorsatz(satzForm))) ?? null;
   const alle = liste ? [...liste.eingebaut, ...eigene] : [];
-  const vorbelegt: Vorlage | null = form.startsWith("kopie:")
-    ? (alle.find((v) => v.id === form.slice(6)) ?? null)
-    : (eigene.find((v) => v.id === form) ?? null);
+  const vorbelegt: Vorlage | null = alle.find((v) => v.id === form.slice(vorsatz(form))) ?? null;
+  // Wo sonst im gewählten Bereich ein eingebautes Stück angepasst ist (Untermandanten)
+  const auchAngepasst = (id: string) =>
+    [...(alleVorlagen?.eigene ?? []), ...(alleVorlagen?.eigene_saetze ?? [])]
+      .filter((v) => v.werk_id === id && v.mandant_id && v.mandant_id !== bereich.mandant.id && bereich.ids.has(v.mandant_id))
+      .map((v) => mandantName(bereich, v.mandant_id!));
+  const angepasstMarke = (v: Vorlage | VorlagenSatz) => {
+    const andere = v.werk_id ? [] : auchAngepasst(v.id);
+    return (
+      <>
+        {v.werk_id && (
+          <span className="marke" title={`Für „${bereich.mandant.name}“ angepasst. „Zurücksetzen“ stellt den Auslieferungszustand wieder her.`}>
+            angepasst
+          </span>
+        )}
+        {andere.length > 0 && <span className="klein"> angepasst bei {andere.join(", ")}</span>}
+      </>
+    );
+  };
 
   const speichern = async (body: { name: string; typ: CheckTyp; ziel: CheckZiel; intervall_sekunden: number; fehlversuche: number }) => {
-    if (form && !form.startsWith("kopie:") && form !== "neu") {
+    if (form.startsWith("werk:")) {
+      await api("POST", `/api/v1/mandanten/${bereich.mandant.id}/sensor-vorlagen`, { ...body, notiz: vorbelegt?.notiz ?? "", werk_id: form.slice(5) });
+    } else if (form && !form.startsWith("kopie:") && form !== "neu") {
       await api("PUT", `/api/v1/sensor-vorlagen/${form}`, { ...body, notiz: vorbelegt?.notiz ?? "" });
     } else {
       await api("POST", `/api/v1/mandanten/${bereich.mandant.id}/sensor-vorlagen`, { ...body, notiz: vorbelegt?.notiz ?? "" });
@@ -76,6 +98,7 @@ export function SensorVorlagen({ bereich, melden }: { bereich: Bereich; melden: 
     <tr key={v.id}>
       <td className="name">
         {v.name}
+        {!eigen && angepasstMarke(v)}
         {v.notiz && (
           <span className="klein umbruch notiz-kurz" title={v.notiz}>
             {v.notiz}
@@ -96,20 +119,25 @@ export function SensorVorlagen({ bereich, melden }: { bereich: Bereich; melden: 
             Anwenden
           </button>
         )}
-        {darf && !eigen && (
-          <button className="knopf knopf-klein" onClick={() => setForm(`kopie:${v.id}`)}>
-            Als eigene
+        {darf && !eigen && !v.werk_id && (
+          <button className="knopf knopf-klein" onClick={() => setForm(`werk:${v.id}`)}>
+            Bearbeiten
           </button>
         )}
-        {eigen && v.mandant_id && darfPflegen(bereich, v.mandant_id) && (
+        {(eigen || v.werk_id) && v.mandant_id && darfPflegen(bereich, v.mandant_id) && (
           <>
             <button className="knopf knopf-klein" onClick={() => setForm(v.id)}>
               Bearbeiten
             </button>
             <button className="knopf knopf-klein knopf-gefahr" onClick={() => setLoeschen(v)}>
-              Löschen
+              {v.werk_id ? "Zurücksetzen" : "Löschen"}
             </button>
           </>
+        )}
+        {darf && !eigen && (
+          <button className="knopf knopf-klein" onClick={() => setForm(`kopie:${v.id}`)}>
+            Als eigene
+          </button>
         )}
       </td>
     </tr>
@@ -192,7 +220,9 @@ export function SensorVorlagen({ bereich, melden }: { bereich: Bereich; melden: 
                   ? `Neue Vorlage für „${bereich.mandant.name}“`
                   : form.startsWith("kopie:")
                     ? `Eigene Vorlage aus „${vorbelegt?.name ?? ""}“`
-                    : `Vorlage „${vorbelegt?.name ?? ""}“ bearbeiten`
+                    : form.startsWith("werk:") || vorbelegt?.werk_id
+                      ? `Eingebaute Vorlage „${vorbelegt?.name ?? ""}“ für „${bereich.mandant.name}“ anpassen`
+                      : `Vorlage „${vorbelegt?.name ?? ""}“ bearbeiten`
               }
               speichern={speichern}
               onFertig={() => setForm("")}
@@ -201,8 +231,13 @@ export function SensorVorlagen({ bereich, melden }: { bereich: Bereich; melden: 
           )}
 
           {loeschen && (
-            <div className="bestaetigung" role="alertdialog" aria-label="Vorlage löschen">
-              <p>Vorlage „{loeschen.name}“ löschen? Sensoren, die daraus angelegt wurden, bleiben.</p>
+            <div className="bestaetigung" role="alertdialog" aria-label={loeschen.werk_id ? "Vorlage zurücksetzen" : "Vorlage löschen"}>
+              <p>
+                {loeschen.werk_id
+                  ? `Angepasste Vorlage „${loeschen.name}“ zurücksetzen? Für „${mandantName(bereich, loeschen.mandant_id ?? "")}“ gilt dann wieder die eingebaute Fassung. `
+                  : `Vorlage „${loeschen.name}“ löschen? `}
+                Sensoren, die daraus angelegt wurden, bleiben.
+              </p>
               <div className="aktionen">
                 <button
                   className="knopf knopf-gefahr"
@@ -216,7 +251,7 @@ export function SensorVorlagen({ bereich, melden }: { bereich: Bereich; melden: 
                     setLoeschen(null);
                   }}
                 >
-                  Löschen
+                  {loeschen.werk_id ? "Zurücksetzen" : "Löschen"}
                 </button>
                 <button className="knopf" onClick={() => setLoeschen(null)}>
                   Abbrechen
@@ -227,6 +262,7 @@ export function SensorVorlagen({ bereich, melden }: { bereich: Bereich; melden: 
 
           {anwenden && (
             <Anwenden
+              key={anwenden.id}
               v={anwenden}
               geraete={geraete}
               gruppen={gruppen}
@@ -268,13 +304,16 @@ export function SensorVorlagen({ bereich, melden }: { bereich: Bereich; melden: 
           </summary>
           <p className="klein">
             Ein Satz legt mehrere Sensoren für eine Anwendung auf einmal an, z. B. Dienste und Kennzahlen eines Windows-Servers. Eigene
-            Sätze stellst du aus Vorlagen zusammen; „Als eigenen“ kopiert einen eingebauten Satz zum Anpassen.
+            Sätze stellst du aus Vorlagen zusammen. „Bearbeiten“ an einem eingebauten Satz oder einer eingebauten Vorlage passt das Stück
+            für „{bereich.mandant.name}“ an: Beim Anwenden bekommen die Geräte dieses Mandanten dann deine Fassung, „Zurücksetzen“ stellt
+            den Auslieferungszustand wieder her. „Als eigenen“ legt stattdessen eine Kopie unter eigenem Namen an.
           </p>
           {satzForm && liste && (
             <SatzFormular
               key={satzForm}
               satz={satzVorbelegt}
               kopie={satzForm.startsWith("kopie:")}
+              werk={satzForm.startsWith("werk:") ? satzForm.slice(5) : ""}
               liste={liste}
               eigene={eigene}
               bereich={bereich}
@@ -285,8 +324,13 @@ export function SensorVorlagen({ bereich, melden }: { bereich: Bereich; melden: 
             />
           )}
           {satzLoeschen && (
-            <div className="bestaetigung" role="alertdialog" aria-label="Vorlagensatz löschen">
-              <p>Vorlagensatz „{satzLoeschen.name}“ löschen? Sensoren, die daraus angelegt wurden, bleiben.</p>
+            <div className="bestaetigung" role="alertdialog" aria-label={satzLoeschen.werk_id ? "Vorlagensatz zurücksetzen" : "Vorlagensatz löschen"}>
+              <p>
+                {satzLoeschen.werk_id
+                  ? `Angepassten Vorlagensatz „${satzLoeschen.name}“ zurücksetzen? Für „${mandantName(bereich, satzLoeschen.mandant_id ?? "")}“ gilt dann wieder die eingebaute Fassung. `
+                  : `Vorlagensatz „${satzLoeschen.name}“ löschen? `}
+                Sensoren, die daraus angelegt wurden, bleiben.
+              </p>
               <div className="aktionen">
                 <button
                   className="knopf knopf-gefahr"
@@ -300,7 +344,7 @@ export function SensorVorlagen({ bereich, melden }: { bereich: Bereich; melden: 
                     setSatzLoeschen(null);
                   }}
                 >
-                  Löschen
+                  {satzLoeschen.werk_id ? "Zurücksetzen" : "Löschen"}
                 </button>
                 <button className="knopf" onClick={() => setSatzLoeschen(null)}>
                   Abbrechen
@@ -324,7 +368,8 @@ export function SensorVorlagen({ bereich, melden }: { bereich: Bereich; melden: 
                   <tr key={s.id} className={i === saetzeEigen.length && i > 0 ? "zeile-trenner" : undefined}>
                     <td className="name">
                       {s.name}
-                      {s.mandant_id && <span className="marke">eigen</span>}
+                      {s.mandant_id && !s.werk_id && <span className="marke">eigen</span>}
+                      {(!s.mandant_id || s.werk_id) && angepasstMarke(s)}
                       {s.notiz && (
                         <span className="klein umbruch notiz-kurz" title={s.notiz}>
                           {s.notiz}
@@ -344,8 +389,8 @@ export function SensorVorlagen({ bereich, melden }: { bereich: Bereich; melden: 
                         </button>
                       )}
                       {darf && !s.mandant_id && (
-                        <button className="knopf knopf-klein" onClick={() => setSatzForm(`kopie:${s.id}`)}>
-                          Als eigenen
+                        <button className="knopf knopf-klein" onClick={() => setSatzForm(`werk:${s.id}`)}>
+                          Bearbeiten
                         </button>
                       )}
                       {s.mandant_id && darfPflegen(bereich, s.mandant_id) && (
@@ -354,9 +399,14 @@ export function SensorVorlagen({ bereich, melden }: { bereich: Bereich; melden: 
                             Bearbeiten
                           </button>
                           <button className="knopf knopf-klein knopf-gefahr" onClick={() => setSatzLoeschen(s)}>
-                            Löschen
+                            {s.werk_id ? "Zurücksetzen" : "Löschen"}
                           </button>
                         </>
+                      )}
+                      {darf && (!s.mandant_id || s.werk_id) && (
+                        <button className="knopf knopf-klein" onClick={() => setSatzForm(`kopie:${s.id}`)}>
+                          Als eigenen
+                        </button>
                       )}
                     </td>
                   </tr>
@@ -390,13 +440,14 @@ const istSatz = (v: Vorlage | VorlagenSatz): v is VorlagenSatz => "sensoren" in 
 function SatzFormular(props: {
   satz: VorlagenSatz | null;
   kopie: boolean;
+  werk: string; // 1.0.17: Kennung des eingebauten Satzes, der für den Mandanten angepasst wird
   liste: VorlagenListe;
   eigene: Vorlage[];
   bereich: Bereich;
   onFertig: () => void;
 }) {
-  const { satz, kopie, bereich } = props;
-  const neu = !satz || kopie;
+  const { satz, kopie, werk, bereich } = props;
+  const neu = !satz || kopie || !!werk;
   const [name, setName] = useState(satz ? (kopie ? `${satz.name} (eigen)` : satz.name) : "");
   const [notiz, setNotiz] = useState(satz?.notiz ?? "");
   const [eintraege, setEintraege] = useState<Vorlage[]>(satz?.sensoren ?? []);
@@ -431,7 +482,7 @@ function SatzFormular(props: {
       })),
     };
     try {
-      if (neu) await api("POST", `/api/v1/mandanten/${bereich.mandant.id}/sensor-vorlagensaetze`, body);
+      if (neu) await api("POST", `/api/v1/mandanten/${bereich.mandant.id}/sensor-vorlagensaetze`, werk ? { ...body, werk_id: werk } : body);
       else await api("PUT", `/api/v1/sensor-vorlagensaetze/${satz!.id}`, body);
       props.onFertig();
     } catch (err) {
@@ -444,7 +495,11 @@ function SatzFormular(props: {
     <div className="einschub">
       <form className="formular formular-flach" onSubmit={absenden} aria-label="Vorlagensatz">
         <h3 className="einschub-titel">
-          {neu ? `Neuer Vorlagensatz für „${bereich.mandant.name}“` : `Vorlagensatz „${satz!.name}“ bearbeiten`}
+          {werk || (satz?.werk_id && !kopie)
+            ? `Eingebauten Vorlagensatz „${satz!.name}“ für „${bereich.mandant.name}“ anpassen`
+            : neu
+              ? `Neuer Vorlagensatz für „${bereich.mandant.name}“`
+              : `Vorlagensatz „${satz!.name}“ bearbeiten`}
         </h3>
         <label className="feld">
           <span>Name</span>
@@ -600,7 +655,14 @@ function Anwenden(props: {
         : ziel === "gruppe"
           ? { ...auswahl, gruppe_id: gruppe, mit_untergruppen: unter }
           : { ...auswahl, geraete: [...wahl] };
-      setErgebnis(await api("POST", "/api/v1/sensor-vorlagen/anwenden", body));
+      const r = await api<NonNullable<typeof ergebnis>>("POST", "/api/v1/sensor-vorlagen/anwenden", body);
+      // Alles angelegt: schließen, die Rückmeldung nennt die Zahl. Wurde etwas
+      // übersprungen, bleibt die Liste stehen, bis sie gelesen ist (1.0.17).
+      if (r.uebersprungen.length === 0) {
+        props.onFertig();
+        return;
+      }
+      setErgebnis(r);
     } catch (err) {
       setFehler(err instanceof Error ? err.message : String(err));
     }
@@ -727,7 +789,10 @@ function Anwenden(props: {
 // anwenden, ohne Umweg über die Seite Sensor-Vorlagen. Am Gerät (Reiter
 // „Sensoren“) und für mehrere markierte Geräte in Hosts.
 export function AnwendenAuf(props: { geraete: Geraet[]; nurSaetze?: boolean; onFertig: () => void; melden: (e: unknown) => void }) {
-  const { liste } = useVorlagen(true, props.melden);
+  // Angepasste Fassungen stehen nicht bei den eigenen; die Zentrale nimmt beim
+  // Anwenden je Gerät die Fassung seines Mandanten (1.0.17).
+  const { liste: alleVorlagen } = useVorlagen(true, props.melden);
+  const liste = useMemo(() => (alleVorlagen ? sichtFuer(alleVorlagen, "") : null), [alleVorlagen]);
   const [wahl, setWahl] = useState("");
   const saetze = [...(liste?.eigene_saetze ?? []), ...(liste?.saetze ?? [])];
   const vorlagen = props.nurSaetze ? [] : [...(liste?.eigene ?? []), ...(liste?.eingebaut ?? [])];

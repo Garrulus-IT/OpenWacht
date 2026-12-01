@@ -46,12 +46,17 @@ type eigenerSatzOut struct {
 	Notiz     string       `json:"notiz"`
 	Sensoren  []vorlageOut `json:"sensoren"`
 	Geaendert time.Time    `json:"geaendert"`
+	// 1.0.17: Kennung des eingebauten Satzes, dessen angepasste Fassung dies ist
+	WerkID string `json:"werk_id,omitempty"`
 }
 
 type satzIn struct {
 	Name     string      `json:"name"`
 	Notiz    string      `json:"notiz"`
 	Sensoren []vorlageIn `json:"sensoren"`
+	// 1.0.17, nur beim Anlegen: Kennung des eingebauten Satzes, der für
+	// diesen Mandanten angepasst wird
+	WerkID string `json:"werk_id"`
 }
 
 func noControl(s string) bool {
@@ -154,7 +159,7 @@ func setItemsOut(id string, raw []byte) ([]vorlageOut, error) {
 
 // ownSets: alle sichtbaren eigenen Sätze (RLS).
 func ownSets(ctx context.Context, tx pgx.Tx) ([]eigenerSatzOut, error) {
-	rows, err := tx.Query(ctx, `SELECT id::text, tenant_id::text, name, note, items, changed_at
+	rows, err := tx.Query(ctx, `SELECT id::text, tenant_id::text, name, note, items, changed_at, coalesce(builtin_id, '')
 		FROM openwacht.sensor_template_sets ORDER BY lower(name), id`)
 	if err != nil {
 		return nil, err
@@ -162,7 +167,7 @@ func ownSets(ctx context.Context, tx pgx.Tx) ([]eigenerSatzOut, error) {
 	list, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (eigenerSatzOut, error) {
 		var s eigenerSatzOut
 		var raw []byte
-		if err := row.Scan(&s.ID, &s.MandantID, &s.Name, &s.Notiz, &raw, &s.Geaendert); err != nil {
+		if err := row.Scan(&s.ID, &s.MandantID, &s.Name, &s.Notiz, &raw, &s.Geaendert, &s.WerkID); err != nil {
 			return s, err
 		}
 		var err error
@@ -175,18 +180,20 @@ func ownSets(ctx context.Context, tx pgx.Tx) ([]eigenerSatzOut, error) {
 	return list, err
 }
 
-// loadOwnSet für das Anwenden: nicht sichtbar → pgx.ErrNoRows (404).
-func loadOwnSet(ctx context.Context, tx pgx.Tx, id string) ([]vorlageOut, string, error) {
+// loadOwnSet für das Anwenden: nicht sichtbar → pgx.ErrNoRows (404). Dritter
+// Wert: Kennung des eingebauten Satzes bei einer angepassten Fassung, sonst leer.
+func loadOwnSet(ctx context.Context, tx pgx.Tx, id string) ([]vorlageOut, string, string, error) {
 	if !uuidPattern.MatchString(id) {
-		return nil, "", badRequest("Vorlagensatz unbekannt.")
+		return nil, "", "", badRequest("Vorlagensatz unbekannt.")
 	}
-	var name string
+	var name, werk string
 	var raw []byte
-	if err := tx.QueryRow(ctx, `SELECT name, items FROM openwacht.sensor_template_sets WHERE id = $1`, id).Scan(&name, &raw); err != nil {
-		return nil, "", err
+	if err := tx.QueryRow(ctx, `SELECT name, items, coalesce(builtin_id, '') FROM openwacht.sensor_template_sets WHERE id = $1`, id).
+		Scan(&name, &raw, &werk); err != nil {
+		return nil, "", "", err
 	}
 	items, err := setItemsOut(id, raw)
-	return items, name, err
+	return items, name, werk, err
 }
 
 func (s *Server) handleSetCreate(w http.ResponseWriter, r *http.Request) {
@@ -203,15 +210,21 @@ func (s *Server) handleSetCreate(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return 0, nil, err
 		}
+		if in.WerkID != "" {
+			if _, ok := builtinSet(in.WerkID); !ok {
+				return 0, nil, badRequest("Eingebauter Vorlagensatz unbekannt.")
+			}
+		}
 		var id string
-		if err := tx.QueryRow(ctx, `INSERT INTO openwacht.sensor_template_sets (tenant_id, name, note, items)
-			VALUES ($1, $2, $3, $4) RETURNING id::text`, tid, in.Name, in.Notiz, items).Scan(&id); err != nil {
-			return 0, nil, err // fremder Mandant oder Leser: 42501 → 403; Name doppelt: 409
+		if err := tx.QueryRow(ctx, `INSERT INTO openwacht.sensor_template_sets (tenant_id, name, note, items, builtin_id)
+			VALUES ($1, $2, $3, $4, nullif($5, '')) RETURNING id::text`, tid, in.Name, in.Notiz, items, in.WerkID).Scan(&id); err != nil {
+			return 0, nil, schonAngepasst(err, in.Name) // fremder Mandant oder Leser: 42501 → 403; Name doppelt: 409
 		}
 		if err := checkSetColors(ctx, tx, tid, items); err != nil {
 			return 0, nil, err
 		}
-		if err := audit(ctx, tx, &tid, "vorlagensatz.angelegt", map[string]any{"id": id, "name": in.Name, "sensoren": len(in.Sensoren)}); err != nil {
+		if err := audit(ctx, tx, &tid, "vorlagensatz.angelegt", map[string]any{"id": id, "name": in.Name, "sensoren": len(in.Sensoren),
+			"eingebaut": in.WerkID}); err != nil {
 			return 0, nil, err
 		}
 		return http.StatusCreated, map[string]any{"id": id}, nil
@@ -235,7 +248,7 @@ func (s *Server) handleSetUpdate(w http.ResponseWriter, r *http.Request) {
 		var tid string
 		if err := tx.QueryRow(ctx, `UPDATE openwacht.sensor_template_sets SET name = $2, note = $3, items = $4
 			WHERE id = $1 RETURNING tenant_id::text`, id, in.Name, in.Notiz, items).Scan(&tid); err != nil {
-			return 0, nil, err // nicht sichtbar oder nur Leser: 404
+			return 0, nil, schonAngepasst(err, in.Name) // nicht sichtbar oder nur Leser: 404
 		}
 		if err := checkSetColors(ctx, tx, tid, items); err != nil {
 			return 0, nil, err

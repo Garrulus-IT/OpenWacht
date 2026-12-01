@@ -28,6 +28,10 @@ type Vorlage struct {
 	KennfarbeID    string          `json:"kennfarbe_id,omitempty"`
 	// 1.0.6: Fehlversuche bis zum Alarm (nil = Standard)
 	Fehlversuche *int `json:"fehlversuche,omitempty"`
+	// 1.0.16: nur für diese Modelle (Einträge von Vorlagensätzen)
+	Modelle []string `json:"modelle,omitempty"`
+	// 1.0.17: angepasste Fassung dieser eingebauten Vorlage
+	WerkID string `json:"werk_id,omitempty"`
 }
 
 // VorlagenSatz: mehrere Vorlagen für eine Anwendung.
@@ -37,6 +41,8 @@ type VorlagenSatz struct {
 	Notiz     string    `json:"notiz"`
 	Sensoren  []Vorlage `json:"sensoren"`
 	MandantID *string   `json:"mandant_id"`
+	// 1.0.17: angepasste Fassung dieses eingebauten Satzes
+	WerkID string `json:"werk_id,omitempty"`
 }
 
 // VorlagenListe: Antwort von GET /api/v1/sensor-vorlagen.
@@ -45,6 +51,44 @@ type VorlagenListe struct {
 	Eigene       []Vorlage      `json:"eigene"`
 	Saetze       []VorlagenSatz `json:"saetze"`
 	EigeneSaetze []VorlagenSatz `json:"eigene_saetze"`
+}
+
+// SichtFuer zeigt die Liste so, wie sie für einen Mandanten gilt (1.0.17):
+// Hat er ein eingebautes Stück angepasst, steht seine Fassung an dessen
+// Stelle. Angepasste Fassungen zählen nie zu den eigenen Vorlagen.
+func (l VorlagenListe) SichtFuer(mandant string) VorlagenListe {
+	out := VorlagenListe{}
+	fassung := map[string]Vorlage{}
+	for _, v := range l.Eigene {
+		switch {
+		case v.WerkID == "":
+			out.Eigene = append(out.Eigene, v)
+		case v.MandantID != nil && *v.MandantID == mandant:
+			fassung[v.WerkID] = v
+		}
+	}
+	for _, v := range l.Eingebaut {
+		if f, ok := fassung[v.ID]; ok {
+			v = f
+		}
+		out.Eingebaut = append(out.Eingebaut, v)
+	}
+	satzFassung := map[string]VorlagenSatz{}
+	for _, s := range l.EigeneSaetze {
+		switch {
+		case s.WerkID == "":
+			out.EigeneSaetze = append(out.EigeneSaetze, s)
+		case s.MandantID != nil && *s.MandantID == mandant:
+			satzFassung[s.WerkID] = s
+		}
+	}
+	for _, s := range l.Saetze {
+		if f, ok := satzFassung[s.ID]; ok {
+			s = f
+		}
+		out.Saetze = append(out.Saetze, s)
+	}
+	return out
 }
 
 // KennfarbeEintrag aus GET /api/v1/kennfarben.
@@ -154,6 +198,9 @@ func SatzEingabe(name, notiz string, eintraege []Vorlage) map[string]any {
 		}
 		if v.Fehlversuche != nil && *v.Fehlversuche > 0 {
 			e["fehlversuche"] = *v.Fehlversuche
+		}
+		if len(v.Modelle) > 0 {
+			e["modelle"] = v.Modelle
 		}
 		s[i] = e
 	}

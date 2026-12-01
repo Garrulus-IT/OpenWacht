@@ -261,6 +261,7 @@ export interface VorlagenSatz {
   // nur eigene Sätze (0.46.0)
   mandant_id?: string;
   geaendert?: string;
+  werk_id?: string; // 1.0.17: angepasste Fassung dieses eingebauten Satzes
 }
 
 // Sensor-Vorlage (Etappe 18); mandant_id null = eingebaut
@@ -278,6 +279,7 @@ export interface Vorlage {
   kennfarbe_id?: string; // 1.0.1: nur in eigenen Vorlagensätzen
   fehlversuche?: number | null; // 1.0.6: null = Standard der Zentrale
   modelle?: string[]; // 1.0.16: nur für diese Modelle (Vorlagensätze)
+  werk_id?: string; // 1.0.17: angepasste Fassung dieser eingebauten Vorlage
 }
 
 export interface Check {

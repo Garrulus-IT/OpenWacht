@@ -9,16 +9,9 @@
 
 import type { SnmpLldpNachbar, SnmpPoePort, SnmpSchnittstelle } from "./api";
 import { bitrate } from "./Pegel";
+import { istSwitch, physischePorts } from "./switch";
 
-// ifType der physischen Ports: Ethernet, Fast Ethernet (alt), Gigabit (alt)
-const physisch = new Set([6, 62, 69, 117]);
-
-// Ab so vielen physischen Ports gilt ein Gerät als Switch.
-const mindestens = 8;
-
-export function physischePorts(ifs: SnmpSchnittstelle[]) {
-  return ifs.filter((i) => physisch.has(i.typ)).sort((a, b) => a.index - b.index);
-}
+export { istSwitch, physischePorts };
 
 // uplinks: Zahl der Ports am Ende, die abgesetzt stehen (24+4, 48+2, 8+2 …).
 function uplinks(n: number) {
@@ -170,6 +163,8 @@ type Props = {
   // LLDP-Nachbarn (1.0.11), nur für den Hinweis am Port
   lldp?: SnmpLldpNachbar[];
   ueberwacht: string[];
+  // Systemdaten des Geräts: Rechner bekommen kein Bild (1.0.17)
+  system?: { beschreibung: string; objekt_id: string };
   gewaehlt: number | null;
   // Name des Geräts für das Schild links
   name?: string;
@@ -232,7 +227,7 @@ function Gruppen(props: Props & { liste: { i: SnmpSchnittstelle; nr: string }[];
 
 export function PortBild(props: Props) {
   const ports = physischePorts(props.ifs);
-  if (ports.length < mindestens) return null;
+  if (!istSwitch(props.system, props.ifs)) return null;
   const poe = poeZuordnung(props.ifs, props.poe);
   const mods = module(ports);
   const verbunden = ports.filter((i) => i.admin_an && i.status === "up").length;

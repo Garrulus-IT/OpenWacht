@@ -12,6 +12,7 @@ import type { Geraet, Sensor, Snmp } from "./api";
 import { Aufnehmen, type Kandidat } from "./Aufnehmen";
 import { anzeigeText, rang, type Anzeige } from "./Checks";
 import { physischePorts, portBezeichnung } from "./PortBild";
+import { istRechner } from "./switch";
 
 type Stand = Anzeige | "wartung";
 const standText: Record<Stand, string> = { ...anzeigeText, wartung: "Wartung" };
@@ -304,7 +305,7 @@ export function Netzbild(props: {
     const n = netz(geraete, quellen);
     const nachId = new Map(geraete.map((g) => [g.id, g]));
     const lage = anordnen(n, (id) => nachId.get(id)?.name ?? "", spalten * (breite + lueckeX) - lueckeX);
-    const ports = new Map(quellen.filter((q) => q.messwerte).map((q) => [q.geraet_id, physischePorts(q.messwerte!.schnittstellen)]));
+    const ports = new Map(quellen.filter((q) => q.messwerte).map((q) => [q.geraet_id, istRechner(q.messwerte!.system) ? [] : physischePorts(q.messwerte!.schnittstellen)]));
     return {
       n,
       nachId,

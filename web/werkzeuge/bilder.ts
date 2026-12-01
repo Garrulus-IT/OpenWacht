@@ -820,6 +820,7 @@ async function seiten(page: Page, api: Api, demo: Demo, geheimnis: string) {
   await foto(page, "berichte");
   await gehe(page, "/sensor-vorlagen");
   await foto(page, "sensor-vorlagen");
+  await vorlageAnpassen(page);
   await page.locator("#kennfarben").scrollIntoViewIfNeeded();
   await page.getByRole("button", { name: "+ Kennfarbe" }).click();
   await page.getByPlaceholder("z. B. Neustart verpasst").fill("Zertifikat läuft ab");
@@ -1011,6 +1012,27 @@ async function sms(page: Page) {
   await foto(page, "alarmkanal-sms-test", { element: zeile });
 }
 
+// 1.0.17: eingebaute Vorlage „Ping mit Verlust“ für den Mandanten anpassen
+// (alle 5 Minuten statt jede Minute); die Zeile trägt danach „angepasst“.
+async function vorlageAnpassen(page: Page) {
+  const eingebaut = page.locator("details.vorlagen-abschnitt").filter({ hasText: "Eingebaute Vorlagen" });
+  await eingebaut.locator("summary").click();
+  const zeile = eingebaut.locator("tr").filter({ hasText: "Ping mit Verlust" });
+  await zeile.getByRole("button", { name: "Bearbeiten" }).click();
+  const form = page.locator("form").filter({ hasText: "Eingebaute Vorlage „Ping mit Verlust“" });
+  await form.locator("label").filter({ hasText: "Prüfen" }).locator("select").selectOption("300");
+  await form.getByRole("button", { name: "Anlegen" }).click();
+  await form.waitFor({ state: "detached" });
+  await zeile.getByRole("button", { name: "Zurücksetzen" }).waitFor();
+  await page.getByText("Angelegt", { exact: true }).waitFor({ state: "detached" });
+  // hoch genug, damit die Tabelle nicht unter die Kopfzeile rutscht
+  const vorher = page.viewportSize();
+  await page.setViewportSize({ width: 1280, height: 4200 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await foto(page, "vorlage-angepasst", { element: eingebaut.locator("tbody").first() });
+  if (vorher) await page.setViewportSize(vorher);
+}
+
 // Vorlagensatz Swyx (0.44.0): anwenden, dann Sensoren am Gerät. Der simagent
 // misst keine Sensoren; die Zustände setzt das Skript wie ein Windows-Agent
 // sie melden würde (Werte erfunden).
@@ -1036,12 +1058,13 @@ async function vorlagensaetze(page: Page, demo: Demo) {
   await saetze.locator("tr").filter({ hasText: "SwyxWare" }).getByRole("button", { name: "Anwenden" }).click();
   const form = page.locator("form").filter({ hasText: "„Swyx“ anwenden" });
   await form.getByLabel(/srv-tel01/).check();
-  await form.getByRole("button", { name: "Anlegen" }).click();
-  await form.getByRole("status").waitFor();
   await page.setViewportSize({ width: 1280, height: 1800 });
   await page.evaluate(() => window.scrollTo(0, 0));
   await foto(page, "vorlagensatz-anwenden", { element: form });
   await page.setViewportSize({ width: 1280, height: 800 });
+  // Alles angelegt: Das Formular schließt sich von selbst (1.0.17).
+  await form.getByRole("button", { name: "Anlegen" }).click();
+  await form.waitFor({ state: "detached" });
   const zustand: [string, string, string, string][] = [
     ["Swyx: Dienst SwyxServer", "ok", "Dienst läuft", ""],
     ["Swyx: Dienst ConfigDataStore", "ok", "Dienst läuft", ""],

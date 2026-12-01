@@ -144,7 +144,29 @@ Synology-Status und -Temperatur, Hyper-V-VM) und eigene.
 **Anwenden** legt auf ausgewählten Geräten oder einer ganzen Gruppe (optional mit Untergruppen, beliebig viele Geräte) eine
 **Kopie** an. `{adresse}` steht für die Adresse des Geräts. Übersprungen werden Geräte ohne Adresse bzw. ohne Agent,
 nicht freigegebene Ziele und schon vergebene Namen. Spätere Änderungen an der Vorlage ändern bestehende Sensoren
-nicht. „Als eigene“ macht aus einer eingebauten Vorlage eine eigene zum Anpassen.
+nicht. Ist alles angelegt, schließt sich das Formular und eine kurze Rückmeldung nennt die Zahl der Sensoren; wurde
+etwas übersprungen, bleibt es mit der Liste der Gründe offen (ab 1.0.17). „Als eigene“ macht aus einer eingebauten
+Vorlage eine eigene Kopie unter eigenem Namen.
+
+#### Eingebaute Vorlagen und Sätze anpassen (ab 1.0.17)
+
+„Bearbeiten“ an einer eingebauten Vorlage oder einem eingebauten Vorlagensatz passt das Stück **für den gewählten
+Mandanten** an; eine Kopie unter anderem Namen ist dafür nicht mehr nötig. Die Zeile bleibt an ihrem Platz und trägt
+die Marke „angepasst“.
+
+- **Wirkung:** Beim Anwenden bekommen die Geräte dieses Mandanten deine Fassung, egal ob über die Seite, im Reiter
+  „Sensoren“ eines Geräts, über „Vorlage anwenden“ bei mehreren Geräten, den Geräte-Import, die Desktop-App oder die
+  API mit der eingebauten Kennung (`std-…`, `satz-…`). Andere Mandanten, auch Untermandanten, behalten den
+  Auslieferungszustand, bis dort ebenfalls angepasst wird. Wendest du deine Fassung auf Geräte mehrerer Mandanten an,
+  bekommt jedes Gerät die Fassung seines eigenen Mandanten, falls es dort eine gibt, sonst deine.
+- **Zurücksetzen** verwirft die Fassung; ab dann gilt wieder die eingebaute. Schon angelegte Sensoren bleiben, wie sie
+  sind.
+- Je Mandant gibt es höchstens eine Fassung je eingebautem Stück. Rechte wie bei eigenen Vorlagen: Operatoren und
+  Admins des Mandanten ändern, Leser sehen.
+- Eine neue Version von OpenWacht ändert angepasste Fassungen nicht. Verbessert eine Version das eingebaute Stück,
+  kommt das bei dir erst nach „Zurücksetzen“ an.
+
+![Angepasste eingebaute Vorlage](bilder/vorlage-angepasst.webp)
 
 ## Vorlagensätze
 
@@ -232,7 +254,8 @@ Hinweise:
 
 Unter **Einrichten → Sensor-Vorlagen → Vorlagensätze** legt „+ Vorlagensatz“ einen eigenen Satz für den gewählten
 Mandanten an, z. B. „Standard-Windows-Server“. Einträge kommen aus eigenen Vorlagen, eingebauten Vorlagen und den
-Sensoren der eingebauten Sätze; „Als eigenen“ kopiert einen eingebauten Satz zum Anpassen. Sensoren je Satz und Sätze je
+Sensoren der eingebauten Sätze; „Als eigenen“ kopiert einen eingebauten Satz unter eigenem Namen, „Bearbeiten“ passt
+ihn für den Mandanten an (siehe oben). Sensoren je Satz und Sätze je
 Mandant sind nicht begrenzt.
 
 ![Eigener Vorlagensatz](bilder/vorlagensatz-eigen.webp)

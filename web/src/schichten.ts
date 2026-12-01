@@ -17,7 +17,7 @@
 import type { Geraet, GeraetEbene, Sensor, Snmp, SnmpSchnittstelle } from "./api";
 import { rang, type Anzeige } from "./Checks";
 import { finder, netz } from "./Netzbild";
-import { physischePorts, portBezeichnung } from "./PortBild";
+import { istSwitch, portBezeichnung } from "./PortBild";
 
 export type Stand = Anzeige | "wartung" | "best";
 
@@ -75,7 +75,7 @@ export interface PlanGeraet {
   // weitere Verbindungen nach oben (Redundanz), nur gezählt
   weitere: number;
   quelle?: Snmp;
-  // Switch: hat Kinder oder mindestens 8 physische Ports
+  // Switch: hat Kinder oder mindestens 8 physische Ports und ist kein Rechner
   switch: boolean;
 }
 
@@ -306,7 +306,7 @@ export function plan(
   for (const g of imPlan) {
     const sens = jeGeraet.get(g.id) ?? [];
     const q = quelleVon.get(g.id);
-    const viele = q?.messwerte ? physischePorts(q.messwerte.schnittstellen).length >= 8 : false;
+    const viele = q?.messwerte ? istSwitch(q.messwerte.system, q.messwerte.schnittstellen) : false;
     const hatKinder = (kinder.get(g.id) ?? []).length > 0;
     const sw = viele || (hatKinder && g.ebene !== "endgeraet");
     let ebene: GeraetEbene;

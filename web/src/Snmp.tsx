@@ -412,6 +412,7 @@ export function SnmpTeil(props: {
           poe={m.poe}
           lldp={m.lldp}
           ueberwacht={aktuell}
+          system={m.system}
           gewaehlt={portWahl}
           name={m.system.name || props.g.name}
           onWahl={(i) => {
