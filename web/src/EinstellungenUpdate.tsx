@@ -22,6 +22,7 @@ interface Stand {
   version: string;
   plattform: string;
   eingerichtet: boolean;
+  container?: boolean;
   laeuft: boolean;
   ergebnis?: Ergebnis;
 }
@@ -90,7 +91,13 @@ export function UpdatePanel({ Panel }: { Panel: PanelTyp }) {
       <p>
         Installiert: <strong>{stand.version}</strong> ({stand.plattform})
       </p>
-      {!stand.eingerichtet ? (
+      {!stand.eingerichtet && stand.container ? (
+        <p className="klein">
+          Betrieb mit Docker: neues Abbild laden (<code>docker load -i openwacht-zentrale_&lt;version&gt;_amd64.oci.tar</code>), in
+          compose.yaml die Version zweimal ändern, dann <code>docker compose up -d</code>. Vor neuen Migrationen sichert die Zentrale
+          von selbst (Handbuch Kapitel 1, „Docker“).
+        </p>
+      ) : !stand.eingerichtet ? (
         <p className="klein">
           Auf dieser Installation nicht eingerichtet: Das geht nur, wenn die Zentrale als Debian-Paket installiert ist. Sonst
           wie im Handbuch, Kapitel 1, „Update“.

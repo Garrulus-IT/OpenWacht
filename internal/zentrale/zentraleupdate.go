@@ -69,7 +69,8 @@ func (s *Server) handleZentraleUpdateStand(w http.ResponseWriter, r *http.Reques
 			return 0, nil, err
 		}
 		dir := s.zentraleUpdateDir()
-		out := map[string]any{"version": version.Version, "plattform": runtime.GOARCH, "eingerichtet": false, "laeuft": false}
+		out := map[string]any{"version": version.Version, "plattform": runtime.GOARCH, "eingerichtet": false, "laeuft": false,
+			"container": s.cfg.Container}
 		if dir == "" {
 			return http.StatusOK, out, nil
 		}
