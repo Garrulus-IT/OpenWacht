@@ -170,7 +170,7 @@ under another name is no longer needed. The row stays in its place and carries t
 
 ## Template sets
 
-A **template set** creates several sensors for one application at once. 73 sets are built in (from 1.0.17), ordered by
+A **template set** creates several sensors for one application at once. 95 sets are built in (from 1.0.17), ordered by
 manufacturer: for Windows servers and applications through the agent, for the NetScaler, for LANCOM and Aruba switches
 and for the common manufacturers over SNMP (see “Sets by manufacturer” below). Each sensor is called “Satz: …” and remembers the set as its
 origin.
@@ -253,7 +253,8 @@ Notes:
 ### Sets by manufacturer (from 1.0.17)
 
 For the common manufacturers there are sets over SNMP: UPS, NAS, server controllers, firewalls, switches, WLAN
-controllers, time servers, phone systems, cameras and load balancers. The page Sensor-Vorlagen, the selection
+controllers, time servers, phone systems, cameras and load balancers, plus rack and room monitoring, power
+distribution units (PDU), cooling units, data-centre and industrial switches, storage and WAN routers. The page Sensor-Vorlagen, the selection
 “Vorlagensatz” at a device and the desktop app order all built-in sets by **manufacturer**; own sets are listed under
 “Eigene Vorlagensätze”. Set names stay in German, as in the interface.
 
@@ -261,32 +262,40 @@ controllers, time servers, phone systems, cameras and load balancers. The page S
   build time; every state value is checked against the enumeration of the MIB. **None of these sets has been measured
   on a device**; the note of every set says so. Thresholds are a default.
 - **Model binding:** Sets with a manufacturer's OIDs apply only to devices whose sysObjectID lies under the
-  manufacturer's enterprise number (mark “nur Geräte des Herstellers”). Applied to the wrong device, they create no
+  manufacturer's enterprise number or whose system description names the product (Cisco ASA, Nexus) (mark “nur Geräte des Herstellers”). Applied to the wrong device, they create no
   sensors there. Without binding are the general sets (UPS, printer, Linux) and Synology, because DSM reports as Linux.
 - **States:** Where a MIB gives states as numbers, the sensor counts the rows with a bad value (“anzahl gleich”) or
   takes the worst value (“Maximum”), so empty slots raise no alarm.
 - **Limits:** Supermicro BMCs give no overall state over SNMP (only over Redfish). WatchGuard reports CPU and
-  connections as counters and is therefore not included. Gude power strips have a MIB of their own per model.
+  connections as counters and is therefore not included. Gude power strips have a MIB of their own per model,
+  Didactum reports states only as text, for Stulz cooling units and Nutanix there is no freely available MIB: there is
+  no set for them. Stormshield also reports states as text; its set only displays the overall state.
 
 | Manufacturer | Sets |
 | --- | --- |
-| Allgemein (Standard-MIBs) | USV (Standard-MIB, RFC 1628), Drucker (Printer-MIB), Linux (Net-SNMP), Windows (SNMP-Dienst) |
+| AKCP | AKCP sensorProbe/securityProbe |
+| Allgemein (Standard-MIBs) | Drucker (Printer-MIB), Linux (Net-SNMP), USV (Standard-MIB, RFC 1628), Windows (SNMP-Dienst) |
 | Allied Telesis | Allied Telesis (AlliedWare Plus) |
-| APC (Schneider Electric) | APC Smart-UPS (Network Management Card) |
+| APC (Schneider Electric) | APC Rack PDU (AP8xxx, APDU), APC Smart-UPS (Network Management Card), NetBotz |
+| Arista | Arista EOS |
 | Axis | Axis Netzwerkkameras |
+| Barracuda | Barracuda CloudGen Firewall |
 | Check Point | Check Point Gaia |
-| Cisco | Cisco UCS C-Serie (CIMC), Cisco Catalyst/ISR (IOS, IOS-XE), Cisco Business/Small Business (CBS, Catalyst 1x00), Cisco WLC (AireOS) |
+| Cisco | Cisco ASA/Firepower (ASA-Software), Cisco Business/Small Business (CBS, Catalyst 1x00), Cisco Catalyst/ISR (IOS, IOS-XE), Cisco Nexus (NX-OS), Cisco UCS C-Serie (CIMC), Cisco WLC (AireOS) |
 | CyberPower | CyberPower USV (RMCARD) |
 | D-Link | D-Link DGS/DXS |
-| Dell | Dell PowerEdge (iDRAC), Dell Networking (OS10), Dell Networking (OS9/FTOS) |
-| Eaton | Eaton USV (Network-M2/ConnectUPS) |
+| Dell | Dell EqualLogic PS, Dell Networking (OS10), Dell Networking (OS9/FTOS), Dell PowerEdge (iDRAC) |
+| Eaton | Eaton ePDU (G3, G4), Eaton USV (Network-M2/ConnectUPS) |
 | Extreme Networks | Extreme Networks (EXOS) |
 | F5 | F5 BIG-IP |
 | Fortinet | FortiGate |
 | Fujitsu | Fujitsu PRIMERGY (iRMC) |
-| HPE | HPE ProLiant (iLO), HPE FlexNetwork/H3C (Comware) |
+| Hikvision | Hikvision NVR/DVR |
+| Hirschmann (Belden) | Hirschmann (HiOS, Classic) |
+| HPE | HPE FlexNetwork/H3C (Comware), HPE ProLiant (iLO) |
 | HPE Aruba Networking | Aruba CX (AOS-CX), Aruba Mobility Controller (AOS 8) |
-| Huawei / xFusion | Huawei/xFusion FusionServer (iBMC), Huawei (VRP) |
+| Huawei / xFusion | Huawei (VRP), Huawei/xFusion FusionServer (iBMC) |
+| HW group | HW group STE2/WLD2 |
 | innovaphone | innovaphone (IP-PBX/Gateways) |
 | iXsystems | TrueNAS (CORE/SCALE) |
 | Juniper Networks | Juniper (Junos) |
@@ -297,14 +306,20 @@ controllers, time servers, phone systems, cameras and load balancers. The page S
 | MikroTik | MikroTik (RouterOS) |
 | Netgear | Netgear Smart/Managed (M4250, M4300, GS7xx) |
 | Palo Alto Networks | Palo Alto PAN-OS |
+| Peplink | Peplink/Pepwave (Balance, MAX) |
 | QNAP | QNAP NAS (QTS/QuTS) |
-| Ruckus (CommScope) | Ruckus ICX (FastIron) |
+| Raritan (Legrand) | Raritan PX2/PX3 PDU |
+| Rittal | Rittal CMC III |
+| Ruckus (CommScope) | Ruckus ICX (FastIron), Ruckus SmartZone, Ruckus ZoneDirector/Unleashed |
+| Schleifenbauer | Schleifenbauer PDU |
 | SonicWall | SonicWall (SonicOS) |
 | Sophos | Sophos Firewall (SFOS) |
+| Stormshield | Stormshield SNS |
 | Supermicro | Supermicro (BMC) |
 | Synology | Synology NAS (DSM) |
 | TP-Link | TP-Link JetStream/Omada |
 | Ubiquiti | Ubiquiti EdgeSwitch/UniFi Switch |
+| Vertiv | Geist Watchdog/Environet (Vertiv), Vertiv Geist PDU (rPDU), Vertiv Liebert (Klima, USV, PDU) |
 | VMware (Broadcom) | VMware ESXi |
 | Zyxel | Zyxel USG/ZyWALL/ATP (ZLD) |
 

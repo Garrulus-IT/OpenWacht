@@ -5,12 +5,14 @@ in German with a translation in brackets. Links point to the [English handbook](
 
 ## Unreleased
 
-- **48 template sets by manufacturer, sets ordered by manufacturer.** New SNMP sets for UPS (standard MIB, APC, Eaton,
+- **70 template sets by manufacturer, sets ordered by manufacturer.** New SNMP sets for UPS (standard MIB, APC, Eaton,
   CyberPower), NAS (Synology, QNAP, TrueNAS), server controllers (Dell iDRAC, HPE iLO, Fujitsu iRMC, Lenovo XCC, Huawei
   iBMC, Cisco CIMC, Supermicro), VMware ESXi, Linux, Windows, printers, firewalls (Fortinet, Palo Alto, Check Point,
   Sophos, SonicWall, Zyxel), switches and routers (Cisco, Juniper, Aruba CX, HPE Comware, Dell, Netgear, Ubiquiti,
   MikroTik, D-Link, TP-Link, Huawei, Allied Telesis, Ruckus, Extreme, LANCOM routers), WLAN controllers, Meinberg,
-  innovaphone, Axis, F5 and Kemp. The OIDs were resolved and checked from the manufacturers' MIBs at build time, not
+  innovaphone, Axis, F5 and Kemp, plus data centre: Rittal CMC III, NetBotz, AKCP, HW group, Geist, power distribution
+  units (APC, Eaton, Raritan, Schleifenbauer, Vertiv), Liebert cooling, Cisco ASA and Nexus, Arista, Hirschmann,
+  Stormshield, Barracuda, Dell EqualLogic, Hikvision recorders, Ruckus controllers and Peplink. The OIDs were resolved and checked from the manufacturers' MIBs at build time, not
   measured on any device; manufacturer sets apply only to that manufacturer's devices. Web interface and desktop app
   order all built-in sets by manufacturer ([chapter 7](handbook/07-sensoren-und-vorlagen.md#sets-by-manufacturer-from-1017)).
 - **Agent setup removes remains itself.** If only the service is still registered, but neither package nor program

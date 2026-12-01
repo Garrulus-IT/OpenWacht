@@ -170,7 +170,7 @@ die Marke „angepasst“.
 
 ## Vorlagensätze
 
-Ein **Vorlagensatz** legt mehrere Sensoren für eine Anwendung auf einmal an. Eingebaut sind 73 Sätze (ab 1.0.17),
+Ein **Vorlagensatz** legt mehrere Sensoren für eine Anwendung auf einmal an. Eingebaut sind 95 Sätze (ab 1.0.17),
 nach Hersteller geordnet: für Windows-Server und Anwendungen über den Agent, für den NetScaler, für LANCOM- und
 Aruba-Switche sowie für die gängigen Hersteller über SNMP (siehe unten „Sätze nach Herstellern“). Jeder Sensor heißt „Satz: …“ und merkt sich den
 Satz als Herkunft.
@@ -254,7 +254,8 @@ Hinweise:
 ### Sätze nach Herstellern (ab 1.0.17)
 
 Für die gängigen Hersteller gibt es Sätze über SNMP: USV, NAS, Server-Controller, Firewalls, Switche, WLAN-Controller,
-Zeitserver, Telefonanlagen, Kameras und Load Balancer. Die Seite Sensor-Vorlagen, die Auswahl „Vorlagensatz“ am Gerät
+Zeitserver, Telefonanlagen, Kameras und Load Balancer, dazu Rack- und Raumüberwachung, Steckdosenleisten (PDU),
+Klimageräte, Rechenzentrums- und Industrie-Switche, Storage und WAN-Router. Die Seite Sensor-Vorlagen, die Auswahl „Vorlagensatz“ am Gerät
 und die Desktop-App ordnen alle eingebauten Sätze nach **Hersteller**; eigene Sätze stehen unter „Eigene
 Vorlagensätze“.
 
@@ -262,33 +263,41 @@ Vorlagensätze“.
   MIB aufgelöst; jeder Zustandswert ist gegen die Aufzählung der MIB geprüft. **An einem Gerät gemessen ist keiner
   dieser Sätze**; das steht in der Notiz jedes Satzes. Schwellen sind eine Vorbelegung.
 - **Modellbindung:** Sätze mit OIDs eines Herstellers gelten nur für Geräte, deren sysObjectID unter der Firmennummer
-  des Herstellers liegt (Marke „nur Geräte des Herstellers“). Falsch angewandt, legen sie also keine Sensoren am
+  des Herstellers liegt oder deren Systembeschreibung das Produkt nennt (Cisco ASA, Nexus) (Marke „nur Geräte des Herstellers“). Falsch angewandt, legen sie also keine Sensoren am
   falschen Gerät an. Ohne Bindung sind die allgemeinen Sätze (USV, Drucker, Linux) sowie Synology, weil DSM sich als
   Linux meldet.
 - **Zustände:** Wo eine MIB Zustände als Zahlen liefert, zählt der Sensor die Zeilen mit einem schlechten Wert
   („anzahl gleich“) oder nimmt den schlechtesten Wert („Maximum“), damit leere Steckplätze keinen Alarm geben.
 - **Grenzen:** Supermicro-BMCs liefern über SNMP keinen Gesamtzustand (nur über Redfish). WatchGuard meldet CPU und
-  Verbindungen als Zähler und ist deshalb nicht dabei. Gude-Steckdosenleisten haben je Modell eine eigene MIB.
+  Verbindungen als Zähler und ist deshalb nicht dabei. Gude-Steckdosenleisten haben je Modell eine eigene MIB,
+  Didactum meldet Zustände nur als Text, für Stulz-Klimageräte und Nutanix gibt es keine frei verfügbare MIB: Für sie
+  gibt es keinen Satz. Stormshield meldet Zustände ebenfalls als Text; der Satz zeigt den Gesamtzustand nur an.
 
 | Hersteller | Sätze |
 | --- | --- |
-| Allgemein (Standard-MIBs) | USV (Standard-MIB, RFC 1628), Drucker (Printer-MIB), Linux (Net-SNMP), Windows (SNMP-Dienst) |
+| AKCP | AKCP sensorProbe/securityProbe |
+| Allgemein (Standard-MIBs) | Drucker (Printer-MIB), Linux (Net-SNMP), USV (Standard-MIB, RFC 1628), Windows (SNMP-Dienst) |
 | Allied Telesis | Allied Telesis (AlliedWare Plus) |
-| APC (Schneider Electric) | APC Smart-UPS (Network Management Card) |
+| APC (Schneider Electric) | APC Rack PDU (AP8xxx, APDU), APC Smart-UPS (Network Management Card), NetBotz |
+| Arista | Arista EOS |
 | Axis | Axis Netzwerkkameras |
+| Barracuda | Barracuda CloudGen Firewall |
 | Check Point | Check Point Gaia |
-| Cisco | Cisco UCS C-Serie (CIMC), Cisco Catalyst/ISR (IOS, IOS-XE), Cisco Business/Small Business (CBS, Catalyst 1x00), Cisco WLC (AireOS) |
+| Cisco | Cisco ASA/Firepower (ASA-Software), Cisco Business/Small Business (CBS, Catalyst 1x00), Cisco Catalyst/ISR (IOS, IOS-XE), Cisco Nexus (NX-OS), Cisco UCS C-Serie (CIMC), Cisco WLC (AireOS) |
 | CyberPower | CyberPower USV (RMCARD) |
 | D-Link | D-Link DGS/DXS |
-| Dell | Dell PowerEdge (iDRAC), Dell Networking (OS10), Dell Networking (OS9/FTOS) |
-| Eaton | Eaton USV (Network-M2/ConnectUPS) |
+| Dell | Dell EqualLogic PS, Dell Networking (OS10), Dell Networking (OS9/FTOS), Dell PowerEdge (iDRAC) |
+| Eaton | Eaton ePDU (G3, G4), Eaton USV (Network-M2/ConnectUPS) |
 | Extreme Networks | Extreme Networks (EXOS) |
 | F5 | F5 BIG-IP |
 | Fortinet | FortiGate |
 | Fujitsu | Fujitsu PRIMERGY (iRMC) |
-| HPE | HPE ProLiant (iLO), HPE FlexNetwork/H3C (Comware) |
+| Hikvision | Hikvision NVR/DVR |
+| Hirschmann (Belden) | Hirschmann (HiOS, Classic) |
+| HPE | HPE FlexNetwork/H3C (Comware), HPE ProLiant (iLO) |
 | HPE Aruba Networking | Aruba CX (AOS-CX), Aruba Mobility Controller (AOS 8) |
-| Huawei / xFusion | Huawei/xFusion FusionServer (iBMC), Huawei (VRP) |
+| Huawei / xFusion | Huawei (VRP), Huawei/xFusion FusionServer (iBMC) |
+| HW group | HW group STE2/WLD2 |
 | innovaphone | innovaphone (IP-PBX/Gateways) |
 | iXsystems | TrueNAS (CORE/SCALE) |
 | Juniper Networks | Juniper (Junos) |
@@ -299,14 +308,20 @@ Vorlagensätze“.
 | MikroTik | MikroTik (RouterOS) |
 | Netgear | Netgear Smart/Managed (M4250, M4300, GS7xx) |
 | Palo Alto Networks | Palo Alto PAN-OS |
+| Peplink | Peplink/Pepwave (Balance, MAX) |
 | QNAP | QNAP NAS (QTS/QuTS) |
-| Ruckus (CommScope) | Ruckus ICX (FastIron) |
+| Raritan (Legrand) | Raritan PX2/PX3 PDU |
+| Rittal | Rittal CMC III |
+| Ruckus (CommScope) | Ruckus ICX (FastIron), Ruckus SmartZone, Ruckus ZoneDirector/Unleashed |
+| Schleifenbauer | Schleifenbauer PDU |
 | SonicWall | SonicWall (SonicOS) |
 | Sophos | Sophos Firewall (SFOS) |
+| Stormshield | Stormshield SNS |
 | Supermicro | Supermicro (BMC) |
 | Synology | Synology NAS (DSM) |
 | TP-Link | TP-Link JetStream/Omada |
 | Ubiquiti | Ubiquiti EdgeSwitch/UniFi Switch |
+| Vertiv | Geist Watchdog/Environet (Vertiv), Vertiv Geist PDU (rPDU), Vertiv Liebert (Klima, USV, PDU) |
 | VMware (Broadcom) | VMware ESXi |
 | Zyxel | Zyxel USG/ZyWALL/ATP (ZLD) |
 
