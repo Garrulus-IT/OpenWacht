@@ -24,6 +24,10 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
   Ethernet-Schnittstellen melden (Windows zählt Filter und Miniports mit), galten als Switch: Das Gerät zeigte ein
   Bild der Ports, der Schichtenplan ordnete es als Switch ein, das Netzbild nannte „Ports“. Rechner erkennt
   OpenWacht jetzt an sysObjectID und Systembeschreibung; die Tabelle der Schnittstellen bleibt.
+- **Vorlage anwenden schließt sich von selbst.** Hat „Anwenden“ einer Vorlage oder eines Vorlagensatzes alles
+  angelegt, schließt sich das Formular; die Rückmeldung nennt die Zahl der Sensoren. Nur wenn Geräte oder Sensoren
+  übersprungen wurden, bleibt es mit den Gründen offen. Ein Klick auf „Anwenden“ bei einem anderen Satz ersetzt ein
+  noch offenes Ergebnis, statt es stehen zu lassen.
 - **Topologie als Schichtenplan.** Die Topologie zeigt das Netz in festen Spalten Internet → Kern → Verteilung →
   Access → Endgeräte, je Mandant ein Band; ruhige Switche fallen zu einer Zeile zusammen. Oben steht je Ursache eine
   Zeile; Ursache ist ein ausgefallenes Gerät, hinter dem andere ruhen, oder ein überwachter Port im Zustand down, an dem

@@ -262,6 +262,7 @@ export function SensorVorlagen({ bereich, melden }: { bereich: Bereich; melden: 
 
           {anwenden && (
             <Anwenden
+              key={anwenden.id}
               v={anwenden}
               geraete={geraete}
               gruppen={gruppen}
@@ -654,7 +655,14 @@ function Anwenden(props: {
         : ziel === "gruppe"
           ? { ...auswahl, gruppe_id: gruppe, mit_untergruppen: unter }
           : { ...auswahl, geraete: [...wahl] };
-      setErgebnis(await api("POST", "/api/v1/sensor-vorlagen/anwenden", body));
+      const r = await api<NonNullable<typeof ergebnis>>("POST", "/api/v1/sensor-vorlagen/anwenden", body);
+      // Alles angelegt: schließen, die Rückmeldung nennt die Zahl. Wurde etwas
+      // übersprungen, bleibt die Liste stehen, bis sie gelesen ist (1.0.17).
+      if (r.uebersprungen.length === 0) {
+        props.onFertig();
+        return;
+      }
+      setErgebnis(r);
     } catch (err) {
       setFehler(err instanceof Error ? err.message : String(err));
     }

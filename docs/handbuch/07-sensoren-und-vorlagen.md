@@ -144,7 +144,9 @@ Synology-Status und -Temperatur, Hyper-V-VM) und eigene.
 **Anwenden** legt auf ausgewählten Geräten oder einer ganzen Gruppe (optional mit Untergruppen, beliebig viele Geräte) eine
 **Kopie** an. `{adresse}` steht für die Adresse des Geräts. Übersprungen werden Geräte ohne Adresse bzw. ohne Agent,
 nicht freigegebene Ziele und schon vergebene Namen. Spätere Änderungen an der Vorlage ändern bestehende Sensoren
-nicht. „Als eigene“ macht aus einer eingebauten Vorlage eine eigene Kopie unter eigenem Namen.
+nicht. Ist alles angelegt, schließt sich das Formular und eine kurze Rückmeldung nennt die Zahl der Sensoren; wurde
+etwas übersprungen, bleibt es mit der Liste der Gründe offen (ab 1.0.17). „Als eigene“ macht aus einer eingebauten
+Vorlage eine eigene Kopie unter eigenem Namen.
 
 #### Eingebaute Vorlagen und Sätze anpassen (ab 1.0.17)
 

@@ -144,8 +144,10 @@ Windows services, Docker, backup file, vzdump, Synology status and temperature, 
 
 **Anwenden** (apply) creates a **copy** on selected devices or a whole group (optionally with subgroups, any number of
 devices). `{adresse}` stands for the device’s address. Skipped are devices without address or without agent, targets not
-allowed and names already taken. Later changes to the template do not change existing sensors. “Als eigene” (as own)
-turns a built-in template into your own copy under its own name.
+allowed and names already taken. Later changes to the template do not change existing sensors. If everything was
+created, the form closes and a short message gives the number of sensors; if something was skipped, it stays open with
+the list of reasons (from 1.0.17). “Als eigene” (as own) turns a built-in template into your own copy under its own
+name.
 
 #### Adjusting built-in templates and sets (from 1.0.17)
 
