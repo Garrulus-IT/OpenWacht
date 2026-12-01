@@ -101,7 +101,8 @@ ein Band ohne Problem zu einer Zeile; ein Klick klappt beides auf.
 
 - **Woher die Spalte kommt:** Die Wurzel ist ein Gerät mit der Ebene „Internet“, sonst je Mandant das Gerät, von dem die
   meisten anderen abhängen, sonst der Switch mit den meisten LLDP-Nachbarn. Darunter zählt die Tiefe: 1 Kern,
-  2 Verteilung, ab 3 Access. Geräte ohne eigene Kinder und mit weniger als acht Ports sind Endgeräte. Jedes Gerät hängt
+  2 Verteilung, ab 3 Access. Geräte ohne eigene Kinder und mit weniger als acht Ports sind Endgeräte, ebenso
+  Rechner mit Windows oder Linux, auch wenn sie über SNMP viele Netzwerkkarten melden (ab 1.0.17). Jedes Gerät hängt
   im Plan an einem Gerät darüber: zuerst „hängt ab von“, sonst der LLDP-Nachbar, der der Wurzel am nächsten ist.
   Stimmt die Automatik nicht, legt im Seitenfeld unter „Einordnen“ (oder per API, Feld `ebene`) eine feste Ebene fest
   (Operator und Admin; Migration 0074). Ein Gerät steht immer rechts von dem Gerät, an dem es hängt.

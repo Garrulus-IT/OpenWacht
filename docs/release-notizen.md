@@ -20,6 +20,10 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
   eingebauten Kennung; andere Mandanten behalten den Auslieferungszustand. „Zurücksetzen“ stellt ihn wieder her.
   Die Desktop-App übernimmt beim Bearbeiten von Sätzen jetzt auch die Modellbindung der Einträge (Migration 0076,
   [Kapitel 7](handbuch/07-sensoren-und-vorlagen.md#eingebaute-vorlagen-und-sätze-anpassen-ab-1017)).
+- **Kein Port-Bild mehr bei Servern.** Windows- und Linux-Rechner, die über SNMP acht oder mehr
+  Ethernet-Schnittstellen melden (Windows zählt Filter und Miniports mit), galten als Switch: Das Gerät zeigte ein
+  Bild der Ports, der Schichtenplan ordnete es als Switch ein, das Netzbild nannte „Ports“. Rechner erkennt
+  OpenWacht jetzt an sysObjectID und Systembeschreibung; die Tabelle der Schnittstellen bleibt.
 - **Topologie als Schichtenplan.** Die Topologie zeigt das Netz in festen Spalten Internet → Kern → Verteilung →
   Access → Endgeräte, je Mandant ein Band; ruhige Switche fallen zu einer Zeile zusammen. Oben steht je Ursache eine
   Zeile; Ursache ist ein ausgefallenes Gerät, hinter dem andere ruhen, oder ein überwachter Port im Zustand down, an dem

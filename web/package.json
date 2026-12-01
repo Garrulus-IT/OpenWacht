@@ -4,8 +4,8 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "build": "tsc --noEmit && vite build",
-    "pruefen": "tsc --noEmit",
+    "build": "npm run pruefen && vite build",
+    "pruefen": "tsc --noEmit && node --test werkzeuge/switch.test.ts",
     "bilder": "node werkzeuge/bilder.ts"
   },
   "dependencies": {

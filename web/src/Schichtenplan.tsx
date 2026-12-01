@@ -16,7 +16,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api, type Geraet, type GeraetEbene, type Sensor, type Snmp } from "./api";
 import { darfPflegen, type Bereich } from "./bereich";
 import { finder } from "./Netzbild";
-import { physischePorts, PortBild } from "./PortBild";
+import { istSwitch, physischePorts, PortBild } from "./PortBild";
 import { auffrischen } from "./quelle";
 import { dahinter, ebenen, ebeneEinzeln, ebeneText, plan, portName, ruhig, wegNachOben, type Plan, type PlanGeraet, type Stand } from "./schichten";
 import { vor } from "./zeit";
@@ -348,7 +348,7 @@ function Karte(props: {
   else if (f) unter = `${k.g.nicht_erreichbar_wegen ? "ruht" : "nicht erreichbar"} · wegen ${props.name(f.id)}`;
   else if (k.stand === "wartung") unter = "Wartung";
   else if (!ruhig(k.stand) && k.sensor) unter = `${k.sensor.name}: ${standText[k.stand]}`;
-  else if (ports.length >= 8) unter = `${ports.filter((i) => i.admin_an && i.status === "up").length} von ${ports.length} Ports`;
+  else if (q && istSwitch(q.system, q.schnittstellen)) unter = `${ports.filter((i) => i.admin_an && i.status === "up").length} von ${ports.length} Ports`;
   else unter = k.g.adresse ?? standText[k.stand];
   const ueber = k.eltern ? `über ${props.name(k.eltern)}${k.portDort ? `, ${k.portDort}` : ""}` : "";
   return (
@@ -526,10 +526,10 @@ function Seitenfeld(props: {
         </button>
       </div>
 
-      {mw && blendeQ && physischePorts(mw.schnittstellen).length >= 8 && (
+      {mw && blendeQ && istSwitch(mw.system, mw.schnittstellen) && (
         <section className="plan-abschnitt" aria-label="Frontblende">
           <h4 className="plan-abschnitt-titel">Frontblende{blendeVon !== id ? ` · ${name(blendeVon)}` : ""}</h4>
-          <PortBild ifs={mw.schnittstellen} poe={mw.poe} lldp={mw.lldp} ueberwacht={blendeQ.ueberwacht} gewaehlt={port} name={name(blendeVon)} onWahl={setPort} />
+          <PortBild ifs={mw.schnittstellen} poe={mw.poe} system={mw.system} lldp={mw.lldp} ueberwacht={blendeQ.ueberwacht} gewaehlt={port} name={name(blendeVon)} onWahl={setPort} />
           {gewaehlterPort && (
             <p className="klein plan-port">
               <strong>{portName(mw.schnittstellen, gewaehlterPort.index)}</strong>

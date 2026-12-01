@@ -21,6 +21,10 @@ in German with a translation in brackets. Links point to the [English handbook](
   ID; other tenants keep the delivery state. “Zurücksetzen” (reset) restores it. When editing sets, the desktop app
   now also keeps the model binding of the entries (migration 0076,
   [chapter 7](handbook/07-sensoren-und-vorlagen.md#adjusting-built-in-templates-and-sets-from-1017)).
+- **No port picture on servers any more.** Windows and Linux hosts that report eight or more Ethernet interfaces via
+  SNMP (Windows also counts filters and miniports) were treated as a switch: the device showed a port picture, the
+  layer plan placed it as a switch, the network map said “Ports”. OpenWacht now recognises hosts by sysObjectID and
+  system description; the table of interfaces stays.
 - **Topology as a layer plan.** The topology shows the network in fixed columns Internet → core → distribution →
   access → end devices, one band per tenant; quiet switches collapse into one row. At the top there is one line per
   cause; a cause is a failed device that others rest behind, or a watched port that is down where a device was last
