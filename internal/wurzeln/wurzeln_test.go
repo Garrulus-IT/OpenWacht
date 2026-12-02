@@ -20,13 +20,15 @@ func TestDialTLSFolgtDenWurzeln(t *testing.T) {
 	defer srv.Close()
 	t.Cleanup(func() { Set("") })
 	d := &net.Dialer{}
-	cl := &http.Client{Transport: &http.Transport{DialTLSContext: DialTLS(d.DialContext), Proxy: nil}, Timeout: 5 * time.Second}
+	// Ohne Keep-Alive: Jede Anfrage baut neu auf und prüft gegen die Wurzeln,
+	// die in dem Moment gelten (eine wiederverwendete Verbindung wäre schon geprüft).
+	cl := &http.Client{Transport: &http.Transport{DialTLSContext: DialTLS(d.DialContext), Proxy: nil, DisableKeepAlives: true},
+		Timeout: 5 * time.Second}
 	get := func() error {
 		r, err := cl.Get(srv.URL)
 		if err == nil {
 			r.Body.Close()
 		}
-		cl.CloseIdleConnections()
 		return err
 	}
 	if Pool() != nil {
