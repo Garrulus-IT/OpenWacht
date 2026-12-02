@@ -69,6 +69,10 @@ Proxy erreicht sie über `OPENWACHT_PROXY_PORT`. Als vertrauten Proxy die Adress
 bleiben direkt. Kommt man nicht mehr hinein:
 `docker compose exec zentrale openwacht-zentrale betriebsart-zuruecksetzen && docker compose restart zentrale`.
 
+**Agent-CA wechseln** (Handbuch Kapitel 14) geht im Container mit denselben drei Schritten:
+`docker compose exec zentrale openwacht-zentrale agent-ca -neu`, später `-umstellen` und `-alte-entfernen`, nach jedem
+Schritt `docker compose restart zentrale`. Ohne Option zeigt `agent-ca` den Stand.
+
 ## Sichern und Zurückspielen
 
 Gesichert wird im Datenbank-Container (dort gibt es `pg_dump` in passender Version), in das Volume `sicherung`.
@@ -213,6 +217,8 @@ copy both into the volume `sicherung` of the new one and restore them with `zuru
 **Offline:** build `sh deploy/docker/offline-paket.sh -dist dist/linux -mit-docker` on a machine with internet, then
 on the server `sudo sh <package>/laden.sh` and `docker compose up -d` in `/opt/openwacht`. **Locked out by the
 operating mode:** `docker compose exec zentrale openwacht-zentrale betriebsart-zuruecksetzen`, then
+`docker compose restart zentrale`. **Agent CA change** (handbook chapter 14): `docker compose exec zentrale
+openwacht-zentrale agent-ca -neu`, later `-umstellen` and `-alte-entfernen`, each followed by
 `docker compose restart zentrale`.
 
 Untested: the real `postgres:17.7` image (checked by CI), the old compose file with the real `debian:13-slim` image,

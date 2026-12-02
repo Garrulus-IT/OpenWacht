@@ -386,7 +386,7 @@ export function InstallationPanels(props: {
         </Panel>
       )}
       {audit && <AuditPanel Panel={Panel} a={audit} />}
-      {agentCA && <AgentCAPanel Panel={Panel} a={agentCA} />}
+      {agentCA && <AgentCAPanel Panel={Panel} a={agentCA} container={!!d.container} />}
       <Panel id="einst-https" titel="HTTPS">
         {!h.aktiv ? (
           <p className="klein">TLS macht ein Reverse Proxy oder eine Startoption (-tls-zertifikat); hier gibt es nichts einzustellen.</p>
@@ -515,20 +515,23 @@ function restTage(bis: string): number {
 function AgentCAPanel(props: {
   Panel: (p: { titel: string; id: string; rechts?: ReactNode; children: ReactNode }) => ReactNode;
   a: AgentCAZustand;
+  container: boolean;
 }) {
-  const { Panel, a } = props;
+  const { Panel, a, container } = props;
+  const befehl = container ? "docker compose exec zentrale openwacht-zentrale agent-ca" : "sudo openwacht-zentrale agent-ca";
   const neuGeladen = a.cas.some((c) => !a.geladen.includes(c.fingerabdruck)) || a.geladen.length !== a.cas.length;
   return (
     <Panel id="einst-agent-ca" titel="Agent-CA">
       <p className="klein">
         Die Agent-CA stellt die Zertifikate der Agents und des Agent-Ports aus. Wechsel in drei Schritten mit{" "}
-        <code>sudo openwacht-zentrale agent-ca -neu</code>, <code>-umstellen</code> und <code>-alte-entfernen</code> (Handbuch Kapitel 14).
+        <code>{befehl} -neu</code>, <code>-umstellen</code> und <code>-alte-entfernen</code> (Handbuch Kapitel 14).
         Gezählt werden {a.agents} Agent(s) mit Meldung in den letzten 30 Tagen
         {a.agents_ohne_meldung > 0 ? `, ${a.agents_ohne_meldung} ohne Meldung` : ""}.
       </p>
       {neuGeladen && (
         <p className="klein meldung-text-fehler" role="status">
-          Die Zentrale nutzt noch den Stand vor der letzten Änderung: neu starten (systemctl restart openwacht-zentrale).
+          Die Zentrale nutzt noch den Stand vor der letzten Änderung: neu starten (
+          {container ? "docker compose restart zentrale" : "systemctl restart openwacht-zentrale"}).
         </p>
       )}
       <table className="tabelle">

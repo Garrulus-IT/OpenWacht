@@ -18,7 +18,9 @@
 #   E  Zurückspielen: Daten ändern, Sicherung einspielen, alter Stand ist da.
 #   F  Betriebsart: im Browser auf „hinter einem Reverse Proxy“ stellen, die
 #      Zentrale startet im Container neu und antwortet auf dem Proxy-Port;
-#      Notausgang `betriebsart-zuruecksetzen`, danach wieder HTTPS.
+#      Notausgang `betriebsart-zuruecksetzen`, danach wieder HTTPS. Agent-CA
+#      im Container: `agent-ca` zeigt den Stand, `agent-ca -neu` legt die
+#      zweite CA an (Eigentümer und Hauptschlüssel aus dem Volume `geheim`).
 #   G  Update: Abbild mit einer zusätzlichen Migration (in einer Kopie des
 #      Repositorys gebaut), Version in compose.yaml tauschen, `up -d`: vorher
 #      automatische Sicherung, dann Migration, Daten bleiben.
@@ -148,6 +150,12 @@ i=0
 until gesund; do i=$((i + 1)); [ $i -lt 90 ] || { dc logs zentrale | tail -20; exit 1; }; sleep 0.5; done
 [ "$(psql_db -c "SELECT count(*) FROM openwacht.audit_log WHERE action = 'installation.betriebsart_zurueckgesetzt'")" = 1 ]
 echo "Notausgang: wieder HTTPS der Zentrale auf $port"
+dc exec -T zentrale openwacht-zentrale agent-ca >"$ordner/agentca" || { cat "$ordner/agentca"; exit 1; }
+dc exec -T zentrale openwacht-zentrale agent-ca -neu | tee "$ordner/agentca-neu"
+grep -q 'Neue Agent-CA angelegt' "$ordner/agentca-neu"
+grep -q 'docker compose restart zentrale' "$ordner/agentca-neu"
+[ "$(psql_db -c "SELECT count(*) FROM openwacht.agent_ca")" = 2 ] || { echo "Agent-CA: zweite CA fehlt"; exit 1; }
+echo "Agent-CA im Container: Stand gelesen, zweite CA angelegt"
 
 if [ "${PROBE_OHNE_UPDATE:-}" = 1 ]; then
 	printf '\nSchritte A bis F der Docker-Probe bestanden (Update übersprungen).\n'

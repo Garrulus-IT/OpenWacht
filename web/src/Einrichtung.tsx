@@ -149,7 +149,7 @@ export function Einrichtung() {
             ? "Die Einrichtung ist abgeschlossen."
             : token
               ? e.message
-              : "Bitte den Einrichtungslink aus der Installation öffnen (er endet auf #…). Einen neuen gibt sudo openwacht-zentrale einrichtungslink aus.",
+              : "Bitte den Einrichtungslink aus der Installation öffnen (er endet auf #…). Einen neuen gibt sudo openwacht-zentrale einrichtungslink aus, mit Docker docker compose restart zentrale.",
         });
       })
       .finally(() => setLaden(false));

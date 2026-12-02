@@ -8,7 +8,11 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/garrulus-it/openwacht/internal/auth"
 	"github.com/garrulus-it/openwacht/internal/zentrale"
@@ -26,6 +30,12 @@ func cmdAgentCA(ctx context.Context, args []string, out io.Writer) error {
 	if err := fl.Parse(args); err != nil {
 		return err
 	}
+	schluesselGesetzt := false
+	fl.Visit(func(f *flag.Flag) {
+		if f.Name == "schluessel" {
+			schluesselGesetzt = true
+		}
+	})
 	steps := 0
 	for _, b := range []bool{*neu, *umstellen, *entfernen} {
 		if b {
@@ -35,7 +45,26 @@ func cmdAgentCA(ctx context.Context, args []string, out io.Writer) error {
 	if steps > 1 {
 		return errors.New("nur einen Schritt auf einmal")
 	}
-	conn, err := connectEnv(ctx, "OPENWACHT_DB_EIGENTUEMER")
+	dsn := os.Getenv("OPENWACHT_DB_EIGENTUEMER")
+	restart := "systemctl restart openwacht-zentrale"
+	if dsn == "" && imContainerUmgebung() {
+		// docker compose exec zentrale openwacht-zentrale agent-ca …
+		c := containerFromEnv()
+		pw, err := leseGeheim(ctx, c.geheim, "eigentuemer", time.Now())
+		if err != nil {
+			return err
+		}
+		dsn = dsnFuer(c.host, "openwacht_owner", pw)
+		if !schluesselGesetzt {
+			*keyFile = filepath.Join(c.geheim, "schluessel")
+		}
+		restart = "docker compose restart zentrale"
+	}
+	if dsn == "" {
+		return errors.New("OPENWACHT_DB_EIGENTUEMER setzen (wie bei migrieren, siehe Handbuch Kapitel 1) oder im Container aufrufen: " +
+			"docker compose exec zentrale openwacht-zentrale agent-ca")
+	}
+	conn, err := pgx.Connect(ctx, dsn)
 	if err != nil {
 		return err
 	}
@@ -71,7 +100,7 @@ func cmdAgentCA(ctx context.Context, args []string, out io.Writer) error {
 		if err := tx.Commit(ctx); err != nil {
 			return err
 		}
-		fmt.Fprintln(out, "Jetzt die Zentrale neu starten: systemctl restart openwacht-zentrale")
+		fmt.Fprintln(out, "Jetzt die Zentrale neu starten: "+restart)
 		fmt.Fprintln(out)
 	}
 	st, err := zentrale.AgentCAStatusOwner(ctx, conn)
