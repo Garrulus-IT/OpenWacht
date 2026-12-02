@@ -46,6 +46,16 @@ type geraetIn struct {
 	Ebene *string `json:"ebene"`
 }
 
+// gruppeObenOut: Gruppe eines übergeordneten Mandanten, in der das Gerät
+// zusätzlich steht (1.0.19).
+type gruppeObenOut struct {
+	MandantID string `json:"mandant_id"`
+	GruppeID  string `json:"gruppe_id"`
+}
+
+// wegenOben: Text für ein ausgefallenes Gerät, das der Benutzer nicht sieht.
+const wegenOben = "eines Geräts des übergeordneten Mandanten"
+
 type vorschlagOut struct {
 	GeraetID string `json:"geraet_id"`
 	Name     string `json:"name"`
@@ -67,6 +77,15 @@ type geraetOut struct {
 	// Etappe 24: Elterngerät und, falls ein Gerät darüber ausgefallen ist, dessen Name
 	AbhaengigVon *string `json:"abhaengig_von"`
 	Wegen        *string `json:"nicht_erreichbar_wegen"`
+	// 1.0.19: Elterngerät bzw. ausgefallenes Gerät in einem übergeordneten
+	// Mandanten, das der Benutzer nicht sieht. Dann bleibt abhaengig_von leer
+	// und nicht_erreichbar_wegen nennt nur „ein Gerät des übergeordneten
+	// Mandanten“ (ohne Namen und ID).
+	AbhaengigOben bool `json:"abhaengig_von_oben"`
+	WegenOben     bool `json:"nicht_erreichbar_wegen_oben"`
+	// 1.0.19: zusätzlich in Gruppen übergeordneter Mandanten (nur die, die der
+	// Benutzer sieht). Welche gilt, entscheidet die Ansicht.
+	GruppenOben []gruppeObenOut `json:"gruppen_oben"`
 	// Ebene im Schichtenplan (1.0.17), null = automatisch
 	Ebene *string `json:"ebene"`
 }
@@ -119,8 +138,12 @@ func (s *Server) handleDeviceList(w http.ResponseWriter, r *http.Request) {
 				(SELECT a.id::text FROM openwacht.agents a WHERE a.device_id = d.id AND a.revoked_at IS NULL),
 				(SELECT count(*) FROM openwacht.checks c WHERE c.device_id = d.id)::int,
 				(SELECT s.id::text FROM openwacht.snmp_sources s WHERE s.device_id = d.id),
-				d.parent_id::text, bd.name, d.layer
+				CASE WHEN pd.id IS NOT NULL THEN d.parent_id::text END, d.parent_id IS NOT NULL AND pd.id IS NULL,
+				bd.name, b.blocker_id IS NOT NULL AND bd.id IS NULL, d.layer,
+				coalesce((SELECT jsonb_agg(jsonb_build_object('mandant_id', l.tenant_id, 'gruppe_id', l.group_id) ORDER BY l.tenant_id)
+				            FROM openwacht.device_group_links l WHERE l.device_id = d.id), '[]')
 			FROM openwacht.devices d
+			LEFT JOIN openwacht.devices pd ON pd.id = d.parent_id
 			LEFT JOIN openwacht.devices_blocked() b ON b.device_id = d.id
 			LEFT JOIN openwacht.devices bd ON bd.id = b.blocker_id
 			WHERE ($1 = '' OR d.tenant_id = $1::uuid) ORDER BY lower(d.name), d.id`, filter)
@@ -130,7 +153,11 @@ func (s *Server) handleDeviceList(w http.ResponseWriter, r *http.Request) {
 		list, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (geraetOut, error) {
 			var d geraetOut
 			err := row.Scan(&d.ID, &d.MandantID, &d.Name, &d.Adresse, &d.GruppeID, &d.Erstellt, &d.AgentID, &d.Checks, &d.SNMPID,
-				&d.AbhaengigVon, &d.Wegen, &d.Ebene)
+				&d.AbhaengigVon, &d.AbhaengigOben, &d.Wegen, &d.WegenOben, &d.Ebene, &d.GruppenOben)
+			if d.WegenOben {
+				w := wegenOben
+				d.Wegen = &w
+			}
 			d.Wartung = maint["d:"+d.ID]
 			d.Vorschlaege = []vorschlagOut{}
 			return d, err
@@ -250,19 +277,37 @@ func (s *Server) handleDeviceCreate(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// parentInTenant prüft ein Elterngerät: gültige ID, sichtbar und im Mandanten.
+// parentInTenant prüft ein Elterngerät: gültige ID, sichtbar und im selben
+// oder (ab 1.0.19) in einem übergeordneten Mandanten. Nicht nach unten und
+// nicht seitwärts; dasselbe prüft die Datenbank (Migration 0081).
 func parentInTenant(ctx context.Context, tx pgx.Tx, parent, tenant string) (*string, error) {
 	if !uuidPattern.MatchString(parent) {
 		return nil, badRequest("Ungültiges Elterngerät.")
 	}
 	var ok bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM openwacht.devices WHERE id = $1 AND tenant_id = $2)`, parent, tenant).Scan(&ok); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM openwacht.devices p
+			JOIN openwacht.tenants t ON t.id = $2::uuid
+			WHERE p.id = $1 AND (p.tenant_id = t.id OR p.tenant_id IN (
+				WITH RECURSIVE oben(id, parent) AS (
+					SELECT x.id, x.parent_id FROM openwacht.tenants x WHERE x.id = t.parent_id
+					UNION ALL
+					SELECT x.id, x.parent_id FROM openwacht.tenants x JOIN oben o ON x.id = o.parent)
+				SELECT id FROM oben)))`, parent, tenant).Scan(&ok); err != nil {
 		return nil, err
 	}
 	if !ok {
-		return nil, badRequest("Das Elterngerät muss im selben Mandanten liegen.")
+		return nil, badRequest("Das Elterngerät muss im selben oder in einem übergeordneten Mandanten liegen.")
 	}
 	return &parent, nil
+}
+
+// parentHidden: Hängt das Gerät von einem Gerät ab, das der Benutzer nicht
+// sieht (übergeordneter Mandant)? Dann darf er die Abhängigkeit nicht ändern.
+func parentHidden(ctx context.Context, tx pgx.Tx, id string) (bool, error) {
+	var hidden bool
+	err := tx.QueryRow(ctx, `SELECT d.parent_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM openwacht.devices p WHERE p.id = d.parent_id)
+		FROM openwacht.devices d WHERE d.id = $1`, id).Scan(&hidden)
+	return hidden, err
 }
 
 func (s *Server) handleDeviceUpdate(w http.ResponseWriter, r *http.Request) {
@@ -289,6 +334,14 @@ func (s *Server) handleDeviceUpdate(w http.ResponseWriter, r *http.Request) {
 		}
 		details := map[string]any{"id": id, "name": name, "adresse": addr}
 		if in.AbhaengigVon != nil {
+			hidden, err := parentHidden(ctx, tx, id)
+			if err != nil {
+				return 0, nil, err
+			}
+			if hidden {
+				return 0, nil, &apiError{http.StatusForbidden,
+					"Diese Abhängigkeit hat ein übergeordneter Mandant gesetzt; ändern kann sie nur, wer dessen Geräte sieht."}
+			}
 			var parent *string
 			if *in.AbhaengigVon != "" {
 				if parent, err = parentInTenant(ctx, tx, *in.AbhaengigVon, tenant); err != nil {

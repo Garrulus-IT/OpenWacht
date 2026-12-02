@@ -665,6 +665,51 @@ func (s *Server) displayTree(ctx context.Context, tx pgx.Tx, d *displayIdentity)
 	if err != nil {
 		return nil, err
 	}
+	// Gruppen übergeordneter Mandanten (1.0.19): Steht ein Gerät zusätzlich in
+	// einer Gruppe eines Mandanten, den die Anzeige zeigt, gilt die Gruppe des
+	// obersten dieser Mandanten. Das Gerät erscheint nur einmal.
+	depth := map[string]int{}
+	parentOf := map[string]*string{}
+	for _, t := range tenants {
+		parentOf[t.id] = t.parent
+	}
+	var tiefe func(id string, n int) int
+	tiefe = func(id string, n int) int {
+		if id == d.TenantID || n > 64 {
+			return 0
+		}
+		p := parentOf[id]
+		if p == nil {
+			return 0
+		}
+		return 1 + tiefe(*p, n+1)
+	}
+	for _, t := range tenants {
+		depth[t.id] = tiefe(t.id, 0)
+	}
+	linked := map[string]string{} // Gerät → Gruppe
+	rows, err = tx.Query(ctx, `SELECT device_id::text, tenant_id::text, group_id::text FROM openwacht.device_group_links`)
+	if err != nil {
+		return nil, err
+	}
+	type linkRow struct{ device, tenant, group string }
+	links, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (linkRow, error) {
+		var l linkRow
+		err := row.Scan(&l.device, &l.tenant, &l.group)
+		return l, err
+	})
+	if err != nil {
+		return nil, err
+	}
+	linkDepth := map[string]int{}
+	for _, l := range links {
+		if groups[l.group] == nil || nodes[l.tenant] == nil {
+			continue
+		}
+		if cur, ok := linkDepth[l.device]; !ok || depth[l.tenant] < cur {
+			linked[l.device], linkDepth[l.device] = l.group, depth[l.tenant]
+		}
+	}
 	ungrouped := map[string][]*anzeigeKnoten{}
 	for _, x := range devices {
 		if nodes[x.tenant] == nil {
@@ -676,6 +721,10 @@ func (s *Server) displayTree(ctx context.Context, tx pgx.Tx, d *displayIdentity)
 		dev.setzeKennfarbe(ds.kenn)
 		if dev.Status == "" && maint["d:"+x.id] != nil {
 			dev.Status = dispMaintenance // Gerät ohne Sensoren, aber in Wartung
+		}
+		if g := linked[x.id]; g != "" {
+			groups[g].Kinder = append(groups[g].Kinder, dev)
+			continue
 		}
 		if x.group != nil && groups[*x.group] != nil {
 			g := groups[*x.group]

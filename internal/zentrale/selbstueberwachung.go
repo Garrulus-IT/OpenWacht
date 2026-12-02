@@ -245,27 +245,36 @@ func (s *Server) suppressionNotices(ctx context.Context, now time.Time) ([]Notic
 			continue
 		}
 		t := u.Tenant
+		text := fmt.Sprintf("%d Gerät(e) hängen von „%s“ ab, das seit %s nicht erreichbar ist: %s. Ihre Alarme ruhen seitdem. Abhängigkeit prüfen oder „%s“ reparieren.",
+			u.Devices, u.BlockerName, u.Since.In(s.mailZone()).Format("02.01.2006 15:04"), strings.Join(u.Names, ", "), u.BlockerName)
+		if u.Oben {
+			// Gerät eines übergeordneten Mandanten: kein Name (1.0.19).
+			text = fmt.Sprintf("%d Gerät(e) hängen von einem Gerät des übergeordneten Mandanten ab, das seit %s nicht erreichbar ist: %s. Ihre Alarme ruhen seitdem. Zuständig ist der übergeordnete Mandant.",
+				u.Devices, u.Since.In(s.mailZone()).Format("02.01.2006 15:04"), strings.Join(u.Names, ", "))
+		}
 		out = append(out, Notice{Key: "unterdrueckt:" + u.BlockerID, Tenant: &t, Status: alarm.Warn,
 			Title: "Alarme seit " + fmt.Sprint(int(now.Sub(*u.Since).Hours()/24)) + " Tagen unterdrückt",
-			Text: fmt.Sprintf("%d Gerät(e) hängen von „%s“ ab, das seit %s nicht erreichbar ist: %s. Ihre Alarme ruhen seitdem. Abhängigkeit prüfen oder „%s“ reparieren.",
-				u.Devices, u.BlockerName, u.Since.In(s.mailZone()).Format("02.01.2006 15:04"), strings.Join(u.Names, ", "), u.BlockerName),
-			Since: u.Since})
+			Text:  text, Since: u.Since})
 	}
 	return out, nil
 }
 
 // suppression: Geräte, deren Alarme ruhen, je auslösendem Gerät.
 type suppression struct {
-	Tenant      string     `json:"mandant_id"`
-	BlockerID   string     `json:"geraet_id"`
-	BlockerName string     `json:"geraet"`
-	Since       *time.Time `json:"seit"`
-	Devices     int64      `json:"anzahl"`
-	Names       []string   `json:"geraete"`
+	Tenant      string `json:"mandant_id"`
+	BlockerID   string `json:"geraet_id"`
+	BlockerName string `json:"geraet"`
+	// Oben: Das ausgefallene Gerät liegt in einem übergeordneten Mandanten
+	// und der Benutzer sieht es nicht; BlockerName ist dann neutral (1.0.19).
+	Oben    bool       `json:"oben"`
+	Since   *time.Time `json:"seit"`
+	Devices int64      `json:"anzahl"`
+	Names   []string   `json:"geraete"`
 }
 
 type querier interface {
 	Query(context.Context, string, ...any) (pgx.Rows, error)
+	QueryRow(context.Context, string, ...any) pgx.Row
 }
 
 // suppressions: visible = nur sichtbare Mandanten (in einer Transaktion mit
@@ -279,11 +288,35 @@ func (s *Server) suppressions(ctx context.Context, q querier, visible bool) ([]s
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (suppression, error) {
+	list, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (suppression, error) {
 		var u suppression
-		err := row.Scan(&u.Tenant, &u.BlockerID, &u.BlockerName, &u.Since, &u.Devices, &u.Names)
+		var name *string
+		err := row.Scan(&u.Tenant, &u.BlockerID, &name, &u.Since, &u.Devices, &u.Names)
+		if name != nil {
+			u.BlockerName = *name
+		} else {
+			u.Oben, u.BlockerName = true, "Gerät des übergeordneten Mandanten"
+		}
 		return u, err
 	})
+	if err != nil || !visible {
+		return list, err
+	}
+	// Wer das Gerät oben selbst sieht, bekommt seinen Namen (über die eigene
+	// Sicht, RLS); alle anderen nur den neutralen Text.
+	for i := range list {
+		if !list[i].Oben {
+			continue
+		}
+		var name string
+		err := q.QueryRow(ctx, `SELECT name FROM openwacht.devices WHERE id = $1`, list[i].BlockerID).Scan(&name)
+		if err == nil {
+			list[i].BlockerName, list[i].Oben = name, false
+		} else if !errors.Is(err, pgx.ErrNoRows) {
+			return nil, err
+		}
+	}
+	return list, nil
 }
 
 // SelfWatchRound: ein Durchlauf (bewerten, speichern, versenden).

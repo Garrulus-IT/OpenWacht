@@ -75,6 +75,8 @@ func groupError(err error) error {
 		return trapRuleRef(err)
 	case pe.ConstraintName == "device_groups_cycle":
 		return badRequest("Eine Gruppe kann nicht in sich selbst oder in eine ihrer Untergruppen verschoben werden.")
+	case pe.ConstraintName == "device_group_links_oben":
+		return badRequest("Zusätzlich geht nur eine Gruppe eines übergeordneten Mandanten des Geräts.")
 	case pe.ConstraintName == "device_groups_depth":
 		return badRequest("Höchstens 4 Ebenen (auch mit allen Untergruppen der verschobenen Gruppe).")
 	case pe.Code == "23505" && pe.ConstraintName == "device_groups_sibling_name":
@@ -357,6 +359,16 @@ func (s *Server) handleGroupDelete(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return 0, nil, groupError(err)
 		}
+		// Geräte von Untermandanten (1.0.19) wandern ebenso eine Ebene höher;
+		// auf der obersten Ebene endet die Verknüpfung mit der Gruppe.
+		nDevs := devs.RowsAffected()
+		if parent != nil {
+			links, err := tx.Exec(ctx, `UPDATE openwacht.device_group_links SET group_id = $2 WHERE group_id = $1`, id, parent)
+			if err != nil {
+				return 0, nil, groupError(err)
+			}
+			nDevs += links.RowsAffected()
+		}
 		var conflict string
 		err = tx.QueryRow(ctx, `SELECT c.name FROM openwacht.device_groups c
 			JOIN openwacht.device_groups o ON o.tenant_id = c.tenant_id AND o.parent_id IS NOT DISTINCT FROM $2::uuid
@@ -381,11 +393,11 @@ func (s *Server) handleGroupDelete(w http.ResponseWriter, r *http.Request) {
 			return 0, nil, errNotFound
 		}
 		if err := audit(ctx, tx, &tenant, "gruppe.geloescht", map[string]any{
-			"id": id, "name": name, "eltern_id": parent, "geraete": devs.RowsAffected(), "untergruppen": subs.RowsAffected(),
+			"id": id, "name": name, "eltern_id": parent, "geraete": nDevs, "untergruppen": subs.RowsAffected(),
 		}); err != nil {
 			return 0, nil, err
 		}
-		return http.StatusOK, map[string]any{"geraete": devs.RowsAffected(), "untergruppen": subs.RowsAffected()}, nil
+		return http.StatusOK, map[string]any{"geraete": nDevs, "untergruppen": subs.RowsAffected()}, nil
 	})
 }
 
@@ -441,7 +453,8 @@ func (s *Server) handleDeviceGroupAssign(w http.ResponseWriter, r *http.Request)
 			}
 			if group != nil && tenant != gt {
 				rows.Close()
-				return 0, nil, badRequest("Geräte lassen sich nur Gruppen ihres eigenen Mandanten zuordnen.")
+				return 0, nil, badRequest("Geräte lassen sich nur Gruppen ihres eigenen Mandanten zuordnen. " +
+					"Für eine Gruppe eines übergeordneten Mandanten: Gerät bearbeiten, „Zusätzlich in Gruppe von …“.")
 			}
 			byTenant[tenant] = append(byTenant[tenant], id)
 			n++
@@ -490,4 +503,93 @@ func deviceGroupForTenant(ctx context.Context, tx pgx.Tx, raw, tenant string) (*
 		return nil, badRequest("Geräte lassen sich nur Gruppen ihres eigenen Mandanten zuordnen.")
 	}
 	return group, nil
+}
+
+type gruppeObenIn struct {
+	MandantID string `json:"mandant_id"` // übergeordneter Mandant
+	GruppeID  string `json:"gruppe_id"`  // leer = aus der Gruppe dieses Mandanten nehmen
+}
+
+// handleDeviceGroupUp (1.0.19): stellt ein Gerät zusätzlich in eine Gruppe
+// eines übergeordneten Mandanten oder nimmt es dort heraus. Je übergeordnetem
+// Mandanten höchstens eine Gruppe; das Gerät bleibt in seinem Mandanten und
+// seiner Gruppe. Pflegen darf, wer dort Gruppen pflegt (Operator oder Admin
+// des übergeordneten Mandanten); RLS und Trigger prüfen dasselbe.
+func (s *Server) handleDeviceGroupUp(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r, "id")
+	if !ok {
+		return
+	}
+	var in gruppeObenIn
+	if !readJSON(w, r, &in) {
+		return
+	}
+	s.handle(w, r, "gruppe oben", func(ctx context.Context, tx pgx.Tx) (int, any, error) {
+		if !uuidPattern.MatchString(in.MandantID) {
+			return 0, nil, badRequest("Mandant: ungültige ID.")
+		}
+		group, err := optionalID(in.GruppeID, "Gruppe")
+		if err != nil {
+			return 0, nil, err
+		}
+		var tenant, name string
+		if err := tx.QueryRow(ctx, `SELECT tenant_id::text, name FROM openwacht.devices WHERE id = $1`, id).Scan(&tenant, &name); err != nil {
+			return 0, nil, err // nicht sichtbar: 404
+		}
+		// Der Mandant muss über dem des Geräts liegen und für den Benutzer
+		// sichtbar sein; sonst gibt es nichts zu verknüpfen.
+		var above, can bool
+		if err := tx.QueryRow(ctx, `WITH RECURSIVE oben(id, parent) AS (
+				SELECT x.id, x.parent_id FROM openwacht.tenants x
+				  WHERE x.id = (SELECT t.parent_id FROM openwacht.tenants t WHERE t.id = $1::uuid)
+				UNION ALL
+				SELECT x.id, x.parent_id FROM openwacht.tenants x JOIN oben o ON x.id = o.parent)
+			SELECT EXISTS (SELECT 1 FROM oben WHERE id = $2::uuid), $2::uuid IN (SELECT openwacht.operator_tenants())`,
+			tenant, in.MandantID).Scan(&above, &can); err != nil {
+			return 0, nil, err
+		}
+		if !above {
+			return 0, nil, badRequest("Zusätzlich geht nur eine Gruppe eines übergeordneten Mandanten des Geräts.")
+		}
+		if !can {
+			return 0, nil, &apiError{http.StatusForbidden, "Gruppen dieses Mandanten pflegen nur Admins und Operatoren dort."}
+		}
+		var old *string
+		err = tx.QueryRow(ctx, `SELECT group_id::text FROM openwacht.device_group_links WHERE device_id = $1 AND tenant_id = $2`,
+			id, in.MandantID).Scan(&old)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return 0, nil, err
+		}
+		if group == nil {
+			if old == nil {
+				return http.StatusNoContent, nil, nil
+			}
+			if _, err := tx.Exec(ctx, `DELETE FROM openwacht.device_group_links WHERE device_id = $1 AND tenant_id = $2`, id, in.MandantID); err != nil {
+				return 0, nil, err
+			}
+		} else {
+			gt, err := groupTenant(ctx, tx, *group)
+			if err != nil {
+				return 0, nil, err
+			}
+			if gt != in.MandantID {
+				return 0, nil, badRequest("Die Gruppe gehört nicht zu diesem Mandanten.")
+			}
+			if old != nil && *old == *group {
+				return http.StatusNoContent, nil, nil
+			}
+			if _, err := tx.Exec(ctx, `INSERT INTO openwacht.device_group_links (device_id, tenant_id, group_id) VALUES ($1, $2, $3)
+				ON CONFLICT (device_id, tenant_id) DO UPDATE SET group_id = EXCLUDED.group_id`, id, in.MandantID, *group); err != nil {
+				return 0, nil, groupError(err)
+			}
+		}
+		// Ins Audit-Log des übergeordneten Mandanten: Dort wird die Gruppe
+		// gepflegt; der Untermandant erfährt nichts über dessen Gruppen.
+		if err := audit(ctx, tx, &in.MandantID, "geraet.gruppe_oben", map[string]any{
+			"geraet_id": id, "geraet": name, "mandant_geraet": tenant, "gruppe_id": group, "vorher": old,
+		}); err != nil {
+			return 0, nil, err
+		}
+		return http.StatusNoContent, nil, nil
+	})
 }

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "OpenWacht API (lesend)",
-    "version": "1.0.18",
+    "version": "1.0.19",
     "description": "Lesende Endpunkte der Zentrale, die ein API-Token mit der Rolle Leser nutzen darf (Handbuch Kapitel 11). Ein Token sieht nur seinen Mandanten und alles darunter. Höchstens 300 Anfragen je Minute und Token (sonst 429 mit Retry-After). Zeiten sind RFC 3339 in UTC, Verlaufspunkte Unix-Sekunden. Felder können dazukommen; wer die Antworten liest, soll unbekannte Felder übergehen. Diese Datei prüft ein Test gegen den Code (internal/zentrale/openapi_test.go).",
     "license": {
       "name": "AGPL-3.0-only",
@@ -1571,16 +1571,44 @@
               "string",
               "null"
             ],
-            "description": "übergeordnetes Gerät (Abhängigkeit)",
+            "description": "übergeordnetes Gerät (Abhängigkeit); null auch, wenn es in einem übergeordneten Mandanten liegt, den der Aufrufer nicht sieht (dann abhaengig_von_oben)",
             "format": "uuid"
+          },
+          "abhaengig_von_oben": {
+            "type": "boolean",
+            "description": "ab 1.0.19: hängt von einem Gerät eines übergeordneten Mandanten ab, das der Aufrufer nicht sieht"
           },
           "nicht_erreichbar_wegen": {
             "type": [
               "string",
               "null"
             ],
-            "description": "Gerät, dessen Ausfall dieses verdeckt",
-            "format": "uuid"
+            "description": "Name des Geräts, dessen Ausfall dieses verdeckt; liegt es oben und ist für den Aufrufer nicht sichtbar, „eines Geräts des übergeordneten Mandanten“"
+          },
+          "nicht_erreichbar_wegen_oben": {
+            "type": "boolean",
+            "description": "ab 1.0.19: das ausgefallene Gerät liegt in einem übergeordneten Mandanten, den der Aufrufer nicht sieht"
+          },
+          "gruppen_oben": {
+            "type": "array",
+            "description": "ab 1.0.19: zusätzlich in Gruppen übergeordneter Mandanten (je Mandant höchstens eine; nur die, die der Aufrufer sieht)",
+            "items": {
+              "type": "object",
+              "properties": {
+                "mandant_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "gruppe_id": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "required": [
+                "mandant_id",
+                "gruppe_id"
+              ]
+            }
           },
           "ebene": {
             "type": [
