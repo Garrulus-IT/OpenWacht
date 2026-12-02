@@ -82,3 +82,31 @@ export function darfPflegen(b: Bereich, mandantId: string) {
 export function mandantName(b: Bereich, mandantId: string) {
   return b.nachId.get(mandantId)?.name ?? "";
 }
+
+// Übergeordnete Mandanten (nächster zuerst), soweit der Benutzer sie sieht.
+export function vorfahren(nachId: Map<string, Mandant>, id: string): Mandant[] {
+  const out: Mandant[] = [];
+  let cur = nachId.get(id)?.uebergeordnet_id ?? null;
+  for (let n = 0; cur && n < 64; n++) {
+    const m = nachId.get(cur);
+    if (!m) break;
+    out.push(m);
+    cur = m.uebergeordnet_id;
+  }
+  return out;
+}
+
+// Gruppe, in der ein Gerät in diesem Bereich steht (1.0.19): Steht es
+// zusätzlich in einer Gruppe eines übergeordneten Mandanten, der im Bereich
+// liegt, gilt die des obersten davon; sonst seine eigene. So steht es in
+// Ansichten ab dem übergeordneten Mandanten dort und nur einmal.
+export function wirksameGruppe(
+  g: { mandant_id: string; gruppe_id: string | null; gruppen_oben?: { mandant_id: string; gruppe_id: string }[] },
+  b: Bereich,
+  gruppen: Set<string>,
+): string | null {
+  const oben = (g.gruppen_oben ?? []).filter((l) => b.ids.has(l.mandant_id) && gruppen.has(l.gruppe_id));
+  if (oben.length === 0) return g.gruppe_id;
+  const tiefe = (id: string) => vorfahren(b.nachId, id).filter((m) => b.ids.has(m.id)).length;
+  return oben.reduce((a, l) => (tiefe(l.mandant_id) < tiefe(a.mandant_id) ? l : a)).gruppe_id;
+}

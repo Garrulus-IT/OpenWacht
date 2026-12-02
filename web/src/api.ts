@@ -361,6 +361,12 @@ export interface Geraet {
   // Etappe 24: Elterngerät und ggf. das ausgefallene Gerät darüber
   abhaengig_von: string | null;
   nicht_erreichbar_wegen: string | null;
+  // 1.0.19: Elterngerät bzw. Ausfall in einem übergeordneten Mandanten, den
+  // der Benutzer nicht sieht (dann ohne Namen und ohne ID)
+  abhaengig_von_oben?: boolean;
+  nicht_erreichbar_wegen_oben?: boolean;
+  // 1.0.19: zusätzlich in Gruppen übergeordneter Mandanten
+  gruppen_oben?: { mandant_id: string; gruppe_id: string }[];
   // 1.0.17: Ebene im Schichtenplan der Topologie, null = automatisch
   ebene?: GeraetEbene | null;
 }

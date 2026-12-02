@@ -170,6 +170,13 @@ textarea {
   color: var(--leise);
 }
 
+/* Wert, der sich hier nicht ändern lässt (1.0.19: Abhängigkeit oben) */
+.feld-wert {
+  margin: 0;
+  padding: var(--a2) 0;
+  color: var(--tinte);
+}
+
 input,
 select,
 textarea {
@@ -6955,6 +6962,15 @@ td > .kenn-marke:first-child {
 .plan-ruhe .klein {
   margin-left: auto;
   color: var(--leise);
+}
+
+/* Ursache in einem übergeordneten Mandanten, den der Benutzer nicht sieht (1.0.19): nicht wählbar */
+.plan-ursache-oben {
+  cursor: default;
+}
+
+.plan-ursache-oben:hover {
+  box-shadow: none;
 }
 
 .plan-teile {

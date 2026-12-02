@@ -13,13 +13,13 @@
 
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { api, type Agent, type AgentToken, type Check, type Geraet, type Gruppe, type Mandant, type Messwerte, type Sammler, type Sensor, type Snmp } from "./api";
-import { GruppeAuswahl, GruppenOrdnen, kinder, nachId, pfad } from "./Gruppen";
+import { GruppeAuswahl, GruppenOrdnen, kinder, nachId, optionen, pfad } from "./Gruppen";
 import { Mehrfach } from "./Mehrfach";
 import { HostVerlauf } from "./Verlauf";
 import { GeraetSensoren, useSparklines } from "./Sparkline";
 import { SensorenReiter } from "./SensorenReiter";
 import { bereichFilter, prognoseNach, prognoseSchluessel, PrognoseZeile, type PlattenPrognose, type PrognoseAntwort } from "./Prognose";
-import { baumReihe, darfPflegen, mandantName, rolleIn, type Bereich } from "./bereich";
+import { baumReihe, darfPflegen, mandantName, rolleIn, vorfahren, wirksameGruppe, type Bereich } from "./bereich";
 import { GeraeteImport } from "./GeraeteImport";
 import { SnmpFelder, SnmpFormular, SnmpTeil, snmpDaten, snmpKurz, snmpStart } from "./Snmp";
 import { ProxmoxFormular, ProxmoxTeil, proxmoxKurz } from "./Proxmox";
@@ -507,17 +507,20 @@ function HostBaum(props: {
   setAuf: (s: Set<string>) => void;
   zeile: (s: Sicht) => ReactNode;
 }) {
-  const { sichten, gruppen, bereich, auf } = props;
+  const { gruppen, bereich, auf } = props;
   const idx = nachId(gruppen);
-  const ohne = sichten.filter((s) => !s.g.gruppe_id || !idx.has(s.g.gruppe_id));
-  if (gruppen.length === 0) return <ul className="host-liste">{sichten.map(props.zeile)}</ul>;
+  // Gruppe je Gerät in diesem Bereich (1.0.19: ggf. die eines übergeordneten Mandanten)
+  const ids = new Set(gruppen.map((g) => g.id));
+  const sichten = props.sichten.map((s) => ({ s, gid: wirksameGruppe(s.g, bereich, ids) }));
+  const ohne = sichten.filter((x) => !x.gid || !idx.has(x.gid)).map((x) => x.s);
+  if (gruppen.length === 0) return <ul className="host-liste">{props.sichten.map(props.zeile)}</ul>;
 
   const mandanten = [...new Set(gruppen.map((g) => g.mandant_id))].sort((a, b) =>
     a === bereich.mandant.id ? -1 : b === bereich.mandant.id ? 1 : mandantName(bereich, a).localeCompare(mandantName(bereich, b), "de"),
   );
   // Geräte im Teilbaum einer Gruppe
   const unter = (id: string, n = 0): Sicht[] =>
-    n > 5 ? [] : [...sichten.filter((s) => s.g.gruppe_id === id), ...gruppen.filter((c) => c.eltern_id === id).flatMap((c) => unter(c.id, n + 1))];
+    n > 5 ? [] : [...sichten.filter((x) => x.gid === id).map((x) => x.s), ...gruppen.filter((c) => c.eltern_id === id).flatMap((c) => unter(c.id, n + 1))];
 
   const knoten = (g: Gruppe, oben: boolean): ReactNode => {
     const alle = unter(g.id);
@@ -554,7 +557,7 @@ function HostBaum(props: {
         {offen && (
           <ul className="host-liste gruppe-inhalt" id={id}>
             {kinder(gruppen, g.mandant_id, g.id).map((c) => knoten(c, false))}
-            {sichten.filter((s) => s.g.gruppe_id === g.id).map(props.zeile)}
+            {sichten.filter((x) => x.gid === g.id).map((x) => props.zeile(x.s))}
           </ul>
         )}
       </li>
@@ -753,7 +756,9 @@ function GeraetZeile(props: {
       {g.wartung && <WartungHinweis w={g.wartung} />}
       {g.nicht_erreichbar_wegen && (
         <p className="meldung meldung-warnung" role="status">
-          Nicht erreichbar wegen „{g.nicht_erreichbar_wegen}“: Alarme für dieses Gerät ruhen, bis es wieder erreichbar ist.
+          {g.nicht_erreichbar_wegen_oben
+            ? `Nicht erreichbar wegen ${g.nicht_erreichbar_wegen}: Alarme für dieses Gerät ruhen, bis es wieder erreichbar ist.`
+            : `Nicht erreichbar wegen „${g.nicht_erreichbar_wegen}“: Alarme für dieses Gerät ruhen, bis es wieder erreichbar ist.`}
         </p>
       )}
       {g.vorschlaege.map((v) => (
@@ -985,6 +990,7 @@ function GeraetZeile(props: {
           geraet={g}
           geraete={props.alle.map((x) => x.g)}
           gruppen={props.gruppen}
+          mandanten={props.mandanten}
           onFertig={() => {
             setModus("");
             props.onGeaendert();
@@ -1522,20 +1528,55 @@ function GeraetFelder(props: {
   );
 }
 
-function GeraetFormular(props: { geraet: Geraet; geraete: Geraet[]; gruppen: Gruppe[]; onFertig: () => void; melden: (e: unknown) => void }) {
+function GeraetFormular(props: {
+  geraet: Geraet;
+  geraete: Geraet[];
+  gruppen: Gruppe[];
+  mandanten: Mandant[];
+  onFertig: () => void;
+  melden: (e: unknown) => void;
+}) {
   const [name, setName] = useState(props.geraet.name);
   const [eltern, setEltern] = useState(props.geraet.abhaengig_von ?? "");
+  // 1.0.19: Elterngerät im selben oder in einem übergeordneten Mandanten
+  const nachMandant = new Map(props.mandanten.map((m) => [m.id, m]));
+  const oben = vorfahren(nachMandant, props.geraet.mandant_id);
+  const obenIds = new Set(oben.map((m) => m.id));
   const kandidaten = props.geraete
-    .filter((x) => x.mandant_id === props.geraet.mandant_id && x.id !== props.geraet.id)
-    .sort((a, b) => a.name.localeCompare(b.name, "de"));
+    .filter((x) => (x.mandant_id === props.geraet.mandant_id || obenIds.has(x.mandant_id)) && x.id !== props.geraet.id)
+    .sort(
+      (a, b) =>
+        Number(a.mandant_id !== props.geraet.mandant_id) - Number(b.mandant_id !== props.geraet.mandant_id) ||
+        a.name.localeCompare(b.name, "de"),
+    );
+  // Zusätzliche Gruppe je übergeordnetem Mandanten, in dem der Benutzer
+  // Gruppen pflegen darf und dessen Gruppen die Ansicht kennt.
+  const obenGruppen = oben.filter((m) => (m.rolle === "admin" || m.rolle === "operator") && props.gruppen.some((x) => x.mandant_id === m.id));
+  const obenAlt = new Map((props.geraet.gruppen_oben ?? []).map((l) => [l.mandant_id, l.gruppe_id]));
+  const [obenWahl, setObenWahl] = useState<Record<string, string>>(() =>
+    Object.fromEntries(obenGruppen.map((m) => [m.id, obenAlt.get(m.id) ?? ""])),
+  );
   const [adresse, setAdresse] = useState(props.geraet.adresse ?? "");
   const [gruppe, setGruppe] = useState(props.geraet.gruppe_id ?? "");
   const [fehler, setFehler] = useState("");
+  const verdeckt = !!props.geraet.abhaengig_von_oben;
   const absenden = async (e: FormEvent) => {
     e.preventDefault();
     setFehler("");
     try {
-      await api("PUT", `/api/v1/geraete/${props.geraet.id}`, { name, adresse, gruppe_id: gruppe, abhaengig_von: eltern });
+      await api("PUT", `/api/v1/geraete/${props.geraet.id}`, {
+        name,
+        adresse,
+        gruppe_id: gruppe,
+        // eine Abhängigkeit, die ein übergeordneter Mandant gesetzt hat, bleibt
+        ...(verdeckt ? {} : { abhaengig_von: eltern }),
+      });
+      for (const m of obenGruppen) {
+        const neu = obenWahl[m.id] ?? "";
+        if (neu !== (obenAlt.get(m.id) ?? "")) {
+          await api("PUT", `/api/v1/geraete/${props.geraet.id}/gruppe-oben`, { mandant_id: m.id, gruppe_id: neu });
+        }
+      }
       props.onFertig();
     } catch (err) {
       setFehler(err instanceof Error ? err.message : String(err));
@@ -1555,19 +1596,42 @@ function GeraetFormular(props: { geraet: Geraet; geraete: Geraet[]; gruppen: Gru
           setAdresse={setAdresse}
           setGruppe={setGruppe}
         />
-        <label className="feld">
-          <span>Hängt ab von (z. B. Router oder Switch davor)</span>
-          <select value={eltern} onChange={(e) => setEltern(e.target.value)}>
-            <option value="">keinem Gerät</option>
-            {kandidaten.map((x) => (
-              <option key={x.id} value={x.id}>
-                {x.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        {obenGruppen.map((m) => (
+          <label className="feld" key={m.id}>
+            <span>Zusätzlich in Gruppe von {m.name}</span>
+            <select value={obenWahl[m.id] ?? ""} onChange={(e) => setObenWahl({ ...obenWahl, [m.id]: e.target.value })}>
+              <option value="">– keine –</option>
+              {optionen(props.gruppen, m.id).map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.text}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+        {verdeckt ? (
+          <div className="feld">
+            <span>Hängt ab von</span>
+            <p className="feld-wert">einem Gerät des übergeordneten Mandanten</p>
+            <small className="hinweis klein">Ändern kann das nur, wer dessen Geräte sieht.</small>
+          </div>
+        ) : (
+          <label className="feld">
+            <span>Hängt ab von (z. B. Router oder Switch davor)</span>
+            <select value={eltern} onChange={(e) => setEltern(e.target.value)}>
+              <option value="">keinem Gerät</option>
+              {kandidaten.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.mandant_id === props.geraet.mandant_id ? x.name : `${x.name} (${nachMandant.get(x.mandant_id)?.name ?? "übergeordnet"})`}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <p className="hinweis klein formular-voll">
-          Fällt das Gerät, von dem dieses abhängt, aus (Ping, Agent oder Abfragequelle), gehen für dieses keine eigenen Alarme raus. Die Adresse ist nur ein Vorschlag für neue Checks; bestehende Checks behalten ihr Ziel. Die Gruppe ordnet das Gerät in der Liste und der
+          Fällt das Gerät, von dem dieses abhängt, aus (Ping, Agent oder Abfragequelle), gehen für dieses keine eigenen Alarme raus. Es darf auch
+          in einem übergeordneten Mandanten liegen. Eine zusätzliche Gruppe dort gilt in Ansichten ab jenem Mandanten; Rechte und Alarme
+          bleiben hier. Die Adresse ist nur ein Vorschlag für neue Checks; bestehende Checks behalten ihr Ziel. Die Gruppe ordnet das Gerät in der Liste und der
           Wandanzeige ein; Gruppen legst du unter „Gruppen ordnen“ an.
         </p>
         {fehler && (

@@ -102,10 +102,22 @@ export function Schichtenplan(props: {
   const name = (id: string) => p.knoten.get(id)?.g.name ?? props.geraete.find((g) => g.id === id)?.name ?? "";
   const alleImPlan = [...p.knoten.values()];
   const wartung = alleImPlan.filter((k) => k.stand === "wartung").length;
+  // Ruhen Geräte wegen eines Geräts oben, das der Benutzer nicht sieht (1.0.19),
+  // steht das als eigene Zeile da, ohne Namen.
+  const oben = alleImPlan.filter((k) => k.g.nicht_erreichbar_wegen_oben).length;
   return (
     <div className="plan">
       <div className="plan-ursachen" role="list" aria-label="Ursachen">
-        {p.ursachen.length === 0 ? (
+        {oben > 0 && (
+          <p className="plan-ursache plan-ursache-oben" role="listitem">
+            <Form stand="crit" />
+            <span className="plan-ursache-text">
+              <strong>Gerät des übergeordneten Mandanten</strong> · nicht erreichbar
+            </span>
+            <span className="plan-ursache-folgen klein">Ursache oben · {geraeteText(oben)} hier ruhen</span>
+          </p>
+        )}
+        {oben > 0 && p.ursachen.length === 0 ? null : p.ursachen.length === 0 ? (
           <p className="plan-ruhe" role="listitem">
             <strong>Keine Störung im Netz.</strong>
             <span className="klein">
@@ -346,6 +358,7 @@ function Karte(props: {
   let unter: string;
   if (u) unter = u.grund;
   else if (f) unter = `${k.g.nicht_erreichbar_wegen ? "ruht" : "nicht erreichbar"} · wegen ${props.name(f.id)}`;
+  else if (k.g.nicht_erreichbar_wegen_oben) unter = "ruht · wegen eines Geräts des übergeordneten Mandanten";
   else if (k.stand === "wartung") unter = "Wartung";
   else if (!ruhig(k.stand) && k.sensor) unter = `${k.sensor.name}: ${standText[k.stand]}`;
   else if (q && istSwitch(q.system, q.schnittstellen)) unter = `${ports.filter((i) => i.admin_an && i.status === "up").length} von ${ports.length} Ports`;
@@ -482,6 +495,8 @@ function Seitenfeld(props: {
     satz = `Nicht erreichbar: ${u.grund}${seitText(u.seit, props.jetzt)}. ${u.folgen.length === 0 ? "Dahinter hängt nichts." : `${geraeteText(u.folgen.length)} dahinter${ruhen === u.folgen.length ? " ruhen, ohne eigene Alarme." : ruhen === 0 ? "; ihre Alarme laufen weiter, weil „hängt ab von“ fehlt." : `, ${ruhen} davon ruhen.`}`}`;
   } else if (f) {
     satz = `Nicht erreichbar, weil ${name(f.id)} ausgefallen ist (${f.grund}). ${k.g.nicht_erreichbar_wegen ? "Seine Alarme ruhen." : "Seine Alarme laufen weiter, weil „hängt ab von“ fehlt."}`;
+  } else if (k.g.nicht_erreichbar_wegen_oben) {
+    satz = "Nicht erreichbar, weil ein Gerät des übergeordneten Mandanten ausgefallen ist. Seine Alarme ruhen.";
   } else if (k.stand === "wartung") {
     satz = "In Wartung.";
   } else if (!ruhig(k.stand) && k.sensor) {

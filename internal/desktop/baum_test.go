@@ -251,3 +251,61 @@ func TestBereich(t *testing.T) {
 		t.Fatal("HatUntermandanten")
 	}
 }
+
+// 1.0.19: Ein Gerät eines Untermandanten steht ab dem obersten Mandanten im
+// Bereich in dessen Gruppe, im Bereich des Untermandanten in seiner eigenen,
+// und jeweils nur einmal (Zähler ohne Doppel).
+func TestBaumGruppeOben(t *testing.T) {
+	st := Stand{
+		Mandanten: []Mandant{{ID: "it", Name: "IT", Rolle: "admin"}, {ID: "fw", Ueber: sp("it"), Name: "Feuerwehr", Rolle: "admin"},
+			{ID: "wa", Ueber: sp("fw"), Name: "Wache", Rolle: "admin"}},
+		Gruppen: []Gruppe{{ID: "netz", MandantID: "it", Name: "Netzwerk"}, {ID: "fwnetz", MandantID: "fw", Name: "FW-Netz"},
+			{ID: "wa1", MandantID: "wa", Name: "Wache"}},
+		Geraete: []Geraet{
+			{ID: "sw", MandantID: "fw", Name: "sw-fw", GruppeID: sp("fwnetz"), GruppenOben: []GruppeOben{{MandantID: "it", GruppeID: "netz"}}},
+			{ID: "ap", MandantID: "wa", Name: "ap-wache", GruppeID: sp("wa1"),
+				GruppenOben: []GruppeOben{{MandantID: "fw", GruppeID: "fwnetz"}, {MandantID: "it", GruppeID: "netz"}}},
+		},
+		Sensoren: []Sensor{{GeraetID: "sw", MandantID: "fw", Status: "crit"}, {GeraetID: "ap", MandantID: "wa", Status: "ok"}},
+	}
+	eltern := func(w []*Knoten, id string) string {
+		var such func(k *Knoten) string
+		such = func(k *Knoten) string {
+			for _, c := range k.Kinder {
+				if c.Art == KnotenGeraet && c.ID == id {
+					return k.ID
+				}
+				if r := such(c); r != "" {
+					return r
+				}
+			}
+			return ""
+		}
+		for _, k := range w {
+			if r := such(k); r != "" {
+				return r
+			}
+		}
+		return ""
+	}
+	for _, f := range []struct {
+		bereich      string
+		sw, ap       string
+		krit, geraet int
+	}{
+		{"it", "netz", "netz", 1, 2},
+		{"fw", "fwnetz", "fwnetz", 1, 2},
+		{"wa", "", "wa1", 0, 1},
+	} {
+		w := BaumBauen(BereichStand(st, f.bereich, true))
+		if got := eltern(w, "sw"); got != f.sw {
+			t.Errorf("%s: sw unter %q, erwartet %q", f.bereich, got, f.sw)
+		}
+		if got := eltern(w, "ap"); got != f.ap {
+			t.Errorf("%s: ap unter %q, erwartet %q", f.bereich, got, f.ap)
+		}
+		if z := w[0].Zaehler; z.Kritisch != f.krit || len(w[0].Geraete) != f.geraet {
+			t.Errorf("%s: Zähler %+v, Geräte %v", f.bereich, z, w[0].Geraete)
+		}
+	}
+}

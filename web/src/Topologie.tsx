@@ -6,7 +6,8 @@
 // Bäume bleiben als zweite Ansicht, mit dem Aufnehmen fremder Nachbarn.
 //
 // Grundlage ist dieselbe Angabe wie bei der Alarmunterdrückung: „hängt ab von“
-// unter „Gerät bearbeiten“ (Elterngerät, gleicher Mandant, keine Kreise).
+// unter „Gerät bearbeiten“ (Elterngerät im selben oder einem übergeordneten
+// Mandanten, keine Kreise).
 // Gezeigt werden nur Geräte, die von etwas abhängen oder von denen etwas
 // abhängt. Jeder Knoten trägt Zustand (Form und Farbe) des Geräts; die Linie
 // zu einem Gerät trägt dessen Zustand, gestrichelt, wenn es ruht oder

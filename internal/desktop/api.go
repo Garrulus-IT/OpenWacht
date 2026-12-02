@@ -57,6 +57,19 @@ type Geraet struct {
 	// Topologie (1.0.3): „hängt ab von“ und ob das Gerät deshalb ruht
 	AbhaengigVon         *string `json:"abhaengig_von"`
 	NichtErreichbarWegen *string `json:"nicht_erreichbar_wegen"`
+	// 1.0.19: Abhängigkeit bzw. Ausfall bei einem Gerät eines übergeordneten
+	// Mandanten, das das Token nicht sieht (ohne Namen).
+	AbhaengigOben bool `json:"abhaengig_von_oben"`
+	WegenOben     bool `json:"nicht_erreichbar_wegen_oben"`
+	// 1.0.19: zusätzlich in Gruppen übergeordneter Mandanten
+	GruppenOben []GruppeOben `json:"gruppen_oben"`
+}
+
+// GruppeOben: Gruppe eines übergeordneten Mandanten, in der ein Gerät
+// zusätzlich steht (1.0.19).
+type GruppeOben struct {
+	MandantID string `json:"mandant_id"`
+	GruppeID  string `json:"gruppe_id"`
 }
 
 // Check aus GET /api/v1/checks (ein Sensor, den die Zentrale oder der Agent misst).
@@ -178,6 +191,13 @@ type GeraetEingabe struct {
 // GeraetAnlegen legt im Mandanten ein Gerät an.
 func (c Client) GeraetAnlegen(ctx context.Context, mandant string, in GeraetEingabe) error {
 	return c.send(ctx, http.MethodPost, "/api/v1/mandanten/"+p(mandant)+"/geraete", in, nil)
+}
+
+// GeraetGruppeOben stellt ein Gerät zusätzlich in eine Gruppe eines
+// übergeordneten Mandanten ("" = dort herausnehmen), 1.0.19.
+func (c Client) GeraetGruppeOben(ctx context.Context, id, mandant, gruppe string) error {
+	return c.send(ctx, http.MethodPut, "/api/v1/geraete/"+p(id)+"/gruppe-oben",
+		map[string]string{"mandant_id": mandant, "gruppe_id": gruppe}, nil)
 }
 
 // GeraetAendern ändert Name, Adresse und Gruppe eines Geräts.

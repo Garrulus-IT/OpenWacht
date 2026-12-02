@@ -457,24 +457,87 @@ func (a *app) geraetDialog(mandant string, g *desktop.Geraet) {
 		}
 	}
 	gt, gw := gruppenPfade(st.Gruppen, mandant)
+	// 1.0.19: zusätzlich in einer Gruppe je übergeordnetem Mandanten, in dem
+	// das Token Gruppen pflegen darf (nur beim Bearbeiten).
+	oben := obenFelder(st, mandant, g)
+	for _, o := range oben {
+		d.werte["oben:"+o.mandant] = o.alt
+	}
 	d.aufbau = func(d *dialog) {
 		d.feld("name", "Name", desktop.FeldText, "z. B. dc01")
 		d.feld("adresse", "Adresse", desktop.FeldText, "Name oder IP, für Sensoren der Zentrale")
 		d.auswahl("gruppe", "Gruppe", gt, gw, "")
+		for _, o := range oben {
+			d.auswahl("oben:"+o.mandant, "Zusätzlich in Gruppe von "+o.name, o.texte, o.werte,
+				"Ansichten ab "+o.name+" zeigen das Gerät dort; Rechte und Alarme bleiben bei "+mName+".")
+		}
 	}
 	d.speichern = func(d *dialog, fertig func(error)) {
 		grp := d.werte["gruppe"]
 		in := desktop.GeraetEingabe{Name: strings.TrimSpace(d.werte["name"]), Adresse: strings.TrimSpace(d.werte["adresse"]), GruppeID: &grp}
+		neu := map[string]string{}
+		for _, o := range oben {
+			if v := d.werte["oben:"+o.mandant]; v != o.alt {
+				neu[o.mandant] = v
+			}
+		}
 		a.imHintergrund(func(ctx context.Context, cl desktop.Client) error {
 			if g == nil {
 				return cl.GeraetAnlegen(ctx, mandant, in)
 			}
-			return cl.GeraetAendern(ctx, g.ID, in)
+			if err := cl.GeraetAendern(ctx, g.ID, in); err != nil {
+				return err
+			}
+			for m, v := range neu {
+				if err := cl.GeraetGruppeOben(ctx, g.ID, m, v); err != nil {
+					return err
+				}
+			}
+			return nil
 		}, fertig)
 	}
 	if d.zeigen() {
 		a.gemacht("Gespeichert.")
 	}
+}
+
+// obenFeld: Auswahl einer Gruppe eines übergeordneten Mandanten (1.0.19).
+type obenFeld struct {
+	mandant, name, alt string
+	texte, werte       []string
+}
+
+// obenFelder: je übergeordnetem Mandanten mit Gruppen, in dem das Token
+// Operator oder Admin ist, eine Auswahl (nächster Mandant zuerst).
+func obenFelder(st desktop.Stand, mandant string, g *desktop.Geraet) []obenFeld {
+	if g == nil {
+		return nil
+	}
+	byID := map[string]desktop.Mandant{}
+	for _, m := range st.Mandanten {
+		byID[m.ID] = m
+	}
+	alt := map[string]string{}
+	for _, l := range g.GruppenOben {
+		alt[l.MandantID] = l.GruppeID
+	}
+	var out []obenFeld
+	cur := byID[mandant].Ueber
+	for n := 0; cur != nil && n < 64; n++ {
+		m, ok := byID[*cur]
+		if !ok {
+			break
+		}
+		if desktop.DarfAendern(m.Rolle) {
+			texte, werte := gruppenPfade(st.Gruppen, m.ID)
+			if len(werte) > 1 {
+				texte[0] = "(keine zusätzliche Gruppe)"
+				out = append(out, obenFeld{mandant: m.ID, name: m.Name, alt: alt[m.ID], texte: texte, werte: werte})
+			}
+		}
+		cur = m.Ueber
+	}
+	return out
 }
 
 func (a *app) geraetLoeschen(g *desktop.Geraet) {

@@ -19,6 +19,8 @@ export interface Unterdrueckt {
   mandant_id: string;
   geraet_id: string;
   geraet: string;
+  // 1.0.19: Gerät eines übergeordneten Mandanten, das der Benutzer nicht sieht
+  oben?: boolean;
   seit: string | null;
   anzahl: number;
   geraete: string[];
@@ -58,10 +60,10 @@ export function Hinweise(props: { d: HinweisDaten; jetzt: number; drin: (mandant
       {ruhen.map((u) => {
         const lang = u.seit !== null && jetzt - Date.parse(u.seit) >= 7 * 24 * 3600 * 1000;
         return (
-          <div key={u.geraet_id} className={`meldung ${lang ? "meldung-warnung" : "meldung-wartung"}`} role="status">
+          <div key={`${u.mandant_id}:${u.geraet_id}`} className={`meldung ${lang ? "meldung-warnung" : "meldung-wartung"}`} role="status">
             <strong>Alarme unterdrückt{u.seit ? ` seit ${zeit(u.seit)} (${dauer(u.seit, jetzt)})` : ""}</strong>
             <div>
-              {u.anzahl === 1 ? "Ein Gerät hängt" : `${u.anzahl} Geräte hängen`} von „{u.geraet}“ ab, das nicht erreichbar ist:{" "}
+              {u.anzahl === 1 ? "Ein Gerät hängt" : `${u.anzahl} Geräte hängen`} von {u.oben ? "einem Gerät des übergeordneten Mandanten" : `„${u.geraet}“`} ab, das nicht erreichbar ist:{" "}
               {u.geraete.join(", ")}
               {u.anzahl > u.geraete.length ? " …" : ""}. Für diese Geräte gehen keine eigenen Alarme raus.
               {lang

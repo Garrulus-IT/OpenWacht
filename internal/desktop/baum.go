@@ -113,10 +113,17 @@ func BaumBauen(st Stand) []*Knoten {
 			m.Kinder = append(m.Kinder, k)
 		}
 	}
+	tiefe := MandantTiefen(st.Mandanten)
 	for i := range geraete {
 		d := &geraete[i]
 		k := &Knoten{Art: KnotenGeraet, ID: d.ID, Name: d.Name, MandantID: d.MandantID, Geraet: d}
 		k.Zaehler = Zaehlen(sensorZahl[d.ID])
+		// Gruppe eines übergeordneten Mandanten im Bereich (1.0.19): die des
+		// obersten; das Gerät steht nur einmal im Baum.
+		if g := WirksameGruppeOben(d, gruppen, tiefe); g != nil {
+			g.Kinder = append(g.Kinder, k)
+			continue
+		}
 		if d.GruppeID != nil {
 			if g, ok := gruppen[*d.GruppeID]; ok {
 				g.Kinder = append(g.Kinder, k)
@@ -158,6 +165,45 @@ func BaumBauen(st Stand) []*Knoten {
 		kennSetzen(w, sensorZahl)
 	}
 	return wurzeln
+}
+
+// MandantTiefen: Tiefe jedes Mandanten unter der obersten Ebene, die der
+// Stand enthält (Wurzeln 0).
+func MandantTiefen(ms []Mandant) map[string]int {
+	ueber := map[string]*string{}
+	for _, m := range ms {
+		ueber[m.ID] = m.Ueber
+	}
+	out := map[string]int{}
+	for _, m := range ms {
+		n, cur := 0, m.Ueber
+		for cur != nil && n < 64 {
+			u, ok := ueber[*cur]
+			if !ok {
+				break
+			}
+			n, cur = n+1, u
+		}
+		out[m.ID] = n
+	}
+	return out
+}
+
+// WirksameGruppeOben: Gruppe eines übergeordneten Mandanten, in der das Gerät
+// in diesem Stand steht (die des obersten Mandanten im Bereich), sonst nil.
+func WirksameGruppeOben(d *Geraet, gruppen map[string]*Knoten, tiefe map[string]int) *Knoten {
+	var best *Knoten
+	bestT := 0
+	for _, l := range d.GruppenOben {
+		g, ok := gruppen[l.GruppeID]
+		if !ok {
+			continue
+		}
+		if t, ok := tiefe[l.MandantID]; ok && (best == nil || t < bestT) {
+			best, bestT = g, t
+		}
+	}
+	return best
 }
 
 // Finden sucht einen Knoten nach Art und ID.
