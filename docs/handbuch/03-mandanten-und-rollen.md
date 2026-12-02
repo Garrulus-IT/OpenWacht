@@ -11,6 +11,11 @@ Geschwister oder Eltern: Ein Admin der Fertigung verwaltet nur die Fertigung, de
 **Mandanten:** „Untermandant anlegen“ und „Umbenennen“. Links oben in der Seitenleiste wählt
 man, welchen Mandanten man gerade ansieht; „mit Untermandanten“ blendet deren Geräte und Alarme mit ein.
 
+Geräte eines Untermandanten können zusätzlich in einer Gruppe eines übergeordneten Mandanten stehen und von einem Gerät
+eines übergeordneten Mandanten abhängen (ab 1.0.19, nur nach oben, nie seitwärts). Rechte und Alarme bleiben beim
+Untermandanten; wer nur ihn sieht, erfährt keine Namen von oben. Einzelheiten in
+[Kapitel 4](04-hosts.md#zusätzlich-in-einer-gruppe-des-übergeordneten-mandanten-ab-1019).
+
 ## Rollen
 
 | Rolle | darf |

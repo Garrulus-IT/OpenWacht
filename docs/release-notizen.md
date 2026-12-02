@@ -4,6 +4,18 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 
 ## Unveröffentlicht
 
+- **Geräte von Untermandanten beim Obermandanten (1.0.19).** Ein Gerät eines Untermandanten kann zusätzlich in einer
+  Gruppe je übergeordnetem Mandanten stehen (Gerät bearbeiten › „Zusätzlich in Gruppe von …“, Web und Desktop-App,
+  Migration 0081). Ansichten ab dem übergeordneten Mandanten zeigen es in dessen Gruppe, Ansichten des Untermandanten in
+  seiner eigenen; es steht immer nur einmal im Baum (Hosts, Wandanzeige, Desktop-App). Mandant, Rechte und Alarme
+  bleiben beim Untermandanten; der Untermandant sieht die Gruppe oben nicht. Audit `geraet.gruppe_oben`, API
+  `PUT /api/v1/geraete/{id}/gruppe-oben` ([Kapitel 4](handbuch/04-hosts.md#zusätzlich-in-einer-gruppe-des-übergeordneten-mandanten-ab-1019)).
+- **„hängt ab von“ über die Mandantengrenze (1.0.19).** Ein Gerät darf von einem Gerät eines übergeordneten Mandanten
+  abhängen, nicht umgekehrt und nicht seitwärts (Datenbank und Anwendung prüfen das). Fällt der Uplink oben aus, ruhen
+  die Alarme darunter wie bisher. Wer nur den Untermandanten sieht, liest „wegen eines Geräts des übergeordneten
+  Mandanten“ ohne Namen, auch im Hinweis „Alarme unterdrückt“, und kann diese Abhängigkeit nicht ändern
+  ([Kapitel 4](handbuch/04-hosts.md#abhängigkeiten)).
+
 - **Erscheinungsbild je Mandant und für die Installation (1.0.18).** Neue Seite Verwaltung › Erscheinungsbild aus dem
   gemeinsamen Modul der Familie (wie in OpenPforte): Name, Logo, Markenfarbe, Leiste, Schrift, Siegel, Favicon, Bild
   und Hinweis der Anmeldeseite, Fußzeile, Name und Knopffarbe der Alarm-Mails, Feinschliff jedes Werts. Die Zentrale

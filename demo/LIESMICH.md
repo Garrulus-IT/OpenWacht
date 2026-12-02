@@ -11,7 +11,7 @@ Nichts verlässt den Browser. Vom Webserver kommen nur die Dateien unter `/_demo
 
 ## Was die Demo zeigt
 
-Hauptmandant „Beispiel GmbH“ (Köln) mit den Untermandanten „Standort Bonn“ und „Praxis am Markt“ (betreuter Kunde): Server mit Agent (Windows und Linux), Firewall, Switches mit Ports, PoE und LLDP (Topologie), NAS, USV, Drucker mit Toner, Proxmox-Host mit Gästen, FRITZ!Box, Websites mit Zertifikat. Ein paar Dinge stimmen absichtlich nicht: Die Platte D: von srv-file01 läuft voll, PostgreSQL in Bonn steht, die Sicherung der Praxis ist zu alt, das Intranet antwortet mit 502, ein Agent meldet sich nie.
+Hauptmandant „Beispiel GmbH“ (Köln) mit den Untermandanten „Standort Bonn“ und „Praxis am Markt“ (betreuter Kunde): Server mit Agent (Windows und Linux), Firewall, Switches mit Ports, PoE und LLDP (Topologie), NAS, USV, Drucker mit Toner, Proxmox-Host mit Gästen, FRITZ!Box, Websites mit Zertifikat. Über die Mandantengrenze (ab 1.0.19): Die Firewall in Bonn hängt am Core-Switch in Köln, und der Switch in Bonn steht zusätzlich in der Gruppe „Netzwerk“ des Hauptmandanten; Ben Bonn sieht davon keine Namen. Ein paar Dinge stimmen absichtlich nicht: Die Platte D: von srv-file01 läuft voll, PostgreSQL in Bonn steht, die Sicherung der Praxis ist zu alt, das Intranet antwortet mit 502, ein Agent meldet sich nie.
 
 Personen (Passwort für alle in der Leiste der Demo):
 

@@ -12,6 +12,10 @@ siblings or parents: an admin of production only manages production, the main te
 “Umbenennen” (rename). At the top left of the sidebar you choose which tenant you are currently viewing; “mit
 Untermandanten” (with sub-tenants) includes their devices and alerts.
 
+Devices of a sub-tenant can additionally sit in a group of a parent tenant and depend on a device of a parent tenant
+(from 1.0.19, upwards only, never sideways). Rights and alerts stay with the sub-tenant; whoever only sees it learns no
+names from above. Details in [chapter 4](04-hosts.md#additionally-in-a-group-of-the-parent-tenant-from-1019).
+
 ## Roles
 
 | Role | may |

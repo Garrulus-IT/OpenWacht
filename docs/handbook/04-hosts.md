@@ -67,12 +67,44 @@ overview and the wall display and are targets for maintenance windows and templa
 **collapsed** by default (from 1.0.6) and still show the worst state and the number of devices with problems; “Alle
 aufklappen” (expand all) opens all. The browser remembers which are open.
 
+### Additionally in a group of the parent tenant (from 1.0.19)
+
+A device of a sub-tenant can **additionally** sit in a group of a parent tenant, for example the production switch in
+the IT group “Netzwerk”. Under “Gerät bearbeiten” (edit device) there is one choice “Zusätzlich in Gruppe von …”
+(additionally in group of …) per parent tenant, at most one group per tenant. It may be set by whoever maintains groups
+in the parent tenant (operator or admin there); the choice appears in a view from that tenant with “mit
+Untermandanten” (with sub-tenants).
+
+- **The device stays where it is:** tenant, own group, rights, sensors and alerts stay with the sub-tenant.
+- **The view decides:** views from the parent tenant (Hosts with sub-tenants, wall display with sub-tenants, desktop
+  app) show the device in its group, views of the sub-tenant in its own. If several parent tenants have a group, the
+  topmost one in the view wins. The device always appears exactly once in the tree and is not counted twice.
+- **The sub-tenant learns nothing about it:** whoever only sees the sub-tenant sees neither the group nor that it
+  exists.
+- If the group is deleted, the device moves up one level like the group’s own devices; at the top level the additional
+  assignment ends. If the device moves to another tenant, it is kept only for tenants that are also above the new one.
+  The parent tenant’s audit log shows `geraet.gruppe_oben`.
+- Via the API: `PUT /api/v1/geraete/{id}/gruppe-oben` with `mandant_id` and `gruppe_id` (empty = remove).
+
 ## Dependencies
 
 Under “Gerät bearbeiten” (edit device) a device can **depend on a parent device** (for example a printer behind a
-switch; same tenant, no cycles). If the parent device is unreachable (ping critical, agent silent or polling source
-silent), there are no separate alerts for the devices below; Hosts shows “nicht erreichbar wegen …” (unreachable
-because of …). All-clear notifications still go out.
+switch; no cycles). If the parent device is unreachable (ping critical, agent silent or polling source silent), there
+are no separate alerts for the devices below; Hosts shows “nicht erreichbar wegen …” (unreachable because of …).
+All-clear notifications still go out.
+
+**Across the tenant boundary (from 1.0.19):** the parent device may be in the same **or in a parent tenant**, for
+example the production switch depends on the IT core switch. If the core switch fails, production’s alerts behind it
+rest as before. The opposite direction (above depends on below) and devices of sibling tenants are not allowed; the
+database checks this as well.
+
+- Only someone who sees both devices can set it, for example an admin or operator of IT.
+- Whoever only sees the sub-tenant reads “hängt ab von einem Gerät des übergeordneten Mandanten” (depends on a device of
+  the parent tenant) or “nicht erreichbar wegen eines Geräts des übergeordneten Mandanten” (unreachable because of a
+  device of the parent tenant), without a name. The notice “Alarme unterdrückt” (alerts suppressed) does not name it
+  either. They cannot change or remove this dependency; the parent tenant does that.
+- In the layer plan of the topology, the sub-tenant’s network then hangs from the device above when the view shows both
+  tenants.
 
 ## Moving to another tenant
 

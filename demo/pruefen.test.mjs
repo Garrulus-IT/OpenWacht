@@ -105,6 +105,30 @@ test("Ben Bonn sieht nur den Standort Bonn", async () => {
   assert.deepEqual(await geraeteNamen(), ["drucker-bonn", "fw-bonn", "pc-lager", "srv-bonn01", "sw-bonn01"]);
 });
 
+test("Über die Mandantengrenze: Bonn hängt an Köln, Ben Bonn sieht keine Namen von oben", async () => {
+  await alsPerson("Ben Bonn");
+  const ben = await api("GET", "/api/v1/geraete");
+  assert.ok(!ben.text.includes("sw-core01") && !ben.text.includes("Netzwerk"), ben.text.slice(0, 300));
+  const fw = JSON.parse(ben.text).geraete.find((g) => g.name === "fw-bonn");
+  assert.equal(fw.abhaengig_von, null);
+  assert.equal(fw.abhaengig_von_oben, true);
+  const sw = JSON.parse(ben.text).geraete.find((g) => g.name === "sw-bonn01");
+  assert.deepEqual(sw.gruppen_oben, []);
+  await alsPerson("Alex Admin");
+  const alex = (await json("/api/v1/geraete")).geraete;
+  const name = (id) => alex.find((g) => g.id === id)?.name;
+  assert.equal(name(alex.find((g) => g.name === "fw-bonn").abhaengig_von), "sw-core01");
+  const netz = (await json("/api/v1/gruppen")).gruppen.find((g) => g.name === "Netzwerk");
+  assert.deepEqual(alex.find((g) => g.name === "sw-bonn01").gruppen_oben.map((l) => l.gruppe_id), [netz.id]);
+  // Hosts mit Untermandanten: der Switch aus Bonn steht in „Netzwerk“, einmal.
+  await p.goto(BASE + "/hosts");
+  await p.waitForSelector(".host-baum", { timeout: 30000 });
+  const gruppe = p.locator("li.gruppe", { has: p.locator(".gruppe-kopf .name", { hasText: /^Netzwerk$/ }) });
+  if ((await gruppe.locator(".gruppe-kopf").getAttribute("aria-expanded")) !== "true") await gruppe.locator(".gruppe-kopf").click();
+  await gruppe.locator(".host-name", { hasText: "sw-bonn01" }).waitFor({ timeout: 10000 });
+  assert.equal(await p.locator(".host-name .name", { hasText: /^sw-bonn01$/ }).count(), 1);
+});
+
 test("Hostliste nennt die Version des Agents, ältere mit Hinweis", async () => {
   await alsPerson("Ben Bonn");
   await p.goto(BASE + "/hosts");

@@ -274,6 +274,11 @@ async function beispieldaten(basis) {
   for (const n of ["srv-app01", "srv-db01"]) await haengtAn(n, "pve01");
   await haengtAn("sw-bonn01", "fw-bonn");
   for (const n of ["srv-bonn01", "drucker-bonn"]) await haengtAn(n, "sw-bonn01");
+  // 1.0.19: Bonn geht über den Core-Switch in Köln ins Netz (Abhängigkeit über
+  // die Mandantengrenze), und der Switch in Bonn steht zusätzlich in der
+  // Gruppe „Netzwerk“ des Hauptmandanten. Ben Bonn sieht davon keine Namen.
+  await haengtAn("fw-bonn", "sw-core01");
+  await api.rufe("PUT", `/api/v1/geraete/${id["sw-bonn01"]}/gruppe-oben`, { mandant_id: haupt, gruppe_id: netz });
 
   // Sensoren der Zentrale (in der Demo von der Simulation beantwortet)
   const sensor = async (g, name, typ, ziel, intervall = 60) =>

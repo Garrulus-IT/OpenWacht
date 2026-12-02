@@ -64,12 +64,43 @@ zuordnen. Wird eine Gruppe mit Inhalt gelöscht, rutschen Geräte und Untergrupp
 zeigen trotzdem den schlimmsten Zustand und die Zahl der Geräte mit Problemen; „Alle aufklappen“ öffnet alle. Welche offen
 sind, merkt sich der Browser.
 
+### Zusätzlich in einer Gruppe des übergeordneten Mandanten (ab 1.0.19)
+
+Ein Gerät eines Untermandanten kann **zusätzlich** in einer Gruppe eines übergeordneten Mandanten stehen, z. B. der
+Switch der Fertigung in der Gruppe „Netzwerk“ der IT. Unter „Gerät bearbeiten“ steht dafür je übergeordnetem Mandanten
+eine Auswahl „Zusätzlich in Gruppe von …“, je Mandant höchstens eine Gruppe. Einstellen darf das, wer im übergeordneten
+Mandanten Gruppen pflegt (Operator oder Admin dort); die Auswahl erscheint in einer Ansicht ab diesem Mandanten mit
+„mit Untermandanten“.
+
+- **Das Gerät bleibt, wo es ist:** Mandant, eigene Gruppe, Rechte, Sensoren und Alarme bleiben beim Untermandanten.
+- **Die Ansicht entscheidet:** Ansichten ab dem übergeordneten Mandanten (Hosts mit Untermandanten, Wandanzeige mit
+  Untermandanten, Desktop-App) zeigen das Gerät in dessen Gruppe, Ansichten des Untermandanten in seiner eigenen. Gibt
+  es mehrere übergeordnete Mandanten mit Gruppe, gilt die des obersten in der Ansicht. Das Gerät steht immer genau
+  einmal im Baum und wird nicht doppelt gezählt.
+- **Der Untermandant erfährt davon nichts:** Wer nur den Untermandanten sieht, sieht weder die Gruppe noch, dass es sie
+  gibt.
+- Wird die Gruppe gelöscht, rutscht das Gerät wie die eigenen eine Ebene höher; auf der obersten Ebene endet die
+  zusätzliche Zuordnung. Zieht das Gerät in einen anderen Mandanten um, bleibt sie nur bei Mandanten, die auch über dem
+  neuen liegen. Im Audit-Log des übergeordneten Mandanten steht `geraet.gruppe_oben`.
+- Per API: `PUT /api/v1/geraete/{id}/gruppe-oben` mit `mandant_id` und `gruppe_id` (leer = herausnehmen).
+
 ## Abhängigkeiten
 
-Unter „Gerät bearbeiten“ kann ein Gerät **von einem Elterngerät abhängen** (z. B. Drucker hinter einem Switch; gleicher
-Mandant, keine Kreise). Ist das Elterngerät nicht erreichbar (Ping kritisch, Agent stumm oder Abfragequelle stumm),
-gibt es für die Geräte darunter keine eigenen Alarme; Hosts zeigt „nicht erreichbar wegen …“. Entwarnungen gehen
-weiter raus.
+Unter „Gerät bearbeiten“ kann ein Gerät **von einem Elterngerät abhängen** (z. B. Drucker hinter einem Switch; keine
+Kreise). Ist das Elterngerät nicht erreichbar (Ping kritisch, Agent stumm oder Abfragequelle stumm), gibt es für die
+Geräte darunter keine eigenen Alarme; Hosts zeigt „nicht erreichbar wegen …“. Entwarnungen gehen weiter raus.
+
+**Über die Mandantengrenze (ab 1.0.19):** Das Elterngerät darf im selben **oder in einem übergeordneten Mandanten**
+liegen, z. B. hängt der Switch der Fertigung am Kernswitch der IT. Fällt der Kernswitch aus, ruhen die Alarme der
+Fertigung dahinter wie bisher. Nicht erlaubt sind die Gegenrichtung (oben hängt von unten ab) und Geräte von
+Geschwistern; das prüft auch die Datenbank.
+
+- Setzen kann es nur, wer beide Geräte sieht, also z. B. ein Admin oder Operator der IT.
+- Wer nur den Untermandanten sieht, liest „hängt ab von einem Gerät des übergeordneten Mandanten“ bzw. „nicht
+  erreichbar wegen eines Geräts des übergeordneten Mandanten“, ohne Namen. Auch der Hinweis „Alarme unterdrückt“ nennt
+  ihm keinen Namen. Ändern oder lösen kann er diese Abhängigkeit nicht; das macht der übergeordnete Mandant.
+- Im Schichtenplan der Topologie hängt das Netz des Untermandanten dann am Gerät oben, wenn die Ansicht beide Mandanten
+  zeigt.
 
 ## In einen anderen Mandanten verschieben
 

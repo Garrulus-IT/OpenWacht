@@ -5,6 +5,18 @@ in German with a translation in brackets. Links point to the [English handbook](
 
 ## Unreleased
 
+- **Devices of sub-tenants at the parent tenant (1.0.19).** A device of a sub-tenant can additionally sit in one group
+  per parent tenant (edit device › “Zusätzlich in Gruppe von …” (additionally in group of …), web and desktop app,
+  migration 0081). Views from the parent tenant show it in that group, views of the sub-tenant in its own; it always
+  appears only once in the tree (Hosts, wall display, desktop app). Tenant, rights and alerts stay with the sub-tenant;
+  the sub-tenant does not see the group above. Audit `geraet.gruppe_oben`, API `PUT /api/v1/geraete/{id}/gruppe-oben`
+  ([chapter 4](handbook/04-hosts.md#additionally-in-a-group-of-the-parent-tenant-from-1019)).
+- **“hängt ab von” (depends on) across the tenant boundary (1.0.19).** A device may depend on a device of a parent
+  tenant, not the other way round and not sideways (database and application check this). If the uplink above fails,
+  the alerts below rest as before. Whoever only sees the sub-tenant reads “wegen eines Geräts des übergeordneten
+  Mandanten” (because of a device of the parent tenant) without a name, also in the notice “Alarme unterdrückt” (alerts
+  suppressed), and cannot change this dependency ([chapter 4](handbook/04-hosts.md#dependencies)).
+
 - **Appearance per tenant and for the installation (1.0.18).** New page Verwaltung › Erscheinungsbild (Administration ›
   Appearance) from the shared module of the family (as in OpenPforte): name, logo, brand colour, sidebar, font, seals,
   favicon, image and note on the login page, footer, name and button colour of alarm mails, fine-tuning of every value.
