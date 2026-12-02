@@ -123,8 +123,9 @@ test("Über die Mandantengrenze: Bonn hängt an Köln, Ben Bonn sieht keine Name
   // Hosts mit Untermandanten: der Switch aus Bonn steht in „Netzwerk“, einmal.
   await p.goto(BASE + "/hosts");
   await p.waitForSelector(".host-baum", { timeout: 30000 });
-  const gruppe = p.locator("li.gruppe", { has: p.locator(".gruppe-kopf .name", { hasText: /^Netzwerk$/ }) });
-  if ((await gruppe.locator(".gruppe-kopf").getAttribute("aria-expanded")) !== "true") await gruppe.locator(".gruppe-kopf").click();
+  // „Netzwerk“ liegt unter „Serverraum“: alles aufklappen.
+  await p.getByRole("button", { name: "Alle aufklappen" }).click();
+  const gruppe = p.locator("li.gruppe", { has: p.locator(":scope > .gruppe-kopf .name", { hasText: /^Netzwerk$/ }) });
   await gruppe.locator(".host-name", { hasText: "sw-bonn01" }).waitFor({ timeout: 10000 });
   assert.equal(await p.locator(".host-name .name", { hasText: /^sw-bonn01$/ }).count(), 1);
 });
