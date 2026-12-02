@@ -175,7 +175,11 @@ psql_db -c "SELECT art, status, datei, von_version, nach_version FROM openwacht.
 [ "$(psql_db -c "SELECT name FROM openwacht.tenants WHERE parent_id IS NULL")" = "Stand vor der Sicherung" ]
 i=0
 until gesund; do i=$((i + 1)); [ $i -lt 90 ] || { dc logs zentrale | tail -20; exit 1; }; sleep 0.5; done
-dc logs traps | grep -q "Trap-Dienst gestartet"
+# Der Trap-Dienst wartet auf das neue Schema und startet dann; nicht sofort.
+i=0
+until dc logs traps 2>/dev/null | grep -q "Trap-Dienst gestartet"; do
+	i=$((i + 1)); [ $i -lt 90 ] || { dc logs traps | tail -20; exit 1; }; sleep 1
+done
 echo "Update: Sicherung vor dem Update, Migration $neu eingespielt, Daten unverändert"
 
 printf '\nAlle Schritte der Docker-Probe bestanden.\n'
