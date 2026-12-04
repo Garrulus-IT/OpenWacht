@@ -313,6 +313,34 @@ var herstellerSaetze = []vorlagenSatz{
 		{"LCOS: VPN-Tunnel", "snmp_oid", `{"oid":"1.3.6.1.4.1.2356.11.1.26.4.0"}`, "lcsStatusVpnTunnel: aufgebaute VPN-Tunnel (nur Anzeige; Untergrenze selbst setzen)", 300},
 		{"LCOS: Firmware", "snmp_oid", `{"oid":"1.3.6.1.4.1.2356.11.1.47.9.0","text_zeigen":true}`, "lcsStatusHardwareInfoSwVersion (nur Anzeige)", 3600},
 	})),
+	// 1.0.20: LANCOM-Router mit VDSL/G.fast und Mobilfunk (Philipp, 04.12.2026: 1803VA,
+	// 1926VAG, 1936VAG, auch mit 4G/5G). Ältere Geräte führen den DSL-Status unter
+	// Status/VDSL (2356.11.1.75), neuere unter Status/xDSL/VDSL2 (2356.11.1.99.3); deshalb
+	// beide, „fehlt: OK“. Zuordnung über den Modellnamen in der Systembeschreibung.
+	mitHersteller("LANCOM", newSetModelle("satz-lancom-dsl", "LANCOM VDSL-Router (1803VA, 1926VAG, 1936VAG)", "LANCOM-Router mit VDSL/G.fast: Leitung synchron (Showtime) und Datenrate. Zusammen mit „LANCOM Router/Gateways (LCOS)“ anwenden. Ältere Firmware meldet die Leitung unter Status/VDSL, neuere unter Status/xDSL; was fehlt, bleibt ohne Alarm. OIDs aus der MIB des Herstellers, an keinem Gerät gemessen.", []string{"1803VA", "1926VAG", "1936VAG"}, []satzEintrag{
+		{"LANCOM: DSL synchron", "snmp_oid", `{"oid":"1.3.6.1.4.1.2356.11.1.99.3.1.0","gleich":"5","fehlt_ok":true}`, "lcsStatusXdslVdsl2LineState 5 = Showtime (neuere Firmware)", 60},
+		{"LANCOM: DSL synchron (alt)", "snmp_oid", `{"oid":"1.3.6.1.4.1.2356.11.1.75.1.0","gleich":"5","fehlt_ok":true}`, "lcsStatusVdslLineState 5 = Showtime (ältere Firmware)", 60},
+		{"LANCOM: DSL Datenrate empfangen", "snmp_oid", `{"oid":"1.3.6.1.4.1.2356.11.1.99.3.5.0","faktor":1000,"einheit":"bit/s","fehlt_ok":true}`, "lcsStatusXdslVdsl2DataRateDownstreamKbps in kbit/s, angezeigt in bit/s; Untergrenze selbst setzen", 300},
+	})),
+	mitHersteller("LANCOM", newSetModelle("satz-lancom-mobilfunk", "LANCOM Mobilfunk-Router (4G/5G)", "LANCOM-Router mit LTE- oder 5G-Modem (z. B. 1926VAG-4G, 1936VAG-5G, 1803VA-5G): Empfang, RSRP, Netz. Zusammen mit „LANCOM Router/Gateways (LCOS)“ anwenden. RSRP gibt es ab LCOS 10.80. OIDs aus der MIB des Herstellers, an keinem Gerät gemessen; Schwellen sind eine Vorbelegung.", []string{"-4G", "-5G"}, []satzEintrag{
+		{"LANCOM: Mobilfunk Empfang", "snmp_oid", `{"oid":"1.3.6.1.4.1.2356.11.1.49.6.0","einheit":"dBm","warnung_unter":-95,"kritisch_unter":-105}`, "lcsStatusModemMobileSignalDbm", 300},
+		{"LANCOM: Mobilfunk RSRP", "snmp_oid", `{"oid":"1.3.6.1.4.1.2356.11.1.49.51.0","einheit":"dBm","warnung_unter":-105,"kritisch_unter":-115,"fehlt_ok":true}`, "lcsStatusModemMobileRsrp (ab LCOS 10.80)", 300},
+		{"LANCOM: Mobilfunknetz", "snmp_oid", `{"oid":"1.3.6.1.4.1.2356.11.1.49.8.0","text_zeigen":true}`, "lcsStatusModemMobileNetwork (nur Anzeige)", 3600},
+		{"LANCOM: Mobilfunk Temperatur", "snmp_oid", `{"oid":"1.3.6.1.4.1.2356.11.1.49.18.0","einheit":"°C","warnung_ueber":75,"kritisch_ueber":85,"fehlt_ok":true}`, "lcsStatusModemMobileTemperatureDegc", 300},
+	})),
+	// 1.0.20: LANCOM R&S Unified Firewall (LCOS FX). Eine eigene MIB ist nicht belegt;
+	// CPU, Speicher und Platten liest OpenWacht über HOST-RESOURCES von selbst.
+	mitHersteller("LANCOM", newSetModelle("satz-lancom-uf", "LANCOM Unified Firewall (LCOS FX)", "LANCOM R&S Unified Firewall wie UF-760 mit LCOS FX: Weboberfläche und ihr Zertifikat. CPU, Speicher und Platten kommen über die SNMP-Abfrage des Geräts. Port 3438 ist die Vorgabe der Weboberfläche (ungeprüft). Vorlage, an keinem Gerät gemessen.", []string{"UF-", "LCOS FX", "Unified Firewall"}, []satzEintrag{
+		{"UF: Weboberfläche (Port 3438)", "tcp", `{"host":"{adresse}","port":3438}`, "Weboberfläche erreichbar", 300},
+		{"UF: Zertifikat Weboberfläche", "tls", `{"host":"{adresse}","port":3438,"warnung_tage":30,"kritisch_tage":14}`, "Zertifikat der Weboberfläche", 3600},
+	})),
+	// 1.0.20: pfSense und OPNsense mit dem eingebauten bsnmpd (BEGEMOT-PF-MIB). Mit dem
+	// net-snmp-Plugin von OPNsense fehlen die pf-Werte; deshalb „fehlt: OK“ bis auf „pf läuft“.
+	mitHersteller("pfSense / OPNsense", newSetModelle("satz-pfsense-opnsense", "pfSense / OPNsense", "pfSense und OPNsense (FreeBSD): Paketfilter läuft, Zustandstabelle. Braucht den eingebauten SNMP-Dienst (bsnmpd) mit pf-Modul; das net-snmp-Plugin von OPNsense liefert die pf-Werte nicht. CPU, Speicher und Platten kommen über die SNMP-Abfrage des Geräts. OIDs aus der MIB, an keinem Gerät gemessen; Schwellen sind eine Vorbelegung.", []string{"pfSense", "OPNsense", "FreeBSD"}, []satzEintrag{
+		{"pf: Paketfilter läuft", "snmp_oid", `{"oid":"1.3.6.1.4.1.12325.1.200.1.1.1.0","gleich":"1"}`, "pfStatusRunning 1 = an", 60},
+		{"pf: Zustände", "snmp_oid", `{"oid":"1.3.6.1.4.1.12325.1.200.1.3.1.0","fehlt_ok":true}`, "pfStateTableCount (nur Anzeige; Obergrenze nach pf: Zustände höchstens setzen)", 300},
+		{"pf: Zustände höchstens", "snmp_oid", `{"oid":"1.3.6.1.4.1.12325.1.200.1.5.1.0","fehlt_ok":true}`, "pfLimitsStates, eingestellte Grenze (nur Anzeige)", 3600},
+	})),
 	mitHersteller("Cisco", newSetModelle("satz-cisco-wlc", "Cisco WLC (AireOS)", "Cisco Wireless LAN Controller mit AireOS (AIRESPACE-MIBs). Catalyst 9800 mit IOS-XE siehe „Cisco Catalyst/ISR“. OIDs aus der MIB des Herstellers, an keinem Gerät gemessen; Schwellen sind eine Vorbelegung.", []string{"1.3.6.1.4.1.14179.", "Cisco Controller"}, []satzEintrag{
 		{"WLC: CPU", "snmp_oid", `{"oid":"1.3.6.1.4.1.14179.1.1.5.1.0","einheit":"%","warnung_ueber":80,"kritisch_ueber":95}`, "agentCurrentCPUUtilization", 60},
 		{"WLC: Access Points", "snmp_oid", `{"oid":"1.3.6.1.4.1.14179.2.2.1.1.6","zusammenfassung":"anzahl_gleich","vergleichswert":1}`, "bsnAPOperationStatus 1 = verbunden: Zahl der APs (Untergrenze selbst setzen)", 300},

@@ -17,8 +17,9 @@ import (
 // Jeder Sensor eines eingebauten Satzes ist ein gültiges Vorlagenziel.
 func TestVorlagensaetzeGueltig(t *testing.T) {
 	seen := map[string]bool{}
-	// 25 bis 1.0.16, dazu 70 nach Herstellern (1.0.17)
-	if len(builtinSets) != 95 {
+	// 25 bis 1.0.16, dazu 70 nach Herstellern (1.0.17), 4 in 1.0.20 (LANCOM DSL,
+	// Mobilfunk, Unified Firewall; pfSense/OPNsense)
+	if len(builtinSets) != 99 {
 		t.Fatalf("Sätze: %d", len(builtinSets))
 	}
 	swyxSet, _ := builtinSet("satz-swyx")

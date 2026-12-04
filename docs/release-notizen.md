@@ -12,6 +12,11 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
   Omada bei LLDP und ARP. Bisher brach die Abfrage der Tabelle ab, die Topologie blieb leer und „OIDs auslesen“ endete
   dort. Jetzt folgen Zentrale, Sammler und Werkzeug der Reihenfolge des Geräts (wie `snmpwalk -Cc`); erst eine OID, die
   doppelt kommt, gilt als Schleife.
+- **Vier neue Vorlagensätze (1.0.20).** „LANCOM VDSL-Router (1803VA, 1926VAG, 1936VAG)“ mit Leitung synchron und
+  Datenrate (Status/VDSL und Status/xDSL), „LANCOM Mobilfunk-Router (4G/5G)“ mit Empfang, RSRP, Netz und
+  Modemtemperatur, „LANCOM Unified Firewall (LCOS FX)“ mit Weboberfläche und Zertifikat (z. B. UF-760) sowie
+  „pfSense / OPNsense“ mit Paketfilter und Zustandstabelle (BEGEMOT-PF-MIB über bsnmpd). OIDs aus den MIBs, an
+  keinem Gerät gemessen.
 - **TP-Link-Satz nur für Switche (1.0.20).** „TP-Link JetStream/Omada“ gilt jetzt nur für sysObjectID
   `1.3.6.1.4.1.11863.5.x`. Omada-Access-Points (`11863.3.x`) bekamen ihn bisher auch, liefern aber keinen der Werte.
 - **Geräte von Untermandanten beim Obermandanten (1.0.19).** Ein Gerät eines Untermandanten kann zusätzlich in einer

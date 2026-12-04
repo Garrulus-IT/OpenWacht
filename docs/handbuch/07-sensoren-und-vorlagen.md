@@ -170,7 +170,7 @@ die Marke „angepasst“.
 
 ## Vorlagensätze
 
-Ein **Vorlagensatz** legt mehrere Sensoren für eine Anwendung auf einmal an. Eingebaut sind 95 Sätze (ab 1.0.17),
+Ein **Vorlagensatz** legt mehrere Sensoren für eine Anwendung auf einmal an. Eingebaut sind 99 Sätze (95 ab 1.0.17, 4 neu in 1.0.20),
 nach Hersteller geordnet: für Windows-Server und Anwendungen über den Agent, für den NetScaler, für LANCOM- und
 Aruba-Switche sowie für die gängigen Hersteller über SNMP (siehe unten „Sätze nach Herstellern“). Jeder Sensor heißt „Satz: …“ und merkt sich den
 Satz als Herkunft.
@@ -302,13 +302,14 @@ Vorlagensätze“.
 | iXsystems | TrueNAS (CORE/SCALE) |
 | Juniper Networks | Juniper (Junos) |
 | Kemp (Progress) | Kemp/Progress LoadMaster |
-| LANCOM | LANCOM Router/Gateways (LCOS) |
+| LANCOM | LANCOM Router/Gateways (LCOS), LANCOM VDSL-Router (1803VA, 1926VAG, 1936VAG), LANCOM Mobilfunk-Router (4G/5G), LANCOM Unified Firewall (LCOS FX) |
 | Lenovo | Lenovo ThinkSystem (XCC) |
 | Meinberg | Meinberg LANTIME |
 | MikroTik | MikroTik (RouterOS) |
 | Netgear | Netgear Smart/Managed (M4250, M4300, GS7xx) |
 | Palo Alto Networks | Palo Alto PAN-OS |
 | Peplink | Peplink/Pepwave (Balance, MAX) |
+| pfSense / OPNsense | pfSense / OPNsense |
 | QNAP | QNAP NAS (QTS/QuTS) |
 | Raritan (Legrand) | Raritan PX2/PX3 PDU |
 | Rittal | Rittal CMC III |

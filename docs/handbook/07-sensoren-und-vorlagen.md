@@ -170,7 +170,7 @@ under another name is no longer needed. The row stays in its place and carries t
 
 ## Template sets
 
-A **template set** creates several sensors for one application at once. 95 sets are built in (from 1.0.17), ordered by
+A **template set** creates several sensors for one application at once. 99 sets are built in (95 from 1.0.17, 4 new in 1.0.20), ordered by
 manufacturer: for Windows servers and applications through the agent, for the NetScaler, for LANCOM and Aruba switches
 and for the common manufacturers over SNMP (see “Sets by manufacturer” below). Each sensor is called “Satz: …” and remembers the set as its
 origin.
@@ -300,13 +300,14 @@ distribution units (PDU), cooling units, data-centre and industrial switches, st
 | iXsystems | TrueNAS (CORE/SCALE) |
 | Juniper Networks | Juniper (Junos) |
 | Kemp (Progress) | Kemp/Progress LoadMaster |
-| LANCOM | LANCOM Router/Gateways (LCOS) |
+| LANCOM | LANCOM Router/Gateways (LCOS), LANCOM VDSL-Router (1803VA, 1926VAG, 1936VAG), LANCOM Mobilfunk-Router (4G/5G), LANCOM Unified Firewall (LCOS FX) |
 | Lenovo | Lenovo ThinkSystem (XCC) |
 | Meinberg | Meinberg LANTIME |
 | MikroTik | MikroTik (RouterOS) |
 | Netgear | Netgear Smart/Managed (M4250, M4300, GS7xx) |
 | Palo Alto Networks | Palo Alto PAN-OS |
 | Peplink | Peplink/Pepwave (Balance, MAX) |
+| pfSense / OPNsense | pfSense / OPNsense |
 | QNAP | QNAP NAS (QTS/QuTS) |
 | Raritan (Legrand) | Raritan PX2/PX3 PDU |
 | Rittal | Rittal CMC III |

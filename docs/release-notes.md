@@ -13,6 +13,11 @@ in German with a translation in brackets. Links point to the [English handbook](
   ARP. Previously reading the table stopped, the topology stayed empty and “OIDs auslesen” (read OIDs) ended there. The
   central server, collectors and the tool now follow the device's order (like `snmpwalk -Cc`); only an OID returned
   twice counts as a loop.
+- **Four new template sets (1.0.20).** “LANCOM VDSL-Router (1803VA, 1926VAG, 1936VAG)” with line in sync and data
+  rate (Status/VDSL and Status/xDSL), “LANCOM Mobilfunk-Router (4G/5G)” (cellular routers) with signal, RSRP, network
+  and modem temperature, “LANCOM Unified Firewall (LCOS FX)” with web interface and certificate (e.g. UF-760) and
+  “pfSense / OPNsense” with packet filter and state table (BEGEMOT-PF-MIB via bsnmpd). OIDs from the MIBs, not
+  measured on any device.
 - **TP-Link set for switches only (1.0.20).** “TP-Link JetStream/Omada” now applies only to sysObjectID
   `1.3.6.1.4.1.11863.5.x`. Omada access points (`11863.3.x`) used to get it too but provide none of its values.
 - **Devices of sub-tenants at the parent tenant (1.0.19).** A device of a sub-tenant can additionally sit in one group
