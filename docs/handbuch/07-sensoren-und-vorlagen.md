@@ -170,7 +170,7 @@ die Marke „angepasst“.
 
 ## Vorlagensätze
 
-Ein **Vorlagensatz** legt mehrere Sensoren für eine Anwendung auf einmal an. Eingebaut sind 99 Sätze (95 ab 1.0.17, 4 neu in 1.0.20),
+Ein **Vorlagensatz** legt mehrere Sensoren für eine Anwendung auf einmal an. Eingebaut sind 104 Sätze (95 ab 1.0.17, 9 neu in 1.0.20),
 nach Hersteller geordnet: für Windows-Server und Anwendungen über den Agent, für den NetScaler, für LANCOM- und
 Aruba-Switche sowie für die gängigen Hersteller über SNMP (siehe unten „Sätze nach Herstellern“). Jeder Sensor heißt „Satz: …“ und merkt sich den
 Satz als Herkunft.
@@ -320,7 +320,7 @@ Vorlagensätze“.
 | Stormshield | Stormshield SNS |
 | Supermicro | Supermicro (BMC) |
 | Synology | Synology NAS (DSM) |
-| TP-Link | TP-Link JetStream/Omada |
+| TP-Link | TP-Link JetStream/Omada, TP-Link Omada SX3016F, TP-Link Omada SG3428XPP-M2, TP-Link Omada SG3210XHP-M2, TP-Link Omada Access Point (EAP), TP-Link Omada Controller (OC300/OC400) |
 | Ubiquiti | Ubiquiti EdgeSwitch/UniFi Switch |
 | Vertiv | Geist Watchdog/Environet (Vertiv), Vertiv Geist PDU (rPDU), Vertiv Liebert (Klima, USV, PDU) |
 | VMware (Broadcom) | VMware ESXi |

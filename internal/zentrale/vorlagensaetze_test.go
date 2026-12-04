@@ -17,9 +17,10 @@ import (
 // Jeder Sensor eines eingebauten Satzes ist ein gültiges Vorlagenziel.
 func TestVorlagensaetzeGueltig(t *testing.T) {
 	seen := map[string]bool{}
-	// 25 bis 1.0.16, dazu 70 nach Herstellern (1.0.17), 4 in 1.0.20 (LANCOM DSL,
-	// Mobilfunk, Unified Firewall; pfSense/OPNsense)
-	if len(builtinSets) != 99 {
+	// 25 bis 1.0.16, dazu 70 nach Herstellern (1.0.17), 9 in 1.0.20 (LANCOM DSL,
+	// Mobilfunk, Unified Firewall; pfSense/OPNsense; Omada SX3016F, SG3428XPP-M2,
+	// SG3210XHP-M2, EAP, Controller)
+	if len(builtinSets) != 104 {
 		t.Fatalf("Sätze: %d", len(builtinSets))
 	}
 	swyxSet, _ := builtinSet("satz-swyx")
@@ -319,8 +320,11 @@ func TestVorlagensaetzeHersteller(t *testing.T) {
 		}
 	}
 	for _, set := range herstellerSaetze {
-		if !strings.Contains(set.Notiz, "an keinem Gerät gemessen") {
-			t.Errorf("%s: Notiz sagt nicht, dass nichts gemessen ist", set.ID)
+		// Die Notiz nennt den Messstand: „an keinem Gerät gemessen“ oder, ab 1.0.20 bei
+		// teils gemessenen Sätzen (Omada), was gemessen ist und was nicht.
+		if !strings.Contains(set.Notiz, "an keinem Gerät gemessen") &&
+			!(strings.Contains(set.Notiz, "gemessen") && (strings.Contains(set.Notiz, "ungemessen") || strings.Contains(set.Notiz, "ungeprüft"))) {
+			t.Errorf("%s: Notiz sagt nicht, was gemessen ist", set.ID)
 		}
 		privat := false
 		for _, v := range set.Sensoren {

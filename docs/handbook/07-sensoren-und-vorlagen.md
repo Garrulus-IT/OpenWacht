@@ -170,7 +170,7 @@ under another name is no longer needed. The row stays in its place and carries t
 
 ## Template sets
 
-A **template set** creates several sensors for one application at once. 99 sets are built in (95 from 1.0.17, 4 new in 1.0.20), ordered by
+A **template set** creates several sensors for one application at once. 104 sets are built in (95 from 1.0.17, 9 new in 1.0.20), ordered by
 manufacturer: for Windows servers and applications through the agent, for the NetScaler, for LANCOM and Aruba switches
 and for the common manufacturers over SNMP (see “Sets by manufacturer” below). Each sensor is called “Satz: …” and remembers the set as its
 origin.
@@ -318,7 +318,7 @@ distribution units (PDU), cooling units, data-centre and industrial switches, st
 | Stormshield | Stormshield SNS |
 | Supermicro | Supermicro (BMC) |
 | Synology | Synology NAS (DSM) |
-| TP-Link | TP-Link JetStream/Omada |
+| TP-Link | TP-Link JetStream/Omada, TP-Link Omada SX3016F, TP-Link Omada SG3428XPP-M2, TP-Link Omada SG3210XHP-M2, TP-Link Omada Access Point (EAP), TP-Link Omada Controller (OC300/OC400) |
 | Ubiquiti | Ubiquiti EdgeSwitch/UniFi Switch |
 | Vertiv | Geist Watchdog/Environet (Vertiv), Vertiv Geist PDU (rPDU), Vertiv Liebert (Klima, USV, PDU) |
 | VMware (Broadcom) | VMware ESXi |

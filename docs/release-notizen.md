@@ -12,6 +12,11 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
   Omada bei LLDP und ARP. Bisher brach die Abfrage der Tabelle ab, die Topologie blieb leer und „OIDs auslesen“ endete
   dort. Jetzt folgen Zentrale, Sammler und Werkzeug der Reihenfolge des Geräts (wie `snmpwalk -Cc`); erst eine OID, die
   doppelt kommt, gilt als Schleife.
+- **Omada-Sätze (1.0.20).** Je ein Satz für SX3016F, SG3428XPP-M2 und SG3210XHP-M2 (CPU, Speicher, bei PoE-Modellen
+  Leistung, Reserve und höchster Port), für die Omada-Access-Points (Uplink eth0, seine Geschwindigkeit,
+  Weboberfläche) und für den Omada-Controller OC300/OC400 (Port 29814 der Geräteverwaltung, Weboberfläche, Zertifikat).
+  Der Satz „TP-Link JetStream/Omada“ bekommt die PoE-Reserve. sysObjectID und die Werte der Access Points sind an
+  Geräten gemessen, die privaten TP-Link-Werte nicht.
 - **Vier neue Vorlagensätze (1.0.20).** „LANCOM VDSL-Router (1803VA, 1926VAG, 1936VAG)“ mit Leitung synchron und
   Datenrate (Status/VDSL und Status/xDSL), „LANCOM Mobilfunk-Router (4G/5G)“ mit Empfang, RSRP, Netz und
   Modemtemperatur, „LANCOM Unified Firewall (LCOS FX)“ mit Weboberfläche und Zertifikat (z. B. UF-760) sowie

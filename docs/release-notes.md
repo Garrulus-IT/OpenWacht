@@ -13,6 +13,11 @@ in German with a translation in brackets. Links point to the [English handbook](
   ARP. Previously reading the table stopped, the topology stayed empty and “OIDs auslesen” (read OIDs) ended there. The
   central server, collectors and the tool now follow the device's order (like `snmpwalk -Cc`); only an OID returned
   twice counts as a loop.
+- **Omada sets (1.0.20).** One set each for SX3016F, SG3428XPP-M2 and SG3210XHP-M2 (CPU, memory, for PoE models
+  power, reserve and highest port), for Omada access points (uplink eth0, its speed, web interface) and for the Omada
+  controller OC300/OC400 (device management port 29814, web interface, certificate). The set “TP-Link JetStream/Omada”
+  gains the PoE reserve. sysObjectID and the access point values were measured on devices, the private TP-Link values
+  were not.
 - **Four new template sets (1.0.20).** “LANCOM VDSL-Router (1803VA, 1926VAG, 1936VAG)” with line in sync and data
   rate (Status/VDSL and Status/xDSL), “LANCOM Mobilfunk-Router (4G/5G)” (cellular routers) with signal, RSRP, network
   and modem temperature, “LANCOM Unified Firewall (LCOS FX)” with web interface and certificate (e.g. UF-760) and

@@ -282,6 +282,27 @@ var herstellerSaetze = []vorlagenSatz{
 		{"TP-Link: Speicher", "snmp_oid", `{"oid":"1.3.6.1.4.1.11863.6.4.1.2.1.1.2","zusammenfassung":"maximum","einheit":"%","warnung_ueber":85,"kritisch_ueber":95}`, "tpSysMonitorMemoryUtilization", 300},
 		{"TP-Link: PoE-Leistung", "snmp_oid", `{"oid":"1.3.6.1.4.1.11863.6.56.1.1.1.3.0","faktor":0.1,"einheit":"W","fehlt_ok":true}`, "tpSystemPowerConsumption in 0,1 W (nur Anzeige)", 300},
 		{"TP-Link: PoE-Ports im Fehler", "snmp_oid", `{"oid":"1.3.6.1.2.1.105.1.1.1.6","zusammenfassung":"anzahl_gleich","vergleichswert":4,"warnung_ueber":0}`, "pethPsePortDetectionStatus 4 = fault", 300},
+		{"TP-Link: PoE-Reserve", "snmp_oid", `{"oid":"1.3.6.1.4.1.11863.6.56.1.1.1.4.0","faktor":0.1,"einheit":"W","warnung_unter":30,"kritisch_unter":10,"fehlt_ok":true}`, "tpSystemPowerRemain in 0,1 W: noch verfügbare PoE-Leistung", 300},
+	})),
+	// 1.0.20: Omada-Modelle (Philipp, 04.12.2026). sysObjectID an je einem Gerät gemessen
+	// (Bericht OIDs TP-Link Omada); die privaten Werte stammen aus TPLINK-SYSMONITOR-MIB und
+	// TPLINK-POWER-OVER-ETHERNET-MIB, ungemessen, weil das Lesen vor 11863 abbrach.
+	mitHersteller("TP-Link", newSetModelle("satz-tplink-sx3016f", "TP-Link Omada SX3016F", "Omada-Aggregations-Switch SX3016F (16 × 10G SFP+, ohne PoE), sysObjectID 11863.5.354 gemessen. CPU und Speicher aus TPLINK-SYSMONITOR-MIB, ungemessen. 10G-Ports melden ifSpeed als Höchstwert; die Geschwindigkeit kommt aus ifHighSpeed.", []string{"1.3.6.1.4.1.11863.5.354"}, tplinkOmadaSwitch(false))),
+	mitHersteller("TP-Link", newSetModelle("satz-tplink-sg3428xpp-m2", "TP-Link Omada SG3428XPP-M2", "Omada-Switch SG3428XPP-M2 (24 × 2,5G PoE++, 4 × 10G SFP+), sysObjectID 11863.5.402 gemessen. CPU, Speicher und PoE aus den TP-Link-MIBs, ungemessen; Schwellen sind eine Vorbelegung.", []string{"1.3.6.1.4.1.11863.5.402"}, tplinkOmadaSwitch(true))),
+	mitHersteller("TP-Link", newSetModelle("satz-tplink-sg3210xhp-m2", "TP-Link Omada SG3210XHP-M2", "Omada-Switch SG3210XHP-M2 (8 × 2,5G PoE+, 2 × 10G SFP+), sysObjectID 11863.5.398 gemessen. CPU, Speicher und PoE aus den TP-Link-MIBs, ungemessen; Schwellen sind eine Vorbelegung.", []string{"1.3.6.1.4.1.11863.5.398"}, tplinkOmadaSwitch(true))),
+	// 1.0.20: Omada-Access-Points (EAP772, EAP723 gemessen): nur Standard-MIBs, keine
+	// CPU, kein Funk. eth0 ist bei beiden ifIndex 6 und läuft mit 2,5 Gbit/s; Port 443 lauscht.
+	mitHersteller("TP-Link", newSetModelle("satz-tplink-eap", "TP-Link Omada Access Point (EAP)", "Omada-Access-Points wie EAP772 und EAP723 (sysObjectID 11863.3.x, gemessen). Sie liefern über SNMP keine CPU, keinen Speicher und keine Funkwerte; überwacht werden Uplink, seine Geschwindigkeit und die Weboberfläche. Alle Werte an EAP772 und EAP723 gemessen (eth0 = ifIndex 6); andere Modelle ungeprüft.", []string{"1.3.6.1.4.1.11863.3."}, []satzEintrag{
+		{"EAP: Uplink eth0", "snmp_oid", `{"oid":"1.3.6.1.2.1.2.2.1.8.6","gleich":"1"}`, "ifOperStatus von eth0 (ifIndex 6) 1 = up", 60},
+		{"EAP: Uplink-Geschwindigkeit", "snmp_oid", `{"oid":"1.3.6.1.2.1.2.2.1.5.6","einheit":"bit/s","warnung_unter":1000000000}`, "ifSpeed von eth0; Warnung unter 1 Gbit/s (2,5G-Uplink nur mit 100 M oder 1 G ausgehandelt)", 300},
+		{"EAP: Weboberfläche (Port 443)", "tcp", `{"host":"{adresse}","port":443}`, "lauscht auf allen Adressen (gemessen)", 300},
+	})),
+	// 1.0.20: Omada-Hardware-Controller OC300. Nicht ausgelesen; die APs halten eine
+	// TCP-Verbindung zum Controller auf Port 29814 (gemessen an EAP772 und EAP723).
+	mitHersteller("TP-Link", newSet("satz-tplink-oc300", "TP-Link Omada Controller (OC300/OC400)", "Omada-Hardware-Controller: Weboberfläche und der Port, über den die Geräte verwaltet werden. Port 29814 zeigten die Access Points als Verbindung zum Controller (gemessen); Port 443 der Weboberfläche ist die Vorgabe (ungeprüft).", []satzEintrag{
+		{"Omada: Geräteverwaltung (Port 29814)", "tcp", `{"host":"{adresse}","port":29814}`, "Geräte melden sich hier beim Controller", 60},
+		{"Omada: Weboberfläche (Port 443)", "tcp", `{"host":"{adresse}","port":443}`, "Weboberfläche erreichbar", 300},
+		{"Omada: Zertifikat Weboberfläche", "tls", `{"host":"{adresse}","port":443,"warnung_tage":30,"kritisch_tage":14}`, "Zertifikat der Weboberfläche", 3600},
 	})),
 	mitHersteller("Huawei / xFusion", newSetModelle("satz-huawei-vrp", "Huawei (VRP)", "Huawei-Switche (S-Serie, CloudEngine) und -Router mit VRP (HUAWEI-ENTITY-EXTENT-MIB). OIDs aus der MIB des Herstellers, an keinem Gerät gemessen; Schwellen sind eine Vorbelegung.", []string{"1.3.6.1.4.1.2011.2."}, []satzEintrag{
 		{"Huawei: CPU", "snmp_oid", `{"oid":"1.3.6.1.4.1.2011.5.25.31.1.1.1.1.5","zusammenfassung":"maximum","einheit":"%","warnung_ueber":80,"kritisch_ueber":95}`, "hwEntityCpuUsage, höchstes Modul", 60},
@@ -507,4 +528,20 @@ var herstellerSaetze = []vorlagenSatz{
 		{"Peplink: WAN getrennt", "snmp_oid", `{"oid":"1.3.6.1.4.1.23695.2.1.2.1.3","zusammenfassung":"anzahl_gleich","vergleichswert":2,"warnung_ueber":0}`, "wanState 2 = getrennt (1 = abgeschaltet zählt nicht)", 60},
 		{"Peplink: WAN verbunden", "snmp_oid", `{"oid":"1.3.6.1.4.1.23695.2.1.2.1.3","zusammenfassung":"anzahl_gleich","vergleichswert":3,"kritisch_unter":1}`, "wanState 3 = verbunden; keine Leitung verbunden = kritisch", 60},
 	})),
+}
+
+// tplinkOmadaSwitch (1.0.20): Sensoren der Omada-Switche; poe: mit PoE-Werten.
+func tplinkOmadaSwitch(poe bool) []satzEintrag {
+	out := []satzEintrag{
+		{"Omada: CPU", "snmp_oid", `{"oid":"1.3.6.1.4.1.11863.6.4.1.1.1.1.4","zusammenfassung":"maximum","einheit":"%","warnung_ueber":80,"kritisch_ueber":95}`, "tpSysMonitorCpu5Minutes, höchste Einheit", 300},
+		{"Omada: Speicher", "snmp_oid", `{"oid":"1.3.6.1.4.1.11863.6.4.1.2.1.1.2","zusammenfassung":"maximum","einheit":"%","warnung_ueber":85,"kritisch_ueber":95}`, "tpSysMonitorMemoryUtilization, höchste Einheit", 300},
+	}
+	if poe {
+		out = append(out,
+			satzEintrag{"Omada: PoE-Leistung", "snmp_oid", `{"oid":"1.3.6.1.4.1.11863.6.56.1.1.1.3.0","faktor":0.1,"einheit":"W","fehlt_ok":true}`, "tpSystemPowerConsumption in 0,1 W (nur Anzeige)", 300},
+			satzEintrag{"Omada: PoE-Reserve", "snmp_oid", `{"oid":"1.3.6.1.4.1.11863.6.56.1.1.1.4.0","faktor":0.1,"einheit":"W","warnung_unter":30,"kritisch_unter":10,"fehlt_ok":true}`, "tpSystemPowerRemain in 0,1 W: noch verfügbare PoE-Leistung", 300},
+			satzEintrag{"Omada: PoE höchster Port", "snmp_oid", `{"oid":"1.3.6.1.4.1.11863.6.56.1.1.2.1.1.7","zusammenfassung":"maximum","faktor":0.1,"einheit":"W"}`, "tpPoePower je Port in 0,1 W, höchster Port (nur Anzeige)", 300},
+		)
+	}
+	return out
 }
