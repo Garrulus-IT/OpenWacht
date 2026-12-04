@@ -63,6 +63,9 @@ type Agent struct {
 	loop string
 	// Fehlerbild: Antworten mit diesen OIDs bleiben aus (Gerät hängt an einem Wert)
 	stumm map[string]bool
+	// Fehlerbild: Die pdus kommen in der übergebenen Reihenfolge statt in
+	// OID-Ordnung (z. B. LLDP und ARP bei TP-Link Omada)
+	unsortiert bool
 }
 
 // Stumm: Anfragen, deren Antwort oid enthielte, bleiben unbeantwortet.
@@ -83,6 +86,23 @@ func New(t *testing.T, community string, pdus ...gosnmp.SnmpPDU) *Agent {
 // NewLoop: wie New, aber GETNEXT/GETBULK liefern immer loop (kaputtes Gerät).
 func NewLoop(t *testing.T, community, loop string, pdus ...gosnmp.SnmpPDU) *Agent {
 	return start(t, "127.0.0.1:0", community, loop, pdus...)
+}
+
+// NewUnsortiert: wie New, aber GETNEXT/GETBULK liefern die pdus in der
+// übergebenen Reihenfolge, nicht in OID-Ordnung (Geräte wie TP-Link Omada).
+func NewUnsortiert(t *testing.T, community string, pdus ...gosnmp.SnmpPDU) *Agent {
+	f := start(t, "127.0.0.1:0", community, "", pdus...)
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.unsortiert = true
+	f.sorted = f.sorted[:0]
+	for _, k := range []string{sysDescr, sysObjectID, sysUpTime, sysName} {
+		f.sorted = append(f.sorted, k)
+	}
+	for _, p := range pdus {
+		f.sorted = append(f.sorted, p.Name)
+	}
+	return f
 }
 
 // NewOn: wie New, auf einer festen Adresse.
@@ -129,6 +149,22 @@ func (f *Agent) Port() uint16 { return uint16(f.conn.LocalAddr().(*net.UDPAddr).
 
 func (f *Agent) next(oid string) (gosnmp.SnmpPDU, bool) {
 	oid = strings.TrimPrefix(oid, ".")
+	if f.unsortiert {
+		for i, k := range f.sorted {
+			if k == oid {
+				if i+1 < len(f.sorted) {
+					return f.values[f.sorted[i+1]], true
+				}
+				return gosnmp.SnmpPDU{}, false
+			}
+		}
+		// Einstieg in eine Tabelle: deren erste Zeile in Gerätereihenfolge
+		for _, k := range f.sorted {
+			if strings.HasPrefix(k, oid+".") {
+				return f.values[k], true
+			}
+		}
+	}
 	for _, k := range f.sorted {
 		if oidAfter(k, oid) {
 			return f.values[k], true

@@ -5,7 +5,8 @@
 //
 // Community und v3-Passwörter verlassen die Zentrale nie wieder: Die Liste
 // sagt nur, ob Zugangsdaten gespeichert sind. Einrichten, ändern und
-// entfernen dürfen nur Admins. SNMPv3 nur mit authPriv (SHA, AES).
+// entfernen dürfen nur Admins. SNMPv3 nur mit authPriv (SHA, AES; MD5 und DES
+// nur für Geräte, die nichts anderes können, als „schwach“ gekennzeichnet).
 
 import { useEffect, useState, type FormEvent } from "react";
 import {
@@ -39,6 +40,7 @@ export const authText: Record<string, string> = {
   sha256: "SHA-256",
   sha384: "SHA-384",
   sha512: "SHA-512",
+  md5: "MD5",
 };
 export const privText: Record<string, string> = {
   aes: "AES-128",
@@ -46,7 +48,16 @@ export const privText: Record<string, string> = {
   aes256: "AES-256",
   aes192c: "AES-192 (Cisco/Reeder)",
   aes256c: "AES-256 (Cisco/Reeder)",
+  des: "DES",
 };
+
+// MD5 und DES (1.0.20): erlaubt für Geräte, die nichts anderes können
+// (z. B. Access Points), aber schwach; die Oberfläche sagt das überall.
+export function v3Schwach(auth: string | null | undefined, priv: string | null | undefined) {
+  return auth === "md5" || priv === "des";
+}
+export const schwachText =
+  "MD5 und DES sind veraltet: Wer den Verkehr mitschneidet, kann DES mit vertretbarem Aufwand entschlüsseln und die Messwerte lesen. Anfragen fälschen kann er ohne Passwort weiterhin nicht. Besser als v2c; wenn das Gerät SHA und AES kann, das einstellen.";
 
 
 // Raten aus 32-Bit-Zählern, die zwischen zwei Abfragen mehrfach übergelaufen
@@ -205,7 +216,11 @@ export function SnmpTeil(props: {
     <div className="geraet-snmp">
       <h3 className="klein-titel">
         {versionText(q)}{" "}
-        {q.version === "3" ? (
+        {q.version === "3" && v3Schwach(q.v3_auth, q.v3_priv) ? (
+          <span className="marke marke-warn" title={schwachText}>
+            schwach verschlüsselt
+          </span>
+        ) : q.version === "3" ? (
           <span className="marke marke-ok" title="authPriv: Anfragen und Antworten sind authentifiziert und verschlüsselt.">
             verschlüsselt
           </span>
@@ -1022,7 +1037,7 @@ export function SnmpFelder(props: {
   );
 }
 
-// v3: Benutzer, Verfahren und zwei Passwörter. Nur authPriv; MD5 und DES gibt es nicht.
+// v3: Benutzer, Verfahren und zwei Passwörter. Nur authPriv; MD5 und DES nur mit Warnung.
 export function V3Felder(props: { w: SnmpWerte; setW: (w: SnmpWerte) => void; neu: boolean }) {
   const { w, setW, neu } = props;
   // Neue Zugangsdaten nur vollständig: Wer ein Passwort eingibt, gibt alles ein.
@@ -1046,6 +1061,7 @@ export function V3Felder(props: { w: SnmpWerte; setW: (w: SnmpWerte) => void; ne
           {Object.entries(authText).map(([k, v]) => (
             <option key={k} value={k}>
               {v}
+              {k === "md5" ? " (schwach)" : ""}
             </option>
           ))}
         </select>
@@ -1069,6 +1085,7 @@ export function V3Felder(props: { w: SnmpWerte; setW: (w: SnmpWerte) => void; ne
           {Object.entries(privText).map(([k, v]) => (
             <option key={k} value={k}>
               {v}
+              {k === "des" ? " (schwach)" : ""}
             </option>
           ))}
         </select>
@@ -1086,9 +1103,14 @@ export function V3Felder(props: { w: SnmpWerte; setW: (w: SnmpWerte) => void; ne
           onChange={(e) => setW({ ...w, privPasswort: e.target.value })}
         />
       </label>
+      {v3Schwach(w.auth, w.priv) && (
+        <p className="hinweis klein formular-voll text-warn" role="status">
+          <strong>Schwach:</strong> {schwachText}
+        </p>
+      )}
       <p className="hinweis klein formular-voll">
-        Nur authPriv. MD5 und DES sind nicht erlaubt; Geräte, die nur das können, bleiben bei v2c. Benutzer, Verfahren oder Passwörter
-        ändern heißt: alles neu eingeben.
+        Nur authPriv. MD5 und DES nur für Geräte, die nichts anderes können. Benutzer, Verfahren oder Passwörter ändern heißt: alles
+        neu eingeben.
       </p>
     </>
   );

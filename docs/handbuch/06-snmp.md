@@ -6,7 +6,10 @@ Am Gerät im Aktionsmenü „SNMP einrichten“ (oder bei „Host hinzufügen“
 Version und Zugangsdaten bzw. ein **Profil**.
 
 - **v1/v2c:** Community. Sie wird im Klartext übertragen; die Oberfläche kennzeichnet das.
-- **v3:** nur **authPriv** mit SHA-1/SHA-2 und AES-128/192/256. MD5 und DES gehen bewusst nicht.
+- **v3:** nur **authPriv** mit SHA-1/SHA-2 und AES-128/192/256. **MD5 und DES (ab 1.0.20)** gehen für Geräte, die
+  nichts anderes können (z. B. manche Access Points); Auswahl und Anzeige kennzeichnen sie als „schwach“. DES lässt
+  sich mit vertretbarem Aufwand entschlüsseln, Anfragen fälschen geht ohne Passwort trotzdem nicht. Besser als v2c; kann
+  das Gerät SHA und AES, das einstellen. 3DES und Stufen ohne Verschlüsselung gehen weiter nicht.
 
 Gelesen werden feste Werte (keine MIB-Dateien): Name, Laufzeit (Neustart), CPU, Arbeitsspeicher, Platten,
 Schnittstellen mit Verkehr, Temperaturen, Toner, USV und RAID bei Synology. „Schnittstelle down“ alarmiert nur

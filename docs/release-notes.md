@@ -5,6 +5,16 @@ in German with a translation in brackets. Links point to the [English handbook](
 
 ## Unreleased
 
+- **SNMPv3 with MD5 and DES (1.0.20).** For devices that support nothing else (e.g. some access points), MD5 as
+  authentication and DES as encryption now work, still authPriv only (web, desktop app, profiles, traps; migration
+  0082). Selection, device and profile list mark them as “schwach” (weak). 3DES is still rejected. An agent polling as a
+  collector needs 1.0.20 for this ([chapter 6](handbook/06-snmp.md#snmp-on-a-device)).
+- **Tables in the wrong order (1.0.20).** Some devices return tables out of OID order, e.g. TP-Link Omada for LLDP and
+  ARP. Previously reading the table stopped, the topology stayed empty and “OIDs auslesen” (read OIDs) ended there. The
+  central server, collectors and the tool now follow the device's order (like `snmpwalk -Cc`); only an OID returned
+  twice counts as a loop.
+- **TP-Link set for switches only (1.0.20).** “TP-Link JetStream/Omada” now applies only to sysObjectID
+  `1.3.6.1.4.1.11863.5.x`. Omada access points (`11863.3.x`) used to get it too but provide none of its values.
 - **Devices of sub-tenants at the parent tenant (1.0.19).** A device of a sub-tenant can additionally sit in one group
   per parent tenant (edit device › “Zusätzlich in Gruppe von …” (additionally in group of …), web and desktop app,
   migration 0081). Views from the parent tenant show it in that group, views of the sub-tenant in its own; it always

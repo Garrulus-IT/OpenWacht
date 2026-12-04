@@ -82,8 +82,8 @@ func TestSNMPv3API(t *testing.T) {
 
 	// Unsichere Verfahren und unvollständige Daten: abgelehnt.
 	for name, body := range map[string]map[string]any{
-		"MD5":          v3Body("v3.lan", map[string]any{"v3": map[string]any{"benutzer": "u", "auth": "MD5", "auth_passwort": v3AuthPass, "priv": "AES", "priv_passwort": v3PrivPass}}),
-		"DES":          v3Body("v3.lan", map[string]any{"v3": map[string]any{"benutzer": "u", "auth": "SHA", "auth_passwort": v3AuthPass, "priv": "DES", "priv_passwort": v3PrivPass}}),
+		"MD4":          v3Body("v3.lan", map[string]any{"v3": map[string]any{"benutzer": "u", "auth": "MD4", "auth_passwort": v3AuthPass, "priv": "AES", "priv_passwort": v3PrivPass}}),
+		"3DES":         v3Body("v3.lan", map[string]any{"v3": map[string]any{"benutzer": "u", "auth": "SHA", "auth_passwort": v3AuthPass, "priv": "3DES", "priv_passwort": v3PrivPass}}),
 		"ohne Priv":    v3Body("v3.lan", map[string]any{"v3": map[string]any{"benutzer": "u", "auth": "SHA", "auth_passwort": v3AuthPass, "priv": "", "priv_passwort": v3PrivPass}}),
 		"kurz":         v3Body("v3.lan", map[string]any{"v3": map[string]any{"benutzer": "u", "auth": "SHA", "auth_passwort": "kurz", "priv": "AES", "priv_passwort": v3PrivPass}}),
 		"ohne Daten":   {"version": "3", "adresse": "v3.lan"},
@@ -103,8 +103,17 @@ func TestSNMPv3API(t *testing.T) {
 	if e["version"] != "3" || e["v3_auth"] != snmp.AuthSHA256 || e["v3_priv"] != snmp.PrivAES || e["hat_community"] != true || e["traps"] != true {
 		t.Fatalf("Eintrag: %+v", e)
 	}
+	// MD5/DES (1.0.20): erlaubt für Geräte, die nichts anderes können.
+	r2 := newDevice(t, "v_fw", "Fertigung", "V3 Access Point", "")
+	expectStatus(t, "Gerät MD5/DES", r2, 201)
+	r = as(t, "v_fw").do("PUT", "/api/v1/geraete/"+r2.body["id"].(string)+"/snmp", v3Body("ap.lan",
+		map[string]any{"v3": map[string]any{"benutzer": "wmd5", "auth": "HMAC-MD5", "auth_passwort": v3AuthPass, "priv": "CBC-DES", "priv_passwort": v3PrivPass}}))
+	expectStatus(t, "v3 mit MD5/DES", r, 201)
+	if e, _ := snmpEntry(t, "v_fw", r.body["id"].(string)); e["v3_auth"] != snmp.AuthMD5 || e["v3_priv"] != snmp.PrivDES {
+		t.Fatalf("Eintrag MD5/DES: %+v", e)
+	}
 	list := as(t, "v_it").do("GET", "/api/v1/snmp", nil)
-	for _, secret := range []string{v3AuthPass, v3PrivPass, "wtest"} {
+	for _, secret := range []string{v3AuthPass, v3PrivPass, "wtest", "wmd5"} {
 		if strings.Contains(list.raw, secret) {
 			t.Errorf("%q in der Liste", secret)
 		}
@@ -193,9 +202,12 @@ func TestSNMPv3API(t *testing.T) {
 	if n := tryAsUser("v_fw", `UPDATE openwacht.snmp_sources SET version = '3' WHERE id = $1`, id); n != -1 {
 		t.Errorf("v3 ohne Verfahren: %d", n)
 	}
-	// MD5 auch per SQL nicht
-	if n := tryAsUser("v_fw", `UPDATE openwacht.snmp_sources SET version = '3', v3_auth = 'md5', v3_priv = 'aes' WHERE id = $1`, id); n != -1 {
-		t.Errorf("MD5 per SQL: %d", n)
+	// 3DES und Unbekanntes auch per SQL nicht
+	if n := tryAsUser("v_fw", `UPDATE openwacht.snmp_sources SET version = '3', v3_auth = 'sha', v3_priv = '3des' WHERE id = $1`, id); n != -1 {
+		t.Errorf("3DES per SQL: %d", n)
+	}
+	if n := tryAsUser("v_fw", `UPDATE openwacht.snmp_sources SET version = '3', v3_auth = 'md4', v3_priv = 'aes' WHERE id = $1`, id); n != -1 {
+		t.Errorf("MD4 per SQL: %d", n)
 	}
 	// Die App darf trap_secret_enc nicht lesen.
 	if n := tryAsUser("v_fw", `SELECT trap_secret_enc FROM openwacht.snmp_sources WHERE id = $1`, id); n != -1 {

@@ -4,6 +4,16 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 
 ## Unveröffentlicht
 
+- **SNMPv3 mit MD5 und DES (1.0.20).** Für Geräte, die nichts anderes können (z. B. manche Access Points), gehen jetzt
+  MD5 als Authentifizierung und DES als Verschlüsselung, weiter nur authPriv (Web, Desktop-App, Profile, Traps;
+  Migration 0082). Auswahl, Gerät und Profil-Liste kennzeichnen sie als „schwach“. 3DES bleibt abgelehnt. Ein Agent,
+  der als Sammler abfragt, braucht dafür 1.0.20 ([Kapitel 6](handbuch/06-snmp.md#snmp-an-einem-gerät)).
+- **Tabellen in falscher Reihenfolge (1.0.20).** Manche Geräte liefern Tabellen nicht in OID-Ordnung, z. B. TP-Link
+  Omada bei LLDP und ARP. Bisher brach die Abfrage der Tabelle ab, die Topologie blieb leer und „OIDs auslesen“ endete
+  dort. Jetzt folgen Zentrale, Sammler und Werkzeug der Reihenfolge des Geräts (wie `snmpwalk -Cc`); erst eine OID, die
+  doppelt kommt, gilt als Schleife.
+- **TP-Link-Satz nur für Switche (1.0.20).** „TP-Link JetStream/Omada“ gilt jetzt nur für sysObjectID
+  `1.3.6.1.4.1.11863.5.x`. Omada-Access-Points (`11863.3.x`) bekamen ihn bisher auch, liefern aber keinen der Werte.
 - **Geräte von Untermandanten beim Obermandanten (1.0.19).** Ein Gerät eines Untermandanten kann zusätzlich in einer
   Gruppe je übergeordnetem Mandanten stehen (Gerät bearbeiten › „Zusätzlich in Gruppe von …“, Web und Desktop-App,
   Migration 0081). Ansichten ab dem übergeordneten Mandanten zeigen es in dessen Gruppe, Ansichten des Untermandanten in

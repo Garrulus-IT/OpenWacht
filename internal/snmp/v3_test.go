@@ -14,6 +14,7 @@ import (
 //	createUser wtest SHA-256 "auth-pass-123" AES "priv-pass-123"
 //	createUser wsha1 SHA "auth-pass-123" AES "priv-pass-123"
 //	createUser w256 SHA-512 "auth-pass-123" AES-256 "priv-pass-123"
+//	createUser wmd5 MD5 "auth-pass-123" DES "priv-pass-123"
 //	rouser wtest priv (ebenso die anderen)
 const (
 	testAuthPass = "auth-pass-123"
@@ -28,6 +29,8 @@ func TestV3GegenSnmpd(t *testing.T) {
 		{"wtest", AuthSHA256, PrivAES},
 		{"wsha1", AuthSHA, PrivAES},
 		{"w256", AuthSHA512, PrivAES256},
+		// schwach, aber erlaubt (Geräte, die nur MD5/DES können)
+		{"wmd5", AuthMD5, PrivDES},
 	} {
 		t.Run(tc.user, func(t *testing.T) {
 			cfg := Config{Version: V3, Host: host, Port: port,
@@ -90,14 +93,47 @@ func TestV3Fehlerfaelle(t *testing.T) {
 	}
 }
 
+// MD5 und DES sind erlaubt, gelten aber als schwach; alles andere nicht.
+func TestV3Schwach(t *testing.T) {
+	for _, tc := range []struct {
+		auth, priv string
+		weak       bool
+	}{
+		{AuthMD5, PrivDES, true},
+		{AuthMD5, PrivAES, true},
+		{AuthSHA, PrivDES, true},
+		{AuthSHA, PrivAES, false},
+		{AuthSHA512, PrivAES256C, false},
+	} {
+		v := V3Auth{User: "wmd5", Auth: tc.auth, AuthPass: testAuthPass, Priv: tc.priv, PrivPass: testPrivPass}
+		if err := v.Validate(); err != nil {
+			t.Errorf("%s/%s: %v", tc.auth, tc.priv, err)
+		}
+		if got := Weak(tc.auth, tc.priv); got != tc.weak {
+			t.Errorf("Weak(%s, %s) = %v, erwartet %v", tc.auth, tc.priv, got, tc.weak)
+		}
+	}
+	for in, want := range map[string]string{"MD5": AuthMD5, "HMAC-MD5": AuthMD5, "hmac-md5-96": AuthMD5} {
+		if got := NormalizeAuth(in); got != want {
+			t.Errorf("NormalizeAuth(%q) = %q", in, got)
+		}
+	}
+	for in, want := range map[string]string{"DES": PrivDES, "CBC-DES": PrivDES, "DES-CBC": PrivDES, "des56": PrivDES} {
+		if got := NormalizePriv(in); got != want {
+			t.Errorf("NormalizePriv(%q) = %q", in, got)
+		}
+	}
+	if AuthText(AuthMD5) != "MD5" || PrivText(PrivDES) != "DES" {
+		t.Error("Anzeige MD5/DES")
+	}
+}
+
 func TestV3Validate(t *testing.T) {
 	ok := V3Auth{User: "wtest", Auth: AuthSHA256, AuthPass: testAuthPass, Priv: PrivAES, PrivPass: testPrivPass}
 	if err := ok.Validate(); err != nil {
 		t.Fatal(err)
 	}
 	for name, mod := range map[string]func(*V3Auth){
-		"MD5":              func(v *V3Auth) { v.Auth = "md5" },
-		"DES":              func(v *V3Auth) { v.Priv = "des" },
 		"3DES":             func(v *V3Auth) { v.Priv = "3des" },
 		"ohne Priv":        func(v *V3Auth) { v.Priv = "" },
 		"ohne Auth":        func(v *V3Auth) { v.Auth = "none" },

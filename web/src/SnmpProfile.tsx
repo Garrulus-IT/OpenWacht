@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, type SnmpProfil } from "./api";
 import { mandantName, rolleIn, type Bereich } from "./bereich";
-import { profilVersion, V3Felder, type SnmpWerte } from "./Snmp";
+import { profilVersion, schwachText, v3Schwach, V3Felder, type SnmpWerte } from "./Snmp";
 import { vor } from "./zeit";
 
 export function SnmpProfile({ bereich, melden }: { bereich: Bereich; melden: (e: unknown) => void }) {
@@ -126,6 +126,11 @@ export function SnmpProfile({ bereich, melden }: { bereich: Bereich; melden: (e:
                 </td>
                 <td>
                   {profilVersion(p)} {p.version !== "3" && <span className="marke marke-warn">Klartext</span>}
+                  {p.version === "3" && v3Schwach(p.v3_auth, p.v3_priv) && (
+                    <span className="marke marke-warn" title={schwachText}>
+                      schwach
+                    </span>
+                  )}
                 </td>
                 <td>{p.geraete}</td>
                 <td>{vor(p.geaendert, Date.now())}</td>

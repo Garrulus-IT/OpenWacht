@@ -277,7 +277,7 @@ var herstellerSaetze = []vorlagenSatz{
 		{"D-Link: Temperatur", "snmp_oid", `{"oid":"1.3.6.1.4.1.171.14.5.1.1.1.1.7","zusammenfassung":"anzahl_gleich","vergleichswert":2,"kritisch_ueber":0}`, "dEntityExtEnvTempStatus 2 = außerhalb", 300},
 		{"D-Link: CPU", "snmp_oid", `{"oid":"1.3.6.1.4.1.171.14.5.1.7.1.5","zusammenfassung":"maximum","einheit":"%","warnung_ueber":80,"kritisch_ueber":95}`, "dEntityExtCpuUtilFiveMinutes", 300},
 	})),
-	mitHersteller("TP-Link", newSetModelle("satz-tplink-jetstream", "TP-Link JetStream/Omada", "TP-Link JetStream- und Omada-Switche (TPLINK-MIBs). OIDs aus der MIB des Herstellers, an keinem Gerät gemessen; Schwellen sind eine Vorbelegung.", []string{"1.3.6.1.4.1.11863."}, []satzEintrag{
+	mitHersteller("TP-Link", newSetModelle("satz-tplink-jetstream", "TP-Link JetStream/Omada", "TP-Link JetStream- und Omada-Switche (TPLINK-MIBs), sysObjectID 1.3.6.1.4.1.11863.5.x; Omada-Access-Points (11863.3.x) bekommen den Satz nicht, sie liefern nur Standardwerte. OIDs aus der MIB des Herstellers, an keinem Gerät gemessen; Schwellen sind eine Vorbelegung.", []string{"1.3.6.1.4.1.11863.5."}, []satzEintrag{
 		{"TP-Link: CPU", "snmp_oid", `{"oid":"1.3.6.1.4.1.11863.6.4.1.1.1.1.4","zusammenfassung":"maximum","einheit":"%","warnung_ueber":80,"kritisch_ueber":95}`, "tpSysMonitorCpu5Minutes", 300},
 		{"TP-Link: Speicher", "snmp_oid", `{"oid":"1.3.6.1.4.1.11863.6.4.1.2.1.1.2","zusammenfassung":"maximum","einheit":"%","warnung_ueber":85,"kritisch_ueber":95}`, "tpSysMonitorMemoryUtilization", 300},
 		{"TP-Link: PoE-Leistung", "snmp_oid", `{"oid":"1.3.6.1.4.1.11863.6.56.1.1.1.3.0","faktor":0.1,"einheit":"W","fehlt_ok":true}`, "tpSystemPowerConsumption in 0,1 W (nur Anzeige)", 300},

@@ -165,3 +165,30 @@ func TestKeepLLDP(t *testing.T) {
 		t.Fatalf("ohne prev: %+v", erst.LLDPRecent)
 	}
 }
+
+// TP-Link Omada liefert die LLDP-Tabelle nicht in OID-Ordnung (Zeitmarke
+// absteigend, gemessen am 04.12.2026 an SG3428XPP-M2 und SX3016F). Die
+// Zentrale folgt der Reihenfolge des Geräts (1.0.20) und findet alle
+// Nachbarn; eine wiederholte OID bleibt ein Fehler.
+func TestLLDPUnsortiert(t *testing.T) {
+	f := snmptest.NewUnsortiert(t, "c",
+		snmptest.Str(oidIfDescr+".1", "Port 1"), snmptest.Str(oidIfDescr+".7", "Port 7"), snmptest.Str(oidIfDescr+".25", "Port 25"),
+		snmptest.Str(oidLldpRemSysName+".8546900.7.1", "ap-flur"),
+		snmptest.Str(oidLldpRemSysName+".8545200.25.1", "core-01"),
+		snmptest.Str(oidLldpRemSysName+".8545200.1.1", "sw-keller"),
+		snmptest.Str(oidLldpRemPortDesc+".8546900.7.1", "eth0"),
+		snmptest.Str(oidLldpRemPortDesc+".8545200.25.1", "Port 9"),
+		snmptest.Str(oidLldpRemPortDesc+".8545200.1.1", "Port 3"),
+	)
+	snap, err := loopbackClient().Poll(context.Background(), Config{Version: V2c, Host: "127.0.0.1", Port: f.Port(), Community: "c"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	namen := map[int]string{}
+	for _, n := range snap.LLDP {
+		namen[n.Index] = n.Name
+	}
+	if len(snap.LLDP) != 3 || namen[1] != "sw-keller" || namen[7] != "ap-flur" || namen[25] != "core-01" {
+		t.Fatalf("Nachbarn: %+v, teilweise %v", snap.LLDP, snap.Partial)
+	}
+}

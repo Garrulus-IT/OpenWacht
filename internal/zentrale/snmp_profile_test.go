@@ -196,13 +196,16 @@ func TestSNMPProfilMandantentrennung(t *testing.T) {
 	for name, body := range map[string]map[string]any{
 		"ohne Community": {"community": ""},
 		"v3 ohne Daten":  {"version": "3", "community": ""},
-		"v3 mit MD5": {"version": "3", "community": "", "v3": map[string]any{"benutzer": "u", "auth": "MD5", "auth_passwort": v3AuthPass,
-			"priv": "AES", "priv_passwort": v3PrivPass}},
+		"v3 mit 3DES": {"version": "3", "community": "", "v3": map[string]any{"benutzer": "u", "auth": "MD5", "auth_passwort": v3AuthPass,
+			"priv": "3DES", "priv_passwort": v3PrivPass}},
 		"Steuerzeichen": {"community": "a\nb"},
 		"Version 4":     {"version": "4"},
 	} {
 		expectStatus(t, name, newProfile(t, "v_it", "IT", "PM "+name, body), 400)
 	}
+	// MD5/DES (1.0.20): erlaubt, die Datenbank nimmt es an.
+	expectStatus(t, "v3 mit MD5/DES", newProfile(t, "v_it", "IT", "PM Access Points", map[string]any{"version": "3", "community": "",
+		"v3": map[string]any{"benutzer": "wmd5", "auth": "MD5", "auth_passwort": v3AuthPass, "priv": "DES", "priv_passwort": v3PrivPass}}), 201)
 	expectStatus(t, "leerer Name", newProfile(t, "v_it", "IT", " ", nil), 400)
 }
 

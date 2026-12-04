@@ -401,12 +401,16 @@ type row struct {
 	v     value
 }
 
-// walk liest eine Spalte bzw. einen Teilbaum, höchstens limit Einträge. Die
-// OIDs müssen streng steigen; ein Gerät, das sich wiederholt, wird beendet.
+// walk liest eine Spalte bzw. einen Teilbaum, höchstens limit Einträge.
+// Manche Geräte (z. B. TP-Link Omada bei LLDP und ARP) liefern Tabellen nicht
+// in OID-Ordnung. Dann folgt walk der Reihenfolge des Geräts wie
+// „snmpwalk -Cc“ (1.0.20). Eine OID, die schon kam, ist eine Schleife und
+// ein Fehler; dazu begrenzen limit und das Anfragen-Budget.
 func (s *session) walk(root string, limit int) ([]row, error) {
 	prefix := root + "."
 	var out []row
 	cur := root
+	seen := map[string]bool{}
 	for {
 		if err := s.count(); err != nil {
 			return nil, err
@@ -435,9 +439,10 @@ func (s *session) walk(root string, limit int) ([]row, error) {
 			if p.Type == gosnmp.EndOfMibView || !strings.HasPrefix(name, prefix) {
 				return out, nil
 			}
-			if !oidAfter(name, cur) {
-				return nil, errors.New("das Gerät liefert Tabellen in falscher Reihenfolge")
+			if seen[name] || name == cur {
+				return nil, errors.New("das Gerät liefert eine OID doppelt (Schleife)")
 			}
+			seen[name] = true
 			if len(out) >= limit {
 				return out, ErrTooMuch
 			}
@@ -445,22 +450,6 @@ func (s *session) walk(root string, limit int) ([]row, error) {
 			cur = name
 		}
 	}
-}
-
-// oidAfter: a kommt in der OID-Ordnung nach b.
-func oidAfter(a, b string) bool {
-	as, bs := strings.Split(a, "."), strings.Split(b, ".")
-	for i := 0; i < len(as) && i < len(bs); i++ {
-		x, err1 := strconv.ParseUint(as[i], 10, 64)
-		y, err2 := strconv.ParseUint(bs[i], 10, 64)
-		if err1 != nil || err2 != nil {
-			return false
-		}
-		if x != y {
-			return x > y
-		}
-	}
-	return len(as) > len(bs)
 }
 
 // column liest eine Tabellenspalte als Map Index → Wert. Zu viele Zeilen sind

@@ -60,6 +60,12 @@ func TestSammlerGeraetPruefen(t *testing.T) {
 	if _, err := deviceConfig(v3); err != nil {
 		t.Errorf("v3: %v", err)
 	}
+	// MD5/DES (1.0.20): auch der Sammler nimmt sie an.
+	weak := v3
+	weak.V3 = &agentproto.CollectorV3{User: "u", Auth: "md5", AuthPass: "auth-pass-123", Priv: "des", PrivPass: "priv-pass-123"}
+	if _, err := deviceConfig(weak); err != nil {
+		t.Errorf("v3 MD5/DES: %v", err)
+	}
 	cols := good
 	cols.Columns = []string{"1.3.6.1.4.1.5951.4.1.1.56.1.1.5"}
 	if cfg, err := deviceConfig(cols); err != nil || len(cfg.Columns) != 1 {
@@ -75,9 +81,9 @@ func TestSammlerGeraetPruefen(t *testing.T) {
 		"Community":  func(d *agentproto.CollectorDevice) { d.Community = "" },
 		"v3 bei v2c": func(d *agentproto.CollectorDevice) { d.V3 = v3.V3 },
 		"v3 ohne":    func(d *agentproto.CollectorDevice) { d.Version = "3"; d.Community = "" },
-		"v3 MD5": func(d *agentproto.CollectorDevice) {
+		"v3 3DES": func(d *agentproto.CollectorDevice) {
 			*d = v3
-			d.V3 = &agentproto.CollectorV3{User: "u", Auth: "md5", AuthPass: "auth-pass-123", Priv: "aes", PrivPass: "priv-pass-123"}
+			d.V3 = &agentproto.CollectorV3{User: "u", Auth: "md5", AuthPass: "auth-pass-123", Priv: "3des", PrivPass: "priv-pass-123"}
 		},
 		"v3 Community":    func(d *agentproto.CollectorDevice) { *d = v3; d.Community = "x" },
 		"eigene OID":      func(d *agentproto.CollectorDevice) { d.Extra = []string{"1.3.6;x"} },

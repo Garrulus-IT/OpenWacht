@@ -74,7 +74,7 @@ services:
       retries: 60
 
   zentrale:
-    image: localhost/openwacht-zentrale:1.0.19
+    image: localhost/openwacht-zentrale:1.0.20
     command: ["container"]
     restart: unless-stopped
     depends_on:
@@ -99,7 +99,7 @@ services:
     security_opt: [no-new-privileges:true]
 
   traps:
-    image: localhost/openwacht-zentrale:1.0.19
+    image: localhost/openwacht-zentrale:1.0.20
     command: ["container-traps"]
     user: "65533:65533"
     restart: unless-stopped

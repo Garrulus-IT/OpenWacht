@@ -462,3 +462,31 @@ func TestOIDGroesser(t *testing.T) {
 		}
 	}
 }
+
+// TP-Link Omada liefert die ARP-Tabelle unsortiert (04.12.2026: Lesen brach
+// bei 1.3.6.1.2.1.4.22 ab, alles dahinter fehlte). Jetzt folgt das Werkzeug
+// der Reihenfolge des Geräts und liest weiter bis zum Ende.
+func TestUnsortierteTabelle(t *testing.T) {
+	var pdus []gosnmp.SnmpPDU
+	for _, o := range []string{"1.3.6.1.2.1.4.22.1.1.1.192.168.178.133", "1.3.6.1.2.1.4.22.1.1.1.192.168.178.2",
+		"1.3.6.1.2.1.31.1.1.1.6.49153", "1.3.6.1.4.1.11863.6.4.1.1.1.1.4.1"} {
+		pdus = append(pdus, gosnmp.SnmpPDU{Name: o, Type: gosnmp.Integer, Value: 1})
+	}
+	a := snmptest.NewUnsortiert(t, "c", pdus...)
+	var gelesen []string
+	z := Zugang{Adresse: "127.0.0.1", Port: int(a.Port()), Version: "2c", Community: "c", Wartezeit: 1}
+	_, hinweise, err := Lesen(context.Background(), z, []string{"1.3.6.1.2.1.4", "1.3.6.1.2.1.31", "1.3.6.1.4.1"}, NeueNamen(),
+		func(z Zeile) { gelesen = append(gelesen, z.OID) }, func(string, int) {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	alle := strings.Join(gelesen, " ")
+	for _, o := range []string{"192.168.178.133", "192.168.178.2", "1.3.6.1.2.1.31.1.1.1.6.49153", "1.3.6.1.4.1.11863.6.4.1.1.1.1.4.1"} {
+		if !strings.Contains(alle, o) {
+			t.Errorf("%s fehlt: %v", o, gelesen)
+		}
+	}
+	if !strings.Contains(strings.Join(hinweise, " "), "Reihenfolge des Geräts") {
+		t.Errorf("Hinweis fehlt: %v", hinweise)
+	}
+}

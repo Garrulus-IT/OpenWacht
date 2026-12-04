@@ -71,7 +71,8 @@ jobs:
             'createUser wtest SHA-256 "auth-pass-123" AES "priv-pass-123"' \
             'createUser wsha1 SHA "auth-pass-123" AES "priv-pass-123"' \
             'createUser w256 SHA-512 "auth-pass-123" AES-256 "priv-pass-123"' \
-            'rouser wtest priv' 'rouser wsha1 priv' 'rouser w256 priv' > "$RUNNER_TEMP/snmpd.conf"
+            'createUser wmd5 MD5 "auth-pass-123" DES "priv-pass-123"' \
+            'rouser wtest priv' 'rouser wsha1 priv' 'rouser w256 priv' 'rouser wmd5 priv' > "$RUNNER_TEMP/snmpd.conf"
           sudo /usr/sbin/snmpd -C -c "$RUNNER_TEMP/snmpd.conf" -Lf "$RUNNER_TEMP/snmpd.log" -p "$RUNNER_TEMP/snmpd.pid"
           # warten, bis snmpd antwortet (sonst gelegentlich „keine Antwort“ im ersten Test)
           for i in $(seq 1 30); do

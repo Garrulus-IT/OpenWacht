@@ -4,7 +4,8 @@ package main
 
 // Verbindung und Lesen. Bewusst eigenständig (gosnmp direkt) statt über
 // internal/snmp: Das Werkzeug soll auch Geräte lesen, die die Zentrale
-// ablehnt (MD5, DES, ohne Verschlüsselung), damit man genau das herausfindet.
+// ablehnt (authNoPriv, noAuthNoPriv), damit man genau das herausfindet.
+// MD5 und DES nimmt die Zentrale seit 1.0.20 an (als schwach gekennzeichnet).
 // Es liest nur (GET, GETNEXT, GETBULK) und schreibt nie etwas ans Gerät.
 
 import (
@@ -547,9 +548,16 @@ const MaxSpruenge = 50
 // Wartezeit, dann wird die Stelle übersprungen (erst der Rest der Spalte,
 // dann der Tabelle usw.) und als Hinweis gemeldet. Manche Switche brauchen
 // für einzelne Werte länger, als ein Abfrage-Paket warten mag.
+//
+// Liefert das Gerät eine Tabelle nicht in OID-Ordnung (TP-Link Omada bei LLDP
+// und ARP), folgt gehen der Reihenfolge des Geräts wie „snmpwalk -Cc“ und
+// meldet das einmal als Hinweis. Erst eine OID, die schon kam, ist eine
+// Schleife und beendet den Teilbaum.
 func gehen(ctx context.Context, g *gosnmp.GoSNMP, root string, v1 bool, f func(gosnmp.SnmpPDU) error) ([]string, error) {
 	var hinweise []string
 	cur := root
+	gesehen := map[string]bool{}
+	unsortiert := false
 	ebene := 0 // >0: so viele Stellen von cur werden beim nächsten Sprung behalten
 	spruenge := 0
 	wartezeit := g.Timeout
@@ -605,9 +613,14 @@ func gehen(ctx context.Context, g *gosnmp.GoSNMP, root string, v1 bool, f func(g
 			if p.Type == gosnmp.EndOfMibView || !unter(oid, root) {
 				return hinweise, nil
 			}
-			if !oidGroesser(oid, cur) {
-				return hinweise, fmt.Errorf("Gerät liefert die OIDs nicht aufsteigend (nach %s kam %s)", cur, oid)
+			if gesehen[oid] || oid == cur {
+				return hinweise, fmt.Errorf("Gerät liefert %s doppelt (Schleife), Rest des Teilbaums fehlt", oid)
 			}
+			if !oidGroesser(oid, cur) && !unsortiert {
+				unsortiert = true
+				hinweise = append(hinweise, fmt.Sprintf("Gerät liefert die OIDs nicht aufsteigend (nach %s kam %s); gelesen in der Reihenfolge des Geräts", cur, oid))
+			}
+			gesehen[oid] = true
 			cur = oid
 			if p.Type == gosnmp.NoSuchObject || p.Type == gosnmp.NoSuchInstance {
 				continue

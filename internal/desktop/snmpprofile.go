@@ -30,9 +30,10 @@ type SNMPProfil struct {
 
 // SNMP-Verfahren wie authText/privText im Web (Reihenfolge der Auswahl).
 var (
-	SNMPAuth = [][2]string{{"sha", "SHA-1"}, {"sha224", "SHA-224"}, {"sha256", "SHA-256"}, {"sha384", "SHA-384"}, {"sha512", "SHA-512"}}
+	SNMPAuth = [][2]string{{"sha", "SHA-1"}, {"sha224", "SHA-224"}, {"sha256", "SHA-256"}, {"sha384", "SHA-384"}, {"sha512", "SHA-512"},
+		{"md5", "MD5 (schwach)"}}
 	SNMPPriv = [][2]string{{"aes", "AES-128"}, {"aes192", "AES-192"}, {"aes256", "AES-256"},
-		{"aes192c", "AES-192 (Cisco/Reeder)"}, {"aes256c", "AES-256 (Cisco/Reeder)"}}
+		{"aes192c", "AES-192 (Cisco/Reeder)"}, {"aes256c", "AES-256 (Cisco/Reeder)"}, {"des", "DES (schwach)"}}
 )
 
 func snmpText(l [][2]string, k *string) string {

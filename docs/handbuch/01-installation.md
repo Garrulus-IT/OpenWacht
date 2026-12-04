@@ -30,7 +30,7 @@ sudo locale-gen && sudo update-locale LANG=de_DE.UTF-8
 
 ```bash
 sudo apt install postgresql
-sudo apt install ./openwacht-zentrale_1.0.19_amd64.deb
+sudo apt install ./openwacht-zentrale_1.0.20_amd64.deb
 ```
 
 **Empfohlen bei einer neuen Maschine:** den noch leeren Cluster einmal neu anlegen, mit Prüfsummen für die Datenseiten
@@ -52,8 +52,8 @@ Das Offline-Paket enthält die Zentrale **und** PostgreSQL mit allen Abhängigke
 in [Kapitel 14](14-betrieb-ohne-internet.md#offline-paket-bauen).
 
 ```bash
-tar xf openwacht-offline_1.0.19_debian-13_amd64.tar
-cd openwacht-offline_1.0.19_debian-13_amd64
+tar xf openwacht-offline_1.0.20_debian-13_amd64.tar
+cd openwacht-offline_1.0.20_debian-13_amd64
 sudo sh installieren.sh -pruefen -abdruck <kennung>   # nur prüfen, nichts ändern
 sudo sh installieren.sh -abdruck <kennung>            # erste Installation
 sudo sh installieren.sh                               # Update einer bestehenden Installation
@@ -229,7 +229,7 @@ Downloads, kein Betriebssystem, und läuft ohne root. Alles Nähere, auch der Um
 steht in `deploy/docker/LIESMICH.md`.
 
 ```bash
-docker load -i openwacht-zentrale_1.0.19_amd64.oci.tar
+docker load -i openwacht-zentrale_1.0.20_amd64.oci.tar
 mkdir openwacht && cd openwacht        # compose.yaml hier hineinlegen
 docker compose up -d
 docker compose logs zentrale           # Einmal-Link zum Einrichtungsassistenten

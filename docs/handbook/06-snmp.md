@@ -6,7 +6,10 @@ On the device, choose “SNMP einrichten” (set up SNMP) in the action menu (or
 address, port (161), interval, version and credentials or a **profile**.
 
 - **v1/v2c:** community. It is transmitted in plain text; the interface marks this.
-- **v3:** only **authPriv** with SHA-1/SHA-2 and AES-128/192/256. MD5 and DES are deliberately not supported.
+- **v3:** only **authPriv** with SHA-1/SHA-2 and AES-128/192/256. **MD5 and DES (from 1.0.20)** work for devices that
+  support nothing else (e.g. some access points); the selection and display mark them as “schwach” (weak). DES can be
+  decrypted with reasonable effort, but requests still cannot be forged without the password. Better than v2c; if the
+  device supports SHA and AES, use those. 3DES and levels without encryption are still not supported.
 
 Fixed values are read (no MIB files): name, uptime (restart), CPU, memory, disks, interfaces with traffic,
 temperatures, toner, UPS and RAID on Synology. “Interface down” only alerts for ports marked as monitored. If a device
