@@ -139,9 +139,9 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 30
-      # Vorübergehend (1.0.16): das Werkzeug zum Auslesen von OIDs als eigene
-      # Windows-Datei, damit es ohne eigenen Bau zur Hand ist. Unsigniert; nach
-      # dem Auslesen der LANCOM-Modelle wieder entfernen.
+      # Das Werkzeug zum Auslesen von OIDs (Handbuch Kapitel 6) als eigene
+      # Windows-Datei, damit es ohne eigenen Bau zur Hand ist. Unsigniert, nur
+      # als Artefakt des Laufs; im Release steht es nicht.
       - name: Werkzeug oidsauslesen für Windows bauen
         if: github.event_name != 'pull_request' && github.event_name != 'schedule'
         run: |

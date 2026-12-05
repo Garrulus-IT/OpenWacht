@@ -5,6 +5,11 @@ in German with a translation in brackets. Links point to the [English handbook](
 
 ## Unreleased
 
+## 1.0.21
+
+Versions 1.0.15 to 1.0.20 were never published as a release; their changes are listed here with the number in brackets.
+Entries without a number are new in 1.0.21.
+
 - **Appearance: the chosen colour applies.** The brand colour now appears exactly as chosen on buttons, the active
   sidebar entry and accents, light and dark; previously it was made lighter or darker for contrast or replaced by grey
   when close to a state colour. Contrast and closeness to states are shown as a note with the measured value and no
@@ -80,7 +85,7 @@ in German with a translation in brackets. Links point to the [English handbook](
   address had that address in the CN of the server certificate; OpenSSL rejected it against the root's name
   constraints (browsers did not). The server certificate now only has DNS names in the CN; the central server renews an
   older one on start, the root stays.
-- **70 template sets by manufacturer, sets ordered by manufacturer.** New SNMP sets for UPS (standard MIB, APC, Eaton,
+- **70 template sets by manufacturer, sets ordered by manufacturer (1.0.17).** New SNMP sets for UPS (standard MIB, APC, Eaton,
   CyberPower), NAS (Synology, QNAP, TrueNAS), server controllers (Dell iDRAC, HPE iLO, Fujitsu iRMC, Lenovo XCC, Huawei
   iBMC, Cisco CIMC, Supermicro), VMware ESXi, Linux, Windows, printers, firewalls (Fortinet, Palo Alto, Check Point,
   Sophos, SonicWall, Zyxel), switches and routers (Cisco, Juniper, Aruba CX, HPE Comware, Dell, Netgear, Ubiquiti,
@@ -90,51 +95,51 @@ in German with a translation in brackets. Links point to the [English handbook](
   Stormshield, Barracuda, Dell EqualLogic, Hikvision recorders, Ruckus controllers and Peplink. The OIDs were resolved and checked from the manufacturers' MIBs at build time, not
   measured on any device; manufacturer sets apply only to that manufacturer's devices. Web interface and desktop app
   order all built-in sets by manufacturer ([chapter 7](handbook/07-sensoren-und-vorlagen.md#sets-by-manufacturer-from-1017)).
-- **Agent setup removes remains itself.** If only the service is still registered, but neither package nor program
+- **Agent setup removes remains itself (1.0.17).** If only the service is still registered, but neither package nor program
   file is there (interrupted installation), setup offers “Reste entfernen” (remove remains) and then sets up again.
   Before, it stopped and suggested a command that does not run without the program file
   ([chapter 5](handbook/05-agent.md)).
-- **Template sets in the device import.** The column `vorlage` also accepts a template set, for example
+- **Template sets in the device import (1.0.17).** The column `vorlage` also accepts a template set, for example
   `LANCOM GS-3510XP`. Sensors without a model binding are created at once; sensors for certain models wait for the
   first successful SNMP query and are then created only if the model matches (migration 0077,
   [chapter 6](handbook/06-snmp.md#importing-devices-from-csv)).
-- **Agent can be set up on domain controllers.** Setup stopped there because Windows does not add the service account
+- **Agent can be set up on domain controllers (1.0.17).** Setup stopped there because Windows does not add the service account
   to the group “Performance Monitor Users” (“The parameter is incorrect”). This is now a note in the output; the agent
   is set up and registered. Performance counters may report “kein Zugriff” (no access) on domain controllers
   ([chapter 5](handbook/05-agent.md)).
-- **Agent setup names the right reason.** If setup failed for a reason other than network or certificate, it always
+- **Agent setup names the right reason (1.0.17).** If setup failed for a reason other than network or certificate, it always
   said “The central server rejected the token”. It now says so only when the central server really rejected the
   token; otherwise setup points to the last line of the log.
-- **MSI: error messages instead of error 2814.** When Windows Installer wanted to show a message in the error dialog,
+- **MSI: error messages instead of error 2814 (1.0.17).** When Windows Installer wanted to show a message in the error dialog,
   “unexpected error … 2814” appeared instead, because the tab order named buttons that Windows Installer hides per
   message. The error dialog is now built as in the SDK (not yet checked on real Windows).
-- **Adjust built-in templates and template sets.** “Bearbeiten” (edit) is now also available on built-in templates
+- **Adjust built-in templates and template sets (1.0.17).** “Bearbeiten” (edit) is now also available on built-in templates
   and sets and adjusts the item for the selected tenant, without a copy under another name. When applying, the
   devices of this tenant get the adjusted version, also through device import, desktop app and API with the built-in
   ID; other tenants keep the delivery state. “Zurücksetzen” (reset) restores it. When editing sets, the desktop app
   now also keeps the model binding of the entries (migration 0076,
   [chapter 7](handbook/07-sensoren-und-vorlagen.md#adjusting-built-in-templates-and-sets-from-1017)).
-- **No port picture on servers any more.** Windows and Linux hosts that report eight or more Ethernet interfaces via
+- **No port picture on servers any more (1.0.17).** Windows and Linux hosts that report eight or more Ethernet interfaces via
   SNMP (Windows also counts filters and miniports) were treated as a switch: the device showed a port picture, the
   layer plan placed it as a switch, the network map said “Ports”. OpenWacht now recognises hosts by sysObjectID and
   system description; the table of interfaces stays.
-- **Applying a template closes by itself.** When “Anwenden” (apply) of a template or template set has created
+- **Applying a template closes by itself (1.0.17).** When “Anwenden” (apply) of a template or template set has created
   everything, the form closes; the message gives the number of sensors. Only if devices or sensors were skipped does
   it stay open with the reasons. Clicking “Anwenden” on another set replaces a result that is still open instead of
   leaving it.
-- **Topology as a layer plan.** The topology shows the network in fixed columns Internet → core → distribution →
+- **Topology as a layer plan (1.0.17).** The topology shows the network in fixed columns Internet → core → distribution →
   access → end devices, one band per tenant; quiet switches collapse into one row. At the top there is one line per
   cause; a cause is a failed device that others rest behind, or a watched port that is down where a device was last
   seen via LLDP (the central server remembers vanished neighbours per port for up to 30 days). The side panel states
   the reason in one sentence and shows the front panel, the path to the internet with the break and the devices behind
   it. A device's layer follows from "hängt ab von" (depends on) and LLDP or is fixed in the new field "Ebene" (migration
   0074). The network picture and the trees remain as a second view ([chapter 4](handbook/04-hosts.md#topology)).
-- **Desktop app: wall display view.** Under Wandanzeigen the button "Ansicht" chooses sunburst, floor plan, poster,
+- **Desktop app: wall display view (1.0.17).** Under Wandanzeigen the button "Ansicht" chooses sunburst, floor plan, poster,
   focus or relief and switches "Meldungen zeigen" (show messages) on or off, as in the web interface.
-- **Agent list as CSV.** Under Agents › Updates, “Agent-Liste als CSV” downloads computer, tenant, operating system,
+- **Agent list as CSV (1.0.17).** Under Agents › Updates, “Agent-Liste als CSV” downloads computer, tenant, operating system,
   version, address, last reported and blocked as a file; for scripts `GET /api/v1/agents/csv`
   ([chapter 12](handbook/12-agent-updates.md#agent-list-as-csv-from-1017)).
-- **Wall display: view per display.** Besides the sunburst chart there are **Lageplan** (floor plan: every group a
+- **Wall display: view per display (1.0.17).** Besides the sunburst chart there are **Lageplan** (floor plan: every group a
   room, every device in a fixed place), **Plakat** (poster: groups one below the other, the type grows with the
   severity), **Fokus** (focus: the most important message fills the wall) and **Relief** (every group a spot on a
   plane, problems pile up contour lines; migration 0075). Admins choose per display under
@@ -142,29 +147,29 @@ in German with a translation in brackets. Links point to the [English handbook](
   (show messages, off by default): only then does a display get the sensor and message of the conspicuous device;
   without the tick it still gets only device, state and, new, since when (migration 0073,
   [chapter 4](handbook/04-hosts.md#dashboard-and-wall-display)).
-- **Desktop app: update via the central server, clipboard, CSV.** The app finds a newer setup on the central server and
+- **Desktop app: update via the central server, clipboard, CSV (1.0.16).** The app finds a newer setup on the central server and
   installs it after asking, only with signed checksums (`SHA256SUMS.sig`; for this the central server serves
   `SHA256SUMS` and `SHA256SUMS.sig` under downloads). Copied content does not end up in the clipboard history or the
   cloud. The app shows CSV files in Explorer instead of opening them with Excel (findings H1, H2, H5).
-- **Hysteresis and flapping protection.** Sensors with thresholds get a hysteresis: they only become milder when the
+- **Hysteresis and flapping protection (1.0.16).** Sensors with thresholds get a hysteresis: they only become milder when the
   value has left the threshold by this distance. If a sensor changes its state four times or more within 30 minutes, it
   only becomes OK again after three good results in a row. The central server decides both, also for older agents
   (migration 0072).
-- **History of measurements.** Sensors with a number as measurement (temperature, fans, PoE, performance counters, file
+- **History of measurements (1.0.16).** Sensors with a number as measurement (temperature, fans, PoE, performance counters, file
   age, JSON values …) have a graph with mean, minimum and maximum in their history, condensed to 5 minutes and 1 hour
   like the other histories; also for older agents (migration 0071).
-- **Wall display readable from a distance.** The overview merges devices without problems per group into one dark
+- **Wall display readable from a distance (1.0.16).** The overview merges devices without problems per group into one dark
   field with their number; devices with problems stand alone, wide, with name and state shape. OK and maintenance are
   quiet, Warnung and Kritisch loud. Type and spacing grow with the screen, the sun uses the full height, the list
   “Aktuell” the rest (several columns, as many lines as fit). With very many problems, devices of a group merge so the
   display stays readable with several thousand devices. The view “Alle Namen” (all names) still shows every device
   ([chapter 4](handbook/04-hosts.md#dashboard-and-wall-display)).
-- **Repeatable tests (B7).** `go test -count=N` runs every repetition of the central server tests on a fresh test
+- **Repeatable tests (B7) (1.0.16).** `go test -count=N` runs every repetition of the central server tests on a fresh test
   database; a database test counted audit entries absolutely.
-- **Network map without horizontal scrolling.** The network map under Topologie adapts to the width: levels with many
+- **Network map without horizontal scrolling (1.0.16).** The network map under Topologie adapts to the width: levels with many
   devices wrap into further rows, parts stand side by side until the line is full. Lines across a row run through a
   lane at the edge instead of across the cards. Zoom (− / + / 100 %, remembered in the browser) and full screen.
-- **Fans and models.** Template sets know “only for models”: an entry is only created on devices whose system description
+- **Fans and models (1.0.16).** Template sets know “only for models”: an entry is only created on devices whose system description
   or sysObjectID matches. New built-in sets per LANCOM model, each read from one device: GS-3510XP, GS-3628XUP, GS-3652XP (LCOS SX 4.30) and GS-4530XP (LCOS SX 5.20, LCOS-SX-GENERAL-MIB
   per unit of a stack: temperatures, fans, power supplies, plus firmware, PoE across both power units, LLDP); XS-6128QF
   assumed to be like the GS-4530XP, not read yet. New tick on the SNMP OID sensor “OID missing on the device: OK”: devices of the same model with
@@ -172,15 +177,15 @@ in German with a translation in brackets. Links point to the [English handbook](
   temperature 3 and fan). SNMP OID sensors can check “below” thresholds only
   after the first start: models without fans report 0 and stay without alert; the fan in the set “LANCOM 3000” now does
   this (migration 0070). Fan sensors already created stay as they are.
-- **Template set HP 5400zl.** For the 5406zl and 5412zl chassis (ProCurve, K.15) the same sensors as “Aruba 5400R”,
+- **Template set HP 5400zl (1.0.16).** For the 5406zl and 5412zl chassis (ProCurve, K.15) the same sensors as “Aruba 5400R”,
   with model filter; measured on a 5406zl. The OIDs of the sets “Aruba 2530” and “Aruba 5400R” are thus confirmed on devices (2530-48G-PoEP, 5406zl).
-- **Remove a sensor on several devices.** In “Mehrere bearbeiten” delete a sensor by name on all marked devices,
+- **Remove a sensor on several devices (1.0.16).** In “Mehrere bearbeiten” delete a sensor by name on all marked devices,
   optionally only where it is critical right now.
-- **Read OIDs.** Admins read a subtree in the SNMP part of a device and download it as a text file (like snmpwalk),
+- **Read OIDs (1.0.16).** Admins read a subtree in the SNMP part of a device and download it as a text file (like snmpwalk),
   directly from the central server or via the collector (agent from 1.0.16). None of it is stored.
-- **Fixed:** the database rejected own template sets with “Fehlversuche bis zum Alarm” on an entry (“Ungültige
+- **Fixed (1.0.16):** the database rejected own template sets with “Fehlversuche bis zum Alarm” on an entry (“Ungültige
   Eingabe”).
-- **No more quantity limits.** Devices, sensors, SNMP sensors per device, groups, templates and template sets (also
+- **No more quantity limits (1.0.16).** Devices, sensors, SNMP sensors per device, groups, templates and template sets (also
   sensors per set), trap rules, maintenance windows, alert channels and their recipients (mail and SMS), API tokens, SNMP
   profiles, watched interfaces, allowed networks, alert targets, widgets and pages of the start page are no longer
   counted. “Vorlage anwenden” and “Gruppe zuordnen” work for any number of devices at once. Mails to more than 100
@@ -189,10 +194,10 @@ in German with a translation in brackets. Links point to the [English handbook](
   maintenance and traps are gone as well. From 1.0.16 an agent accepts any number of sensors, and as a collector any
   number of devices and custom OIDs per device; older agents still get at most 200 sensors, 500 devices and 32 custom
   OIDs per device (they reject more entirely), and the central server logs a warning.
-- **CSV import: choice for existing names.** Instead of “Ein Gerät mit diesem Namen gibt es im Mandanten schon” the
+- **CSV import: choice for existing names (1.0.16).** Instead of “Ein Gerät mit diesem Namen gibt es im Mandanten schon” the
   preview asks per line or for all: skip, update (address, group) or delete and recreate. After applying, newly created
   devices can be removed again one by one or all together. No limit of 500 lines any more (file up to 32 MiB).
-- **Setup with its own window for agent and desktop app.** `openwacht-agent-setup_<version>_<arch>.exe` sets up the
+- **Setup with its own window for agent and desktop app (1.0.15).** `openwacht-agent-setup_<version>_<arch>.exe` sets up the
   agent: central server and token with a connection test (does not use up the token), sensors, collector, installation
   with progress, and finally the state of the service. The token is passed to the agent through standard input and
   appears in no command line ([chapter 5](handbook/05-agent.md#setup-on-windows-recommended-from-1015)).
@@ -202,81 +207,81 @@ in German with a translation in brackets. Links point to the [English handbook](
   UAC at start, recognise an existing installation (update, repair, for the agent set up again, remove), never
   downgrade, follow the Windows language (German or English), light and dark, at every scaling and fully by keyboard.
   The MSI stays unchanged for GPO and Intune. With a new certificate SmartScreen warns at first.
-- **Desktop app: “Mit Windows starten” (start with Windows) at first start.** The sign-in offers to start the app with
+- **Desktop app: “Mit Windows starten” (start with Windows) at first start (1.0.15).** The sign-in offers to start the app with
   Windows at each user's first start (preset to on); the setup writes nothing into the users' profiles.
-- **Downloads:** both setups are listed at the top as the recommended way on Windows.
-- **Signing:** new step `go run ./tools/build -setup-neu` (setups from the signed programs and the signed MSI);
+- **Downloads (1.0.15):** both setups are listed at the top as the recommended way on Windows.
+- **Signing (1.0.15):** new step `go run ./tools/build -setup-neu` (setups from the signed programs and the signed MSI);
   `authenticode.ps1` now signs eleven files per release ([chapter 15](handbook/15-signieren-und-verteilen.md)).
-- **Downloads can be opened directly.** A link to `/downloads`, reloading the page and “Back” ended up on the dashboard;
+- **Downloads can be opened directly (1.0.15).** A link to `/downloads`, reloading the page and “Back” ended up on the dashboard;
   every page of the sidebar can now be opened directly, including future ones (a test checks all of them). The tables
   on the page line up with each other, agents are listed per kind in the order x64, ARM64, ARMv7, a click on the
   checksum shows it in full, and the note on the Authenticode signature explicitly applies to releases (a build of your
   own is not signed).
-- **Windows Server: data folder protected.** `dienst-einrichten` and the service set the permissions of
+- **Windows Server: data folder protected (1.0.15).** `dienst-einrichten` and the service set the permissions of
   `C:\ProgramData\OpenWacht` themselves (only SYSTEM and administrators, nothing inherited). Until now the folder
   inherited read access for all users of the server from ProgramData, so the master key and `zentrale.env` with the
   database passwords were readable by every account allowed to sign in on the server. If you already run 1.0.14 on
   Windows: restart the service once and change the passwords of both database roles.
-- **Dashboard on phones:** the button “An Fenster anpassen” (fit to window) is hidden below 600 px (it has no effect
+- **Dashboard on phones (1.0.15):** the button “An Fenster anpassen” (fit to window) is hidden below 600 px (it has no effect
   there); the header fits into 390 px again.
-- **Escalation no longer hangs when the connection pool is full.** Recording a sent escalation waits at most 30 seconds
+- **Escalation no longer hangs when the connection pool is full (1.0.15).** Recording a sent escalation waits at most 30 seconds
   for a free database connection. If that fails, the sending counts as failed and the escalation goes out again in the
   next run instead of holding up the alarm run.
-- **Certificates:** The message for certificates that expire soon now reads „läuft in 9 Tagen ab“ (expires in 9 days);
+- **Certificates (1.0.15):** The message for certificates that expire soon now reads „läuft in 9 Tagen ab“ (expires in 9 days);
   before, the German grammar was wrong („in 9 Tage ab“).
-- **Log:** When the browser cancels a request (quick change of page, reload), the central server no longer writes an
+- **Log (1.0.15):** When the browser cancels a request (quick change of page, reload), the central server no longer writes an
   entry „interner Fehler … context canceled“ (internal error) at level ERROR.
-- **Handbook:** The commands to copy in chapters 1, 5 and 14 name the packages of 1.0.15 (before: 1.0.14).
-- **Second factor:** The lock after ten wrong codes in 15 minutes now also holds when codes are sent at the same time.
+- **Handbook (1.0.15):** The commands to copy in chapters 1, 5 and 14 name the packages of 1.0.15 (before: 1.0.14).
+- **Second factor (1.0.15):** The lock after ten wrong codes in 15 minutes now also holds when codes are sent at the same time.
   Before, the lock was only checked before verifying and the failure counted afterwards; many simultaneous codes got
   past it. Every attempt is now counted before the code is checked (migration 0065).
-- **Database briefly unavailable:** If PostgreSQL is briefly unreachable (restart, update), the central server no longer
+- **Database briefly unavailable (1.0.15):** If PostgreSQL is briefly unreachable (restart, update), the central server no longer
   signs anyone out. Before, it deleted the session cookie and every browser and desktop app with an account had to sign
   in again. It now answers 503 and the session stays valid.
-- **Agent setup in English:** The messages of the input checks (e.g. for a token of the wrong length) appear in English in
+- **Agent setup in English (1.0.15):** The messages of the input checks (e.g. for a token of the wrong length) appear in English in
   the English setup. If the central server or token changes after “Check connection”, the old result disappears.
-- **Desktop setup:** The note on the page “Removed” no longer recommends a command of the app that has just been removed.
-- **Accessibility:** The pages Hosts, Topology, SNMP profiles and Wall displays have a main heading for screen readers.
-- **Software bill of materials:** The Go modules are listed with their licence in the SBOM (CycloneDX).
-- **Agent setup on Windows:** Installation stopped with “Windows Installer reports error 1619”. The setup kept the
+- **Desktop setup (1.0.15):** The note on the page “Removed” no longer recommends a command of the app that has just been removed.
+- **Accessibility (1.0.15):** The pages Hosts, Topology, SNMP profiles and Wall displays have a main heading for screen readers.
+- **Software bill of materials (1.0.15):** The Go modules are listed with their licence in the SBOM (CycloneDX).
+- **Agent setup on Windows (1.0.15):** Installation stopped with “Windows Installer reports error 1619”. The setup kept the
   unpacked MSI open with write access, so Windows Installer could not open it. The setup now keeps the package open
   read-only after checking it (still locked against changes and deletion) and checks it once more.
-- **Signing on Windows 11 with Smart App Control:** `authenticode.ps1` stopped after the programs because Windows blocked
+- **Signing on Windows 11 with Smart App Control (1.0.16):** `authenticode.ps1` stopped after the programs because Windows blocked
   the tool built with `go run` in the temp folder. The script now builds the build and signing tools once, signs both
   and uses them for all further steps; at the end it prints the commands for the update signatures.
-- **Update signatures:** `tools/signieren` skips agents that do not update themselves (armv7, Windows on ARM) with a
+- **Update signatures (1.0.16):** `tools/signieren` skips agents that do not update themselves (armv7, Windows on ARM) with a
   note instead of stopping at them. Until now the signature of the Windows agent was missing after the command from
   chapter 15. Chapter 15 now names the three agents and all four `SHA256SUMS` explicitly.
-- **Remove API tokens:** revoked and expired tokens can be taken out of the list for good with “Entfernen” (remove);
+- **Remove API tokens (1.0.16):** revoked and expired tokens can be taken out of the list for good with “Entfernen” (remove);
   the token's account goes with it, the audit log keeps the entry (`api_token.entfernt`). Revoke valid tokens first
   (migration 0066, [chapter 11](handbook/11-api-tokens.md)).
-- **Agent setup: choose folders.** Under “Files and folders”, **Add folder …** opens the Windows folder picker; the
+- **Agent setup: choose folders (1.0.16).** Under “Files and folders”, **Add folder …** opens the Windows folder picker; the
   folder is appended to the list with a comma, duplicates are skipped ([chapter 5](handbook/05-agent.md)).
-- **Agent setup: port of the central server.** If the address has no port (for example the address of the web
+- **Agent setup: port of the central server (1.0.16).** If the address has no port (for example the address of the web
   interface `https://openwacht.example.com/`), the setup adds the agent port `:8444`. Until now the connection test then
   reported “certificate does not match the token”.
-- **Host list: agent version.** The row of a host shows the version of its agent (“Agent 1.0.15 meldet sich”), agents
+- **Host list: agent version (1.0.16).** The row of a host shows the version of its agent (“Agent 1.0.15 meldet sich”), agents
   older than the central server with “(älter)”; the detail view marks the version as older than the central server.
-- **Settings › Backups:** the list shows the last three backups, older ones can be expanded, plus the space the existing
+- **Settings › Backups (1.0.16):** the list shows the last three backups, older ones can be expanded, plus the space the existing
   backups take up together, and the free space with an estimate of how many more backups it holds (warning from 90 %
   or fewer than three).
-- **Administration reorganised.** Instead of “Benutzer und Mandanten” (users and tenants) with six tabs and “Downloads”
+- **Administration reorganised (1.0.16).** Instead of “Benutzer und Mandanten” (users and tenants) with six tabs and “Downloads”
   next to it, the sidebar shows **Mandanten** (tenants), **Benutzer und Zugänge** (users and access: users, API tokens,
   sign-in AD/SSO) and **Agents** (tokens, updates, downloads); the desktop app likewise. Old addresses (`/verwaltung/…`,
   `/downloads`) lead to the new place.
-- **Agent updates for agents before 1.0.0:** instead of “will be updated at the next report” the page says that they need
+- **Agent updates for agents before 1.0.0 (1.0.16):** instead of “will be updated at the next report” the page says that they need
   the MSI or package installed by hand once; they usually do not know an update key yet.
-- **SNMP: traffic with 32-bit counters.** If a 32-bit counter can wrap several times between two polls (fast ports
+- **SNMP: traffic with 32-bit counters (1.0.16).** If a 32-bit counter can wrap several times between two polls (fast ports
   without 64-bit counters), the traffic was silently too low. Now it is shown as a lower bound with “≥” and a note
   ([chapter 6](handbook/06-snmp.md)).
-- **Rejected reports visible:** if the central server rejects an agent’s report (usually: wrong clock), the reason is shown
+- **Rejected reports visible (1.0.16):** if the central server rejects an agent’s report (usually: wrong clock), the reason is shown
   at the host, e.g. “Uhr des Agents geht 20 Min. vor” (agent clock 20 min ahead), instead of just “not reporting”
   (migration 0067).
-- **Agent when the central server is down:** it sends the sensor results with a growing interval (up to 5 minutes)
+- **Agent when the central server is down (1.0.16):** it sends the sensor results with a growing interval (up to 5 minutes)
   instead of every 5 seconds and warns once, then at most hourly; after the outage a note “wieder gesendet” (sent again).
-- **Central server log:** if a peer closes the connection before the TLS handshake (TCP sensor or scanner on the central
+- **Central server log (1.0.16):** if a peer closes the connection before the TLS handshake (TCP sensor or scanner on the central
   server’s port), this only goes to the debug log instead of a “TLS handshake error” on every run.
-- **Database:** no SECURITY DEFINER function is executable by PUBLIC any more (migration 0068; affected 21 trigger
+- **Database (1.0.16):** no SECURITY DEFINER function is executable by PUBLIC any more (migration 0068; affected 21 trigger
   functions, without effect, but untidy). A test keeps it that way.
 
 ## 1.0.14

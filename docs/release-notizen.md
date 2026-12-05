@@ -4,6 +4,11 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 
 ## Unveröffentlicht
 
+## 1.0.21
+
+Die Fassungen 1.0.15 bis 1.0.20 sind nie als Release erschienen; ihre Änderungen stehen hier mit der Nummer in Klammern.
+Einträge ohne Nummer sind neu in 1.0.21.
+
 - **Erscheinungsbild: die gewählte Farbe gilt.** Die Markenfarbe steht jetzt genau so auf Knöpfen, dem aktiven Eintrag
   der Leiste und Akzenten, hell wie dunkel; bisher wurde sie für den Kontrast heller oder dunkler gerechnet oder bei
   Nähe zu einer Zustandsfarbe durch Grau ersetzt. Kontrast und Nähe zu Zuständen stehen als Hinweis mit Messwert auf
@@ -78,7 +83,7 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
   mit IP-Adresse die Adresse im CN des Serverzertifikats; OpenSSL lehnte das gegen die Beschränkung der Wurzel ab
   (Browser nicht). Das Serverzertifikat hat jetzt nur noch DNS-Namen im CN; ein älteres erneuert die Zentrale beim
   Start, die Wurzel bleibt.
-- **70 Vorlagensätze nach Herstellern, Sätze nach Hersteller geordnet.** Neue SNMP-Sätze für USV (Standard-MIB, APC,
+- **70 Vorlagensätze nach Herstellern, Sätze nach Hersteller geordnet (1.0.17).** Neue SNMP-Sätze für USV (Standard-MIB, APC,
   Eaton, CyberPower), NAS (Synology, QNAP, TrueNAS), Server-Controller (Dell iDRAC, HPE iLO, Fujitsu iRMC, Lenovo XCC,
   Huawei iBMC, Cisco CIMC, Supermicro), VMware ESXi, Linux, Windows, Drucker, Firewalls (Fortinet, Palo Alto,
   Check Point, Sophos, SonicWall, Zyxel), Switche und Router (Cisco, Juniper, Aruba CX, HPE Comware, Dell, Netgear,
@@ -88,79 +93,79 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
   Hirschmann, Stormshield, Barracuda, Dell EqualLogic, Hikvision-Rekorder, Ruckus-Controller und Peplink. Die OIDs sind beim Bau aus den MIBs der Hersteller aufgelöst und geprüft,
   an keinem Gerät gemessen; Herstellersätze gelten nur für Geräte des Herstellers. Weboberfläche und Desktop-App ordnen
   alle eingebauten Sätze nach Hersteller ([Kapitel 7](handbuch/07-sensoren-und-vorlagen.md#sätze-nach-herstellern-ab-1017)).
-- **Agent-Setup räumt Reste selbst weg.** Ist nur noch der Dienst eingetragen, aber weder Paket noch Programmdatei
+- **Agent-Setup räumt Reste selbst weg (1.0.17).** Ist nur noch der Dienst eingetragen, aber weder Paket noch Programmdatei
   da (abgebrochene Installation), bietet das Setup „Reste entfernen“ an und richtet danach neu ein. Bisher brach es ab
   und empfahl einen Befehl, der ohne Programmdatei nicht läuft ([Kapitel 5](handbuch/05-agent.md)).
-- **Vorlagensätze im Geräte-Import.** Die Spalte `vorlage` nimmt auch einen Vorlagensatz an, etwa
+- **Vorlagensätze im Geräte-Import (1.0.17).** Die Spalte `vorlage` nimmt auch einen Vorlagensatz an, etwa
   `LANCOM GS-3510XP`. Sensoren ohne Modellbindung entstehen sofort; Sensoren für bestimmte Modelle warten auf die
   erste erfolgreiche SNMP-Abfrage und entstehen dann nur bei passendem Modell (Migration 0077,
   [Kapitel 6](handbuch/06-snmp.md#geräte-aus-csv-importieren)).
-- **Agent lässt sich auf Domänencontrollern einrichten.** Die Einrichtung brach dort ab, weil Windows das Dienstkonto
+- **Agent lässt sich auf Domänencontrollern einrichten (1.0.17).** Die Einrichtung brach dort ab, weil Windows das Dienstkonto
   nicht in die Gruppe „Leistungsüberwachungsbenutzer“ aufnimmt („Falscher Parameter“). Das ist jetzt ein Hinweis in
   der Ausgabe; der Agent wird eingerichtet und registriert. Leistungsindikatoren können auf Domänencontrollern
   „kein Zugriff“ melden ([Kapitel 5](handbuch/05-agent.md)).
-- **Agent-Setup nennt den richtigen Grund.** Scheiterte die Einrichtung aus einem anderen Grund als Netz oder
+- **Agent-Setup nennt den richtigen Grund (1.0.17).** Scheiterte die Einrichtung aus einem anderen Grund als Netz oder
   Zertifikat, stand dort immer „Die Zentrale hat das Token abgelehnt“. Das steht jetzt nur noch da, wenn die Zentrale
   das Token wirklich abgelehnt hat; sonst verweist das Setup auf die letzte Zeile des Protokolls.
-- **MSI: Fehlermeldungen statt Fehler 2814.** Wollte Windows Installer eine Meldung im Fehlerdialog zeigen, kam
+- **MSI: Fehlermeldungen statt Fehler 2814 (1.0.17).** Wollte Windows Installer eine Meldung im Fehlerdialog zeigen, kam
   stattdessen „unexpected error … 2814“, weil die Tab-Reihenfolge Knöpfe nannte, die Windows Installer je Meldung
   ausblendet. Der Fehlerdialog ist jetzt aufgebaut wie im SDK (ungeprüft auf echtem Windows).
-- **Eingebaute Vorlagen und Vorlagensätze anpassen.** „Bearbeiten“ steht jetzt auch an eingebauten Vorlagen und
+- **Eingebaute Vorlagen und Vorlagensätze anpassen (1.0.17).** „Bearbeiten“ steht jetzt auch an eingebauten Vorlagen und
   Sätzen und passt das Stück für den gewählten Mandanten an, ohne Kopie unter anderem Namen. Beim Anwenden bekommen
   die Geräte dieses Mandanten die angepasste Fassung, auch über Geräte-Import, Desktop-App und API mit der
   eingebauten Kennung; andere Mandanten behalten den Auslieferungszustand. „Zurücksetzen“ stellt ihn wieder her.
   Die Desktop-App übernimmt beim Bearbeiten von Sätzen jetzt auch die Modellbindung der Einträge (Migration 0076,
   [Kapitel 7](handbuch/07-sensoren-und-vorlagen.md#eingebaute-vorlagen-und-sätze-anpassen-ab-1017)).
-- **Kein Port-Bild mehr bei Servern.** Windows- und Linux-Rechner, die über SNMP acht oder mehr
+- **Kein Port-Bild mehr bei Servern (1.0.17).** Windows- und Linux-Rechner, die über SNMP acht oder mehr
   Ethernet-Schnittstellen melden (Windows zählt Filter und Miniports mit), galten als Switch: Das Gerät zeigte ein
   Bild der Ports, der Schichtenplan ordnete es als Switch ein, das Netzbild nannte „Ports“. Rechner erkennt
   OpenWacht jetzt an sysObjectID und Systembeschreibung; die Tabelle der Schnittstellen bleibt.
-- **Vorlage anwenden schließt sich von selbst.** Hat „Anwenden“ einer Vorlage oder eines Vorlagensatzes alles
+- **Vorlage anwenden schließt sich von selbst (1.0.17).** Hat „Anwenden“ einer Vorlage oder eines Vorlagensatzes alles
   angelegt, schließt sich das Formular; die Rückmeldung nennt die Zahl der Sensoren. Nur wenn Geräte oder Sensoren
   übersprungen wurden, bleibt es mit den Gründen offen. Ein Klick auf „Anwenden“ bei einem anderen Satz ersetzt ein
   noch offenes Ergebnis, statt es stehen zu lassen.
-- **Topologie als Schichtenplan.** Die Topologie zeigt das Netz in festen Spalten Internet → Kern → Verteilung →
+- **Topologie als Schichtenplan (1.0.17).** Die Topologie zeigt das Netz in festen Spalten Internet → Kern → Verteilung →
   Access → Endgeräte, je Mandant ein Band; ruhige Switche fallen zu einer Zeile zusammen. Oben steht je Ursache eine
   Zeile; Ursache ist ein ausgefallenes Gerät, hinter dem andere ruhen, oder ein überwachter Port im Zustand down, an dem
   zuletzt per LLDP ein Gerät hing (die Zentrale merkt sich verschwundene Nachbarn je Port bis zu 30 Tage). Das
   Seitenfeld nennt den Grund in einem Satz, zeigt Frontblende, Weg zum Internet mit Bruchstelle und die Geräte
   dahinter. Die Ebene eines Geräts ergibt sich aus „hängt ab von“ und LLDP oder steht fest im neuen Feld „Ebene“
   (Migration 0074). Netzbild und Bäume bleiben als zweite Ansicht ([Kapitel 4](handbuch/04-hosts.md#topologie)).
-- **Desktop-App: Ansicht der Wandanzeige.** Unter Wandanzeigen wählt der Knopf „Ansicht“ Sonnendiagramm, Lageplan,
+- **Desktop-App: Ansicht der Wandanzeige (1.0.17).** Unter Wandanzeigen wählt der Knopf „Ansicht“ Sonnendiagramm, Lageplan,
   Plakat, Fokus oder Relief und schaltet „Meldungen zeigen“ ein oder aus, wie im Web.
-- **Agent-Liste als CSV.** Unter Agents › Updates lädt „Agent-Liste als CSV“ Rechner, Mandant, Betriebssystem,
+- **Agent-Liste als CSV (1.0.17).** Unter Agents › Updates lädt „Agent-Liste als CSV“ Rechner, Mandant, Betriebssystem,
   Version, Adresse, zuletzt gemeldet und gesperrt als Datei; für Skripte `GET /api/v1/agents/csv`
   ([Kapitel 12](handbuch/12-agent-updates.md#agent-liste-als-csv-ab-1017)).
-- **Wandanzeige: Ansicht je Anzeige.** Neben dem Sonnendiagramm gibt es **Lageplan** (jede Gruppe ein Raum, jedes
+- **Wandanzeige: Ansicht je Anzeige (1.0.17).** Neben dem Sonnendiagramm gibt es **Lageplan** (jede Gruppe ein Raum, jedes
   Gerät an festem Platz), **Plakat** (Gruppen untereinander, die Schrift wächst mit der Schwere), **Fokus** (die
   wichtigste Meldung füllt die Wand) und **Relief** (jede Gruppe eine Stelle in einer Ebene, Probleme türmen
   Höhenlinien auf; Migration 0075). Admins wählen je Anzeige unter Einrichten → Wandanzeigen → „Ansicht“;
   bestehende Anzeigen behalten das Sonnendiagramm. Neu ist auch **„Meldungen zeigen“** (ab Werk aus): Erst damit
   bekommt eine Anzeige Sensor und Meldung des auffälligen Geräts; ohne den Haken weiter nur Gerät, Zustand und neu
   „seit wann“ (Migration 0073, [Kapitel 4](handbuch/04-hosts.md#dashboard-und-wandanzeige)).
-- **Desktop-App: Update über die Zentrale, Zwischenablage, CSV.** Die App findet ein neueres Setup auf der Zentrale
+- **Desktop-App: Update über die Zentrale, Zwischenablage, CSV (1.0.16).** Die App findet ein neueres Setup auf der Zentrale
   und installiert es nach Rückfrage, nur mit signierten Prüfsummen (`SHA256SUMS.sig`; die Zentrale liefert dafür
   `SHA256SUMS` und `SHA256SUMS.sig` unter Downloads aus). Kopiertes landet nicht im Verlauf der Zwischenablage und
   nicht in der Cloud. CSV-Dateien zeigt die App im Explorer, statt sie mit Excel zu öffnen (Befunde H1, H2, H5).
-- **Hysterese und Flatter-Schutz.** Sensoren mit Schwellen bekommen eine Hysterese: Sie werden erst milder, wenn der
+- **Hysterese und Flatter-Schutz (1.0.16).** Sensoren mit Schwellen bekommen eine Hysterese: Sie werden erst milder, wenn der
   Wert die Schwelle um diesen Abstand hinter sich lässt. Wechselt ein Sensor in 30 Minuten viermal oder öfter den
   Zustand, wird er erst nach drei guten Ergebnissen in Folge wieder OK. Beides entscheidet die Zentrale, auch für
   ältere Agents (Migration 0072).
-- **Verlauf der Messwerte.** Sensoren mit einer Zahl als Messwert (Temperatur, Lüfter, PoE, Leistungsindikatoren,
+- **Verlauf der Messwerte (1.0.16).** Sensoren mit einer Zahl als Messwert (Temperatur, Lüfter, PoE, Leistungsindikatoren,
   Dateialter, JSON-Werte …) haben im Verlauf einen Graphen mit Mittel, Minimum und Maximum, verdichtet auf 5 Minuten
   und 1 Stunde wie die übrigen Verläufe; auch für ältere Agents (Migration 0071).
-- **Wandanzeige aus der Entfernung lesbar.** Die Übersicht fasst Geräte ohne Problem je Gruppe zu einem dunklen Feld
+- **Wandanzeige aus der Entfernung lesbar (1.0.16).** Die Übersicht fasst Geräte ohne Problem je Gruppe zu einem dunklen Feld
   mit ihrer Zahl zusammen; Geräte mit Problem stehen einzeln, breit, mit Namen und Zustandsform. OK und Wartung sind
   leise, Warnung und Kritisch laut. Schrift und Abstände wachsen mit dem Bildschirm, die Sonne nutzt die volle Höhe,
   die Liste „Aktuell“ den Rest (mehrere Spalten, so viele Zeilen wie passen). Bei sehr vielen Problemen fallen Geräte
   einer Gruppe zusammen, damit die Anzeige auch mit mehreren tausend Geräten lesbar bleibt. Die Ansicht „Alle Namen“
   zeigt weiter jedes Gerät ([Kapitel 4](handbuch/04-hosts.md#dashboard-und-wandanzeige)).
-- **Tests wiederholbar (B7).** `go test -count=N` läuft für die Zentrale in jeder Wiederholung auf einer frischen
+- **Tests wiederholbar (B7) (1.0.16).** `go test -count=N` läuft für die Zentrale in jeder Wiederholung auf einer frischen
   Testdatenbank; ein Test der Datenbank zählte Audit-Einträge absolut.
-- **Netzbild ohne Querscrollen.** Das Netzbild unter Topologie passt sich der Breite an: Ebenen mit vielen Geräten
+- **Netzbild ohne Querscrollen (1.0.16).** Das Netzbild unter Topologie passt sich der Breite an: Ebenen mit vielen Geräten
   brechen in weitere Reihen um, Teile stehen nebeneinander, bis die Zeile voll ist. Linien über eine Reihe hinweg laufen
   durch eine Gasse am Rand statt quer durch die Karten. Zoom (− / + / 100 %, im Browser gemerkt) und Vollbild.
-- **Lüfter und Modelle.** Vorlagensätze kennen „nur für Modelle“: Ein Eintrag wird nur an Geräten angelegt, deren
+- **Lüfter und Modelle (1.0.16).** Vorlagensätze kennen „nur für Modelle“: Ein Eintrag wird nur an Geräten angelegt, deren
   Systembeschreibung oder sysObjectID passt. Neue eingebaute Sätze je LANCOM-Modell, an je einem Gerät ausgelesen:
   GS-3510XP, GS-3628XUP, GS-3652XP (LCOS SX 4.30) und GS-4530XP (LCOS SX
   5.20, LCOS-SX-GENERAL-MIB je Einheit eines Stacks: Temperaturen, Lüfter, Netzteile, dazu Firmware, PoE über beide
@@ -169,15 +174,15 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
   passt für alle (in den LANCOM-Sätzen für LCOS SX 4 gesetzt für Temperatur 3 und Lüfter). SNMP-OID-Sensoren können
   „Unter“-Schwellen erst nach dem ersten Anlauf prüfen: Modelle ohne Lüfter melden 0 und bleiben ohne Alarm; der Lüfter
   im Satz „LANCOM 3000“ tut das jetzt (Migration 0070). Bereits angelegte Lüfter-Sensoren bleiben, wie sie sind.
-- **Vorlagensatz HP 5400zl.** Für die Chassis 5406zl und 5412zl (ProCurve, K.15) dieselben Sensoren wie „Aruba 5400R“,
+- **Vorlagensatz HP 5400zl (1.0.16).** Für die Chassis 5406zl und 5412zl (ProCurve, K.15) dieselben Sensoren wie „Aruba 5400R“,
   mit Modell-Filter; an einem 5406zl gemessen. Die OIDs der Sätze „Aruba 2530“ und „Aruba 5400R“ sind damit an Geräten bestätigt (2530-48G-PoEP, 5406zl).
-- **Sensor entfernen für mehrere Geräte.** In „Mehrere bearbeiten“ einen Sensor nach Namen an allen markierten Geräten
+- **Sensor entfernen für mehrere Geräte (1.0.16).** In „Mehrere bearbeiten“ einen Sensor nach Namen an allen markierten Geräten
   löschen, wahlweise nur dort, wo er gerade kritisch ist.
-- **OIDs auslesen.** Admins lesen im SNMP-Teil eines Geräts einen Teilbaum und laden ihn als Textdatei herunter (wie
+- **OIDs auslesen (1.0.16).** Admins lesen im SNMP-Teil eines Geräts einen Teilbaum und laden ihn als Textdatei herunter (wie
   snmpwalk), direkt von der Zentrale oder über den Sammler (Agent ab 1.0.16). Nichts davon wird gespeichert.
-- **Fehler behoben:** Eigene Vorlagensätze mit „Fehlversuche bis zum Alarm“ an einem Eintrag lehnte die Datenbank ab
+- **Fehler behoben (1.0.16):** Eigene Vorlagensätze mit „Fehlversuche bis zum Alarm“ an einem Eintrag lehnte die Datenbank ab
   („Ungültige Eingabe“).
-- **Keine Mengengrenzen mehr.** Geräte, Sensoren, SNMP-Sensoren je Gerät, Gruppen, Vorlagen und Vorlagensätze (auch
+- **Keine Mengengrenzen mehr (1.0.16).** Geräte, Sensoren, SNMP-Sensoren je Gerät, Gruppen, Vorlagen und Vorlagensätze (auch
   Sensoren je Satz), Trap-Regeln, Wartungsfenster, Alarmkanäle und ihre Empfänger (Mail und SMS), API-Tokens,
   SNMP-Profile, überwachte Schnittstellen, freigegebene Netze, Alarmziele, Widgets und Seiten der Startseite sind nicht
   mehr gezählt. „Vorlage anwenden“ und „Gruppe zuordnen“ gehen für beliebig viele Geräte auf einmal. Mails an mehr als
@@ -186,11 +191,11 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
   Alarme, Wartung und Traps entfallen. Ein Agent nimmt ab 1.0.16 beliebig viele Sensoren, als Sammler beliebig viele
   Geräte und eigene OIDs je Gerät an; ältere Agents bekommen weiter höchstens 200 Sensoren, 500 Geräte und 32 eigene
   OIDs je Gerät (sie lehnen mehr ganz ab), die Zentrale schreibt dann eine Warnung ins Protokoll.
-- **CSV-Import: Auswahl bei vorhandenen Namen.** Statt „Ein Gerät mit diesem Namen gibt es im Mandanten schon“ fragt
+- **CSV-Import: Auswahl bei vorhandenen Namen (1.0.16).** Statt „Ein Gerät mit diesem Namen gibt es im Mandanten schon“ fragt
   die Vorschau je Zeile oder für alle: überspringen, aktualisieren (Adresse, Gruppe) oder löschen und neu anlegen. Nach
   dem Übernehmen lassen sich neu angelegte Geräte einzeln oder alle wieder entfernen. Keine Grenze von 500 Zeilen mehr
   (Datei bis 32 MiB).
-- **Setup mit eigenem Fenster für Agent und Desktop-App.** `openwacht-agent-setup_<version>_<arch>.exe` richtet den
+- **Setup mit eigenem Fenster für Agent und Desktop-App (1.0.15).** `openwacht-agent-setup_<version>_<arch>.exe` richtet den
   Agent ein: Zentrale und Token mit Verbindungstest (verbraucht das Token nicht), Sensoren, Sammler, Installation mit
   Fortschritt, am Ende der Zustand des Dienstes. Das Token geht über die Standardeingabe an den Agent und steht in
   keiner Befehlszeile ([Kapitel 5](handbuch/05-agent.md#setup-unter-windows-empfohlen-ab-1015)).
@@ -201,80 +206,80 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
   Reparieren, beim Agent Neu einrichten, Entfernen), stufen nie herab, folgen der Sprache von Windows (Deutsch oder
   Englisch), hell und dunkel, bei jeder Skalierung und vollständig per Tastatur. Das MSI bleibt für GPO und Intune
   unverändert. Bei einem neuen Zertifikat warnt SmartScreen anfangs.
-- **Desktop-App: „Mit Windows starten“ beim ersten Start.** Die Anmeldung bietet beim ersten Start je Benutzer an, die
+- **Desktop-App: „Mit Windows starten“ beim ersten Start (1.0.15).** Die Anmeldung bietet beim ersten Start je Benutzer an, die
   App mit Windows zu starten (vorbelegt an); das Setup schreibt nichts in das Profil der Benutzer.
-- **Downloads:** Die beiden Setups stehen ganz oben als empfohlener Weg unter Windows.
-- **Signieren:** neuer Schritt `go run ./tools/build -setup-neu` (Setups aus den signierten Programmen und dem
+- **Downloads (1.0.15):** Die beiden Setups stehen ganz oben als empfohlener Weg unter Windows.
+- **Signieren (1.0.15):** neuer Schritt `go run ./tools/build -setup-neu` (Setups aus den signierten Programmen und dem
   signierten MSI); `authenticode.ps1` signiert jetzt elf Dateien je Release ([Kapitel 15](handbuch/15-signieren-und-verteilen.md)).
-- **Downloads direkt aufrufbar.** Ein Link auf `/downloads`, Neuladen und „Zurück“ landeten auf dem Dashboard; jetzt
+- **Downloads direkt aufrufbar (1.0.15).** Ein Link auf `/downloads`, Neuladen und „Zurück“ landeten auf dem Dashboard; jetzt
   lässt sich jede Seite der Leiste direkt aufrufen, auch künftige (ein Test prüft alle). Die Tabellen der Seite fluchten
   untereinander, Agents stehen je Art in der Reihenfolge x64, ARM64, ARMv7, ein Klick auf die Prüfsumme zeigt sie ganz,
   und der Hinweis auf die Authenticode-Signatur gilt ausdrücklich für Releases (ein eigener Bau ist nicht signiert).
-- **Windows Server: Datenordner geschützt.** `dienst-einrichten` und der Dienst setzen die Rechte von
+- **Windows Server: Datenordner geschützt (1.0.15).** `dienst-einrichten` und der Dienst setzen die Rechte von
   `C:\ProgramData\OpenWacht` selbst (nur SYSTEM und Administratoren, nichts geerbt). Bisher erbte der Ordner von
   ProgramData Lesen für alle Benutzer des Servers; Hauptschlüssel und `zentrale.env` mit den Passwörtern der Datenbank
   waren damit für jedes Konto lesbar, das sich am Server anmelden darf. Wer 1.0.14 schon unter Windows betreibt: Dienst
   einmal neu starten und die Passwörter der beiden Datenbankrollen wechseln.
-- **Dashboard am Handy:** Der Knopf „An Fenster anpassen“ entfällt unter 600 px (dort wirkt er nicht); der Kopf passt
+- **Dashboard am Handy (1.0.15):** Der Knopf „An Fenster anpassen“ entfällt unter 600 px (dort wirkt er nicht); der Kopf passt
   wieder in 390 px.
-- **Eskalation hängt nicht mehr bei vollem Verbindungspool.** Das Vermerken einer verschickten Eskalation wartet
+- **Eskalation hängt nicht mehr bei vollem Verbindungspool (1.0.15).** Das Vermerken einer verschickten Eskalation wartet
   höchstens 30 Sekunden auf eine freie Datenbankverbindung. Klappt es nicht, gilt der Versand als fehlgeschlagen und
   die Eskalation geht im nächsten Durchlauf noch einmal raus, statt den Alarmdurchlauf anzuhalten.
-- **Zertifikate:** Die Meldung bei bald ablaufenden Zertifikaten lautet „läuft in 9 Tagen ab“ (bisher „in 9 Tage ab“).
-- **Protokoll:** Bricht der Browser eine Anfrage ab (schneller Seitenwechsel, Neuladen), steht dafür kein Eintrag
+- **Zertifikate (1.0.15):** Die Meldung bei bald ablaufenden Zertifikaten lautet „läuft in 9 Tagen ab“ (bisher „in 9 Tage ab“).
+- **Protokoll (1.0.15):** Bricht der Browser eine Anfrage ab (schneller Seitenwechsel, Neuladen), steht dafür kein Eintrag
   „interner Fehler … context canceled“ mehr mit Stufe ERROR im Protokoll der Zentrale.
-- **Handbuch:** Die Befehle zum Kopieren in Kapitel 1, 5 und 14 nennen die Pakete von 1.0.15 (bisher 1.0.14).
-- **Zweiter Faktor:** Die Sperre nach zehn falschen Codes in 15 Minuten hält jetzt auch gleichzeitig geschickten Codes
+- **Handbuch (1.0.15):** Die Befehle zum Kopieren in Kapitel 1, 5 und 14 nennen die Pakete von 1.0.15 (bisher 1.0.14).
+- **Zweiter Faktor (1.0.15):** Die Sperre nach zehn falschen Codes in 15 Minuten hält jetzt auch gleichzeitig geschickten Codes
   stand. Bisher wurde die Sperre vor der Prüfung nur abgefragt und erst danach gezählt; viele gleichzeitige Codes kamen
   so an ihr vorbei. Jeder Versuch wird jetzt vor der Prüfung gebucht (Migration 0065).
-- **Datenbank kurz weg:** Ist PostgreSQL kurz nicht erreichbar (Neustart, Update), meldet die Zentrale niemanden mehr
+- **Datenbank kurz weg (1.0.15):** Ist PostgreSQL kurz nicht erreichbar (Neustart, Update), meldet die Zentrale niemanden mehr
   ab. Bisher löschte sie dabei das Sitzungs-Cookie, und alle Browser und Desktop-Apps mit Konto mussten sich neu
   anmelden. Jetzt antwortet sie mit 503, die Sitzung gilt danach weiter.
-- **Agent-Setup auf Englisch:** Die Meldungen der Eingabeprüfung (z. B. bei einem Token mit falscher Länge) erscheinen
+- **Agent-Setup auf Englisch (1.0.15):** Die Meldungen der Eingabeprüfung (z. B. bei einem Token mit falscher Länge) erscheinen
   im englischen Setup auf Englisch. Ändert sich Zentrale oder Token nach „Verbindung prüfen“, verschwindet das alte
   Ergebnis.
-- **Desktop-Setup:** Der Hinweis auf der Seite „Entfernt“ empfiehlt nicht mehr einen Befehl der schon entfernten App.
-- **Barrierefreiheit:** Die Seiten Hosts, Topologie, SNMP-Profile und Wandanzeigen haben eine Hauptüberschrift für
+- **Desktop-Setup (1.0.15):** Der Hinweis auf der Seite „Entfernt“ empfiehlt nicht mehr einen Befehl der schon entfernten App.
+- **Barrierefreiheit (1.0.15):** Die Seiten Hosts, Topologie, SNMP-Profile und Wandanzeigen haben eine Hauptüberschrift für
   Screenreader.
-- **Stückliste:** Die Go-Module stehen mit ihrer Lizenz in der Stückliste (CycloneDX).
-- **Agent-Setup unter Windows:** Die Installation brach mit „Windows Installer meldet Fehler 1619“ ab. Das Setup hielt
+- **Stückliste (1.0.15):** Die Go-Module stehen mit ihrer Lizenz in der Stückliste (CycloneDX).
+- **Agent-Setup unter Windows (1.0.15):** Die Installation brach mit „Windows Installer meldet Fehler 1619“ ab. Das Setup hielt
   das ausgepackte MSI mit Schreibrecht offen, und Windows Installer konnte es deshalb nicht öffnen. Jetzt hält das
   Setup das Paket nach der Prüfung nur noch lesend offen (weiter gegen Ändern und Löschen gesperrt) und prüft es danach
   noch einmal.
-- **Signieren unter Windows 11 mit Smart App Control:** `authenticode.ps1` brach nach den Programmen ab, weil Windows
+- **Signieren unter Windows 11 mit Smart App Control (1.0.16):** `authenticode.ps1` brach nach den Programmen ab, weil Windows
   das mit `go run` gebaute Werkzeug im Temp-Ordner blockierte. Das Skript baut Bau- und Signierwerkzeug jetzt einmal,
   signiert beide und benutzt sie für alle weiteren Schritte; am Ende nennt es die Befehle für die Update-Signaturen.
-- **Update-Signaturen:** `tools/signieren` überspringt Agents, die sich nicht selbst aktualisieren (armv7, Windows auf
+- **Update-Signaturen (1.0.16):** `tools/signieren` überspringt Agents, die sich nicht selbst aktualisieren (armv7, Windows auf
   ARM), mit einem Hinweis, statt bei ihnen abzubrechen. Bisher fehlte nach dem Befehl aus Kapitel 15 die Signatur des
   Windows-Agents. Kapitel 15 nennt die drei Agents und alle vier `SHA256SUMS` ausdrücklich.
-- **API-Tokens entfernen:** Widerrufene und abgelaufene Tokens lassen sich mit „Entfernen“ endgültig aus der Liste
+- **API-Tokens entfernen (1.0.16):** Widerrufene und abgelaufene Tokens lassen sich mit „Entfernen“ endgültig aus der Liste
   nehmen; das Konto des Tokens geht mit, das Audit-Log behält den Eintrag (`api_token.entfernt`). Gültige Tokens erst
   widerrufen (Migration 0066, [Kapitel 11](handbuch/11-api-tokens.md)).
-- **Agent-Setup: Ordner wählen.** Unter „Dateien und Ordner“ öffnet **Ordner hinzufügen …** die Ordnerauswahl von
+- **Agent-Setup: Ordner wählen (1.0.16).** Unter „Dateien und Ordner“ öffnet **Ordner hinzufügen …** die Ordnerauswahl von
   Windows; der Ordner kommt mit Komma an die Liste, doppelte nicht ([Kapitel 5](handbuch/05-agent.md)).
-- **Agent-Setup: Port der Zentrale.** Fehlt in der Adresse der Port (z. B. die Adresse der Weboberfläche
+- **Agent-Setup: Port der Zentrale (1.0.16).** Fehlt in der Adresse der Port (z. B. die Adresse der Weboberfläche
   `https://openwacht.firma.de/`), ergänzt das Setup den Agent-Port `:8444`. Bisher meldete der Verbindungstest dann
   „Zertifikat passt nicht zum Token“.
-- **Hostliste: Version des Agents.** Die Zeile eines Hosts nennt die Version seines Agents („Agent 1.0.15 meldet sich“),
+- **Hostliste: Version des Agents (1.0.16).** Die Zeile eines Hosts nennt die Version seines Agents („Agent 1.0.15 meldet sich“),
   ältere als die Zentrale mit „(älter)“; im Detail steht „älter als die Zentrale“ bei der Version.
-- **Einstellungen › Sicherungen:** Die Liste zeigt die letzten drei Sicherungen, ältere zum Aufklappen, dazu den Platz,
+- **Einstellungen › Sicherungen (1.0.16):** Die Liste zeigt die letzten drei Sicherungen, ältere zum Aufklappen, dazu den Platz,
   den die vorhandenen Sicherungen zusammen belegen, und den freien Platz mit Schätzung, für wie viele weitere
   Sicherungen er reicht (Warnung ab 90 % oder unter drei).
-- **Verwaltung neu aufgeteilt.** Statt „Benutzer und Mandanten“ mit sechs Reitern und „Downloads“ daneben stehen in der
+- **Verwaltung neu aufgeteilt (1.0.16).** Statt „Benutzer und Mandanten“ mit sechs Reitern und „Downloads“ daneben stehen in der
   Seitenleiste **Mandanten**, **Benutzer und Zugänge** (Benutzer, API-Tokens, Anmeldung AD/SSO) und **Agents** (Tokens,
   Updates, Downloads); in der Desktop-App ebenso. Alte Adressen (`/verwaltung/…`, `/downloads`) führen auf die neue Stelle.
-- **Agent-Updates bei Agents vor 1.0.0:** Statt „wird beim nächsten Melden aktualisiert“ steht dort, dass sie einmal
+- **Agent-Updates bei Agents vor 1.0.0 (1.0.16):** Statt „wird beim nächsten Melden aktualisiert“ steht dort, dass sie einmal
   das MSI bzw. Paket von Hand brauchen; sie kennen meist noch keinen Update-Schlüssel.
-- **SNMP: Verkehr mit 32-Bit-Zählern.** Kann ein 32-Bit-Zähler zwischen zwei Abfragen mehrfach überlaufen (schnelle
+- **SNMP: Verkehr mit 32-Bit-Zählern (1.0.16).** Kann ein 32-Bit-Zähler zwischen zwei Abfragen mehrfach überlaufen (schnelle
   Ports ohne 64-Bit-Zähler), war der Verkehr still zu niedrig. Jetzt steht er als Untergrenze mit „≥“ und Hinweis da
   ([Kapitel 6](handbuch/06-snmp.md)).
-- **Abgelehnte Meldungen sichtbar:** Lehnt die Zentrale die Meldung eines Agents ab (meist: Uhr falsch), steht der Grund
+- **Abgelehnte Meldungen sichtbar (1.0.16):** Lehnt die Zentrale die Meldung eines Agents ab (meist: Uhr falsch), steht der Grund
   beim Host, z. B. „Uhr des Agents geht 20 Min. vor“, statt nur „meldet sich nicht“ (Migration 0067).
-- **Agent bei Ausfall der Zentrale:** Die Ergebnisse der Sensoren schickt er mit wachsendem Abstand (bis 5 Minuten)
+- **Agent bei Ausfall der Zentrale (1.0.16):** Die Ergebnisse der Sensoren schickt er mit wachsendem Abstand (bis 5 Minuten)
   statt alle 5 Sekunden und warnt einmal, danach höchstens stündlich; nach dem Ausfall ein Hinweis „wieder gesendet“.
-- **Protokoll der Zentrale:** Schließt eine Gegenstelle die Verbindung vor dem TLS-Handshake (TCP-Sensor oder Scanner
+- **Protokoll der Zentrale (1.0.16):** Schließt eine Gegenstelle die Verbindung vor dem TLS-Handshake (TCP-Sensor oder Scanner
   auf den Port der Zentrale), steht das nur noch im Debug-Protokoll statt bei jedem Lauf als „TLS handshake error“.
-- **Datenbank:** Keine Funktion mit SECURITY DEFINER ist mehr für PUBLIC ausführbar (Migration 0068; betraf 21
+- **Datenbank (1.0.16):** Keine Funktion mit SECURITY DEFINER ist mehr für PUBLIC ausführbar (Migration 0068; betraf 21
   Trigger-Funktionen, wirkungslos, aber unordentlich). Ein Test hält das fest.
 
 ## 1.0.14
