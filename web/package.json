@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "npm run pruefen && vite build",
-    "pruefen": "tsc --noEmit && node --test werkzeuge/switch.test.ts",
+    "pruefen": "tsc --noEmit && node --test werkzeuge/switch.test.ts werkzeuge/lageplan.test.ts",
     "bilder": "node werkzeuge/bilder.ts"
   },
   "dependencies": {

@@ -5,6 +5,11 @@ in German with a translation in brackets. Links point to the [English handbook](
 
 ## Unreleased
 
+- **Wall display “Lageplan” (floor plan) no longer cuts anything off.** A room with many devices did not show all of
+  them at 1920 × 1080; the last one was missing without notice, and a narrow room shortened its name. Every room now
+  gets space according to its content, conspicuous devices come first, and if there is not enough space the room ends
+  with “+ n weitere” (n more) in the shape and colour of the worst hidden state. Names of narrow rooms get smaller
+  instead of being cut off.
 - **Collector: long names with a space at the cut.** A text from a device longer than 200 characters that was cut right
   after a space kept that space at its end. When an agent queried such a device as a collector, the central server
   rejected the whole result ("kein bereinigter Text"). Shortened texts now never end with a space (central server and

@@ -4,6 +4,10 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 
 ## Unveröffentlicht
 
+- **Wandanzeige „Lageplan“ schneidet nichts mehr ab.** Ein Raum mit vielen Geräten zeigte bei 1920 × 1080 nicht alle,
+  das letzte fehlte ohne Hinweis; ein schmaler Raum kürzte seinen Namen. Jetzt bekommt jeder Raum Fläche nach Inhalt,
+  die auffälligen Geräte stehen zuerst, und reicht der Platz nicht, endet der Raum mit „+ n weitere“ in Form und Farbe
+  des schlimmsten verdeckten Zustands. Namen schmaler Räume werden kleiner statt abgeschnitten.
 - **Sammler: lange Namen mit Leerzeichen an der Schnittstelle.** Ein Text vom Gerät mit mehr als 200 Zeichen, der genau
   hinter einem Leerzeichen gekürzt wurde, behielt das Leerzeichen am Ende. Fragte ein Agent als Sammler so ein Gerät ab,
   lehnte die Zentrale das ganze Ergebnis ab („kein bereinigter Text“). Gekürzte Texte enden jetzt nie mit Leerzeichen

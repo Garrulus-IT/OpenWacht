@@ -266,8 +266,10 @@ In the list of wall displays (admins of the tenant only):
 - **Ansicht** (view, from 1.0.17): per display you choose what the screen shows. The screen picks up the change with
   its next query, without a new link. This is recorded in the audit log.
   - **Sonnendiagramm** (sunburst chart, the default): as described below.
-  - **Lageplan** (floor plan): every group (or sub-tenant) is a room, every device has its fixed place in it. Quiet
-    devices are faint dots, a conspicuous one stands as a large shape with its name in its place.
+  - **Lageplan** (floor plan): every group (or sub-tenant) is a room in its fixed place; a room gets as much space as
+    its content needs. Inside, conspicuous devices come first, the worst at the front, as a large shape with its name;
+    quiet devices follow as faint dots. If not everything fits, the room ends with “+ n weitere” (n more) in the shape
+    and colour of the worst hidden state. If a room is narrow, the names in its row get smaller.
   - **Plakat** (poster): the groups one below the other in a fixed order; the type grows with the severity. Readable
     from the greatest distance.
   - **Fokus** (focus): the most important message fills the wall (the worst device, the newest one if several are

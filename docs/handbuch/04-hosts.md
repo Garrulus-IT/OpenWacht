@@ -263,8 +263,10 @@ In der Liste der Wandanzeigen (nur Admins des Mandanten):
 - **Ansicht** (ab 1.0.17): Je Anzeige wählst du, was der Bildschirm zeigt. Der Bildschirm übernimmt die Änderung mit
   der nächsten Abfrage, ohne neuen Link. Das steht im Audit-Log.
   - **Sonnendiagramm** (ab Werk): wie unten beschrieben.
-  - **Lageplan:** Jede Gruppe (oder jeder Untermandant) ist ein Raum, jedes Gerät hat darin seinen festen Platz.
-    Ruhige Geräte sind leise Punkte, ein auffälliges steht als große Form mit Namen an seiner Stelle.
+  - **Lageplan:** Jede Gruppe (oder jeder Untermandant) ist ein Raum an seinem festen Platz; ein Raum bekommt so viel
+    Fläche, wie sein Inhalt braucht. Darin stehen die auffälligen Geräte zuerst, das schlimmste vorn, als große Form
+    mit Namen; die ruhigen folgen als leise Punkte. Passt nicht alles, endet der Raum mit „+ n weitere“ in Form und
+    Farbe des schlimmsten verdeckten Zustands. Ist ein Raum schmal, wird die Schrift der Namen in seiner Reihe kleiner.
   - **Plakat:** die Gruppen untereinander in fester Reihenfolge; die Schrift wächst mit der Schwere. Aus der größten
     Entfernung lesbar.
   - **Fokus:** Die wichtigste Meldung füllt die Wand (das schlimmste Gerät, bei gleicher Schwere das neueste),

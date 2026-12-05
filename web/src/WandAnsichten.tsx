@@ -9,7 +9,9 @@
 // festen Platz behält. Laut ist nur, was ein Problem hat; der Zustand steht
 // immer als Form und Farbe (Corporate Design).
 
+import { useLayoutEffect, useRef, useState } from "react";
 import type { AnzeigeKnoten, AnzeigeStatus } from "./api";
+import { bedarf, istProblem, mindestHoehe, passend, RANG, reihen, reihenfolge, verdeckt, type Flaeche } from "./lageplan";
 import { statusText } from "./Sonne";
 import { vor } from "./zeit";
 import { Zeichen } from "./Zeichen";
@@ -20,8 +22,6 @@ export function istWandAnsicht(a: string | undefined): a is WandAnsichtArt {
   return a === "lageplan" || a === "plakat" || a === "fokus" || a === "relief";
 }
 
-const RANG: Record<AnzeigeStatus, number> = { crit: 0, quittiert: 1, warn: 2, unknown: 3, wartung: 4, ok: 5 };
-const istProblem = (s: AnzeigeStatus) => RANG[s] < 4;
 
 export interface Ort {
   name: string;
@@ -115,65 +115,153 @@ export function WandKopf({ baum, anzeige, children }: { baum: AnzeigeKnoten; anz
 
 // --- Lageplan ---------------------------------------------------------------
 
-// Die Orte stehen als Räume in Reihen; die Breite eines Raums folgt der Zahl
-// seiner Geräte. Jedes Gerät hat darin seinen festen Platz: ruhige als leiser
-// Punkt, ein auffälliges als eigene Zeile mit großer Form an seiner Stelle.
-function reihen(liste: Ort[]): Ort[][] {
-  const zahl = Math.min(4, Math.max(1, Math.round(Math.sqrt(liste.length / 2))));
-  const gewicht = (o: Ort) => o.geraete.length + 6 + o.probleme.length * 10;
-  const summe = liste.reduce((s, o) => s + gewicht(o), 0);
-  const out: Ort[][] = [];
-  let akt: Ort[] = [];
-  let voll = 0;
-  liste.forEach((o, i) => {
-    akt.push(o);
-    voll += gewicht(o);
-    const rest = liste.length - i - 1;
-    const offen = zahl - out.length - 1;
-    if (offen > 0 && (voll >= (summe / zahl) * (out.length + 1) || rest <= offen)) {
-      out.push(akt);
-      akt = [];
-    }
+// Die Orte stehen als Räume in Reihen, jeder Raum an seinem festen Platz.
+// Platz bekommt ein Raum nach Inhalt (1.0.21): Jeder Raum braucht eine
+// Fläche für Kopf, Probleme und Punkte (Bedarf); die Breite im Raum der
+// Reihe und die Höhe der Reihe folgen diesem Bedarf, so dass jeder Raum etwa
+// die Fläche bekommt, die er braucht. Im Raum stehen die Probleme zuerst,
+// schlimmste vorn, als eigene Felder mit großer Form; die ruhigen Geräte
+// folgen als leise Punkte. Reicht der Platz nicht, endet der Raum mit
+// „+ n weitere“ in Form und Farbe des schlimmsten verdeckten Zustands. So
+// fehlt nie still ein Gerät mit Problem. Die Aufteilung steht in lageplan.ts.
+
+function Raum({ o, jetzt }: { o: Ort; jetzt: number }) {
+  const folge = reihenfolge(o);
+  const [sichtbar, setSichtbar] = useState(folge.length);
+  const flaeche = useRef<HTMLDivElement>(null);
+  const kennung = folge.map((g) => g.name + "\u0000" + g.status).join("\u0001");
+  // Neue Daten oder neue Größe: erst alles zeigen, dann messen.
+  useLayoutEffect(() => setSichtbar(folge.length), [kennung, folge.length]);
+  useLayoutEffect(() => {
+    const el = flaeche.current;
+    if (!el) return;
+    const neu = () => setSichtbar(Number.MAX_SAFE_INTEGER);
+    const beobachter = new ResizeObserver(neu);
+    beobachter.observe(el.parentElement ?? el);
+    // Nach dem Laden der Schrift sind die Felder anders hoch: neu messen.
+    let weg = false;
+    void document.fonts?.ready.then(() => !weg && neu());
+    return () => {
+      weg = true;
+      beobachter.disconnect();
+    };
+  }, []);
+  const zeigen = Math.min(sichtbar, folge.length);
+  // Nach jedem Zeichnen messen: Ragt ein Feld heraus, ein Gerät weniger und
+  // Platz für „+ n weitere“. Die Zahl sinkt nur, deshalb endet das sicher.
+  useLayoutEffect(() => {
+    const el = flaeche.current;
+    if (!el) return;
+    const felder = [...el.querySelectorAll<HTMLElement>(".wa-platz")];
+    const n = passend(
+      felder.map((f) => f.getBoundingClientRect().bottom),
+      el.getBoundingClientRect().bottom,
+    );
+    if (n < felder.length) setSichtbar(Math.max(0, Math.min(zeigen, n) - 1));
   });
-  if (akt.length > 0) out.push(akt);
-  return out;
+  const probleme = folge.slice(0, zeigen).filter((g) => istProblem(g.status));
+  const ruhig = folge.slice(0, zeigen).filter((g) => !istProblem(g.status));
+  const mehr = verdeckt(folge, zeigen);
+  // Ist unter den verdeckten ein Problem, steht „+ n weitere“ als eigenes
+  // Feld nach den Problemen, so groß wie sie; sonst als leise Zeile am Ende.
+  const mehrFeld = mehr !== null && istProblem(mehr.status);
+  const mehrText = mehr && (
+    <>
+      + {mehr.zahl} weitere
+      <span className="sr-only">, schlimmster Zustand: {statusText[mehr.status]}</span>
+    </>
+  );
+  return (
+    <section
+      className={o.probleme.length > 0 ? "wa-raum wa-raum-laut" : "wa-raum"}
+      style={{ flexGrow: bedarf(o), "--wa-name": Math.min(o.name.length, 24) } as React.CSSProperties}
+      aria-label={o.name}
+    >
+      <h2 className="wa-raum-kopf">
+        <span className="wa-raum-name" title={o.name}>
+          {o.name}
+        </span>
+        <span className="wa-raum-zahl">{o.geraete.length}</span>
+      </h2>
+      <div className="wa-plaetze" ref={flaeche}>
+        {(probleme.length > 0 || mehrFeld) && (
+          <ul className="wa-probleme">
+            {probleme.map((g, k) => (
+              <li key={k} className={`wa-platz wa-platz-problem wa-platz-${g.status}`}>
+                <Form status={g.status} />
+                <span className="wa-platz-text">
+                  <b>{g.name}</b>
+                  {g.meldung && <span className="wa-meldung">{g.meldung}</span>}
+                  <span className="wa-dauer">{dauer(g, jetzt)}</span>
+                </span>
+              </li>
+            ))}
+            {mehrFeld && mehr && (
+              <li className={`wa-platz wa-platz-problem wa-platz-${mehr.status} wa-platz-mehr`}>
+                <Form status={mehr.status} />
+                <span className="wa-platz-text">
+                  <b>{mehrText}</b>
+                  <span className="wa-meldung">{mehr.probleme === mehr.zahl ? "alle mit Problem" : `davon ${mehr.probleme} mit Problem`}</span>
+                </span>
+              </li>
+            )}
+          </ul>
+        )}
+        {ruhig.length > 0 && (
+          <ul className="wa-punkte">
+            {ruhig.map((g, k) => (
+              <li key={k} className={`wa-platz wa-platz-${g.status}`} title={g.name}>
+                <Form status={g.status} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {mehr && !mehrFeld && (
+        <p className={`wa-raum-mehr wa-raum-mehr-${mehr.status}`}>
+          <Form status={mehr.status} />
+          <span>{mehrText}</span>
+        </p>
+      )}
+    </section>
+  );
 }
 
 function Lageplan({ liste, jetzt }: { liste: Ort[]; jetzt: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [flaeche, setFlaeche] = useState<Flaeche>();
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const messen = () => {
+      // Die Wand setzt ihre Schriftgröße auf ein em der Wand (--s0).
+      const em = parseFloat(getComputedStyle(el).fontSize) || 16;
+      setFlaeche((alt) => (alt && alt.breite === el.clientWidth && alt.hoehe === el.clientHeight && alt.em === em ? alt : { breite: el.clientWidth, hoehe: el.clientHeight, em }));
+    };
+    messen();
+    const beobachter = new ResizeObserver(messen);
+    beobachter.observe(el);
+    return () => beobachter.disconnect();
+  }, []);
+  // Namen lesbar halten: Passt ein Name nicht in seinen Raum, werden alle
+  // Namen der Reihe gleich kleiner (höchstens auf zwei Drittel, etwa s1).
+  useLayoutEffect(() => {
+    // Reicht auch das nicht, darf ein Name in zwei Zeilen stehen.
+    for (const reihe of ref.current?.querySelectorAll<HTMLElement>(".wa-reihe") ?? []) {
+      reihe.style.setProperty("--wa-name-f", "1");
+      reihe.classList.remove("wa-reihe-umbruch");
+      let f = 1;
+      for (const n of reihe.querySelectorAll<HTMLElement>(".wa-raum-name")) if (n.scrollWidth > n.clientWidth) f = Math.min(f, n.clientWidth / n.scrollWidth);
+      if (f < 1) reihe.style.setProperty("--wa-name-f", String(Math.max(0.65, Math.floor(f * 100) / 100)));
+      if (f < 0.65) reihe.classList.add("wa-reihe-umbruch");
+    }
+  });
   return (
-    <div className="wa-lageplan">
-      {reihen(liste).map((reihe, i) => (
-        <div className="wa-reihe" key={i}>
+    <div className="wa-lageplan" ref={ref}>
+      {reihen(liste, flaeche).map((reihe, i) => (
+        <div className="wa-reihe" key={i} style={{ flexGrow: reihe.reduce((s, o) => s + bedarf(o), 0), minHeight: `calc(${mindestHoehe(reihe)} * var(--wand-em))`, "--wa-n": reihe.length } as React.CSSProperties}>
           {reihe.map((o) => (
-            <section
-              key={o.name}
-              className={o.probleme.length > 0 ? "wa-raum wa-raum-laut" : "wa-raum"}
-              style={{ flexGrow: o.geraete.length + 6 + o.probleme.length * 10 }}
-              aria-label={o.name}
-            >
-              <h2 className="wa-raum-kopf">
-                <span className="wa-raum-name">{o.name}</span>
-                <span className="wa-raum-zahl">{o.geraete.length}</span>
-              </h2>
-              <ul className="wa-plaetze">
-                {o.geraete.map((g, k) =>
-                  istProblem(g.status) ? (
-                    <li key={k} className={`wa-platz wa-platz-problem wa-platz-${g.status}`}>
-                      <Form status={g.status} />
-                      <span className="wa-platz-text">
-                        <b>{g.name}</b>
-                        {g.meldung && <span className="wa-meldung">{g.meldung}</span>}
-                        <span className="wa-dauer">{dauer(g, jetzt)}</span>
-                      </span>
-                    </li>
-                  ) : (
-                    <li key={k} className={`wa-platz wa-platz-${g.status}`} title={g.name}>
-                      <Form status={g.status} />
-                    </li>
-                  ),
-                )}
-              </ul>
-            </section>
+            <Raum key={o.name} o={o} jetzt={jetzt} />
           ))}
         </div>
       ))}

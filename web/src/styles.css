@@ -5136,23 +5136,28 @@ td > .kenn-marke:first-child {
   white-space: nowrap;
 }
 
-/* Lageplan */
+/* Lageplan: Fläche nach Bedarf (Höhe der Reihe und Breite des Raums kommen
+   als flex-grow aus WandAnsichten.tsx), Probleme zuerst, „+ n weitere“ am Ende. */
 .wa-lageplan {
   display: flex;
   flex-direction: column;
   gap: var(--a4);
 }
 .wa-reihe {
-  flex: 1;
+  flex: 1 1 0;
   display: flex;
   gap: var(--a4);
+  /* Mindesthöhe kommt aus WandAnsichten.tsx (mindestHoehe) */
   min-height: 0;
 }
 .wa-raum {
+  /* Der Name bleibt lesbar: mindestens so breit wie der Name (bis 24
+     Zeichen), höchstens ein gleicher Teil der Reihe. */
+  --wa-name-breite: calc(var(--wa-name) * 0.58 * var(--s3) + 3 * var(--s2) + var(--a3) + 2 * var(--a4) + 2px);
   flex: 1 1 0;
   display: flex;
   flex-direction: column;
-  min-width: 0;
+  min-width: min(var(--wa-name-breite), calc((100% - (var(--wa-n) - 1) * var(--a4)) / var(--wa-n)));
   padding: var(--a3) var(--a4);
   overflow: hidden;
   border: 1px solid var(--wand-unbek-leise);
@@ -5164,6 +5169,7 @@ td > .kenn-marke:first-child {
 .wa-raum-kopf {
   display: flex;
   align-items: baseline;
+  min-height: calc(var(--s3) * 1.15);
   justify-content: space-between;
   gap: var(--a3);
   margin: 0 0 var(--a3);
@@ -5173,9 +5179,19 @@ td > .kenn-marke:first-child {
   line-height: 1.15;
 }
 .wa-raum-name {
+  /* Ist ein Raum schmaler als sein Name, wird die Schrift aller Namen der
+     Reihe gleich kleiner (--wa-name-f, bis etwa s1), statt abzuschneiden. */
+  font-size: calc(var(--s3) * var(--wa-name-f, 1));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.wa-reihe-umbruch .wa-raum-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .wa-raum-laut .wa-raum-name {
   color: var(--wand-tinte);
@@ -5187,21 +5203,39 @@ td > .kenn-marke:first-child {
 }
 .wa-plaetze {
   flex: 1;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--a6), 1fr));
+  display: flex;
+  flex-direction: column;
   gap: var(--a3);
+  min-height: 0;
+  overflow: hidden;
+}
+.wa-probleme,
+.wa-punkte {
+  /* natürliche Höhe, auch wenn es nicht passt: gemessen wird, was herausragt */
+  flex: none;
+  display: grid;
+  gap: var(--a3) var(--a5);
   align-content: start;
   margin: 0;
   padding: 0;
   list-style: none;
 }
+.wa-probleme {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(17 * var(--wand-em))), 1fr));
+}
+.wa-punkte {
+  grid-template-columns: repeat(auto-fill, minmax(var(--a6), 1fr));
+  gap: var(--a3);
+}
 .wa-platz {
   display: flex;
   align-items: center;
   justify-content: center;
+  min-width: 0;
   min-height: var(--a6);
 }
 .wa-platz .signal {
+  flex: none;
   width: var(--a4);
   height: var(--a4);
   margin: 0;
@@ -5210,7 +5244,6 @@ td > .kenn-marke:first-child {
   background: var(--wand-wartung-leise);
 }
 .wa-platz-problem {
-  grid-column: 1 / -1;
   justify-content: flex-start;
   gap: var(--a4);
 }
@@ -5222,6 +5255,10 @@ td > .kenn-marke:first-child {
   width: var(--s6);
   height: var(--s6);
 }
+/* Namen stehen bündig, auch wenn die Form kleiner ist als das Achteck. */
+.wa-platz-problem:not(.wa-platz-crit) .signal {
+  margin: 0 calc((var(--s6) - var(--s5)) / 2);
+}
 .wa-platz-text {
   flex: 1;
   display: flex;
@@ -5231,6 +5268,42 @@ td > .kenn-marke:first-child {
 }
 .wa-platz-text b {
   font-size: var(--s3);
+}
+.wa-raum-mehr {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--a3);
+  margin: var(--a3) 0 0;
+  padding-top: var(--a3);
+  border-top: 1px solid var(--wand-unbek-leise);
+  color: var(--wand-tinte);
+  font-size: var(--s3);
+  font-weight: 700;
+  line-height: 1.15;
+}
+.wa-raum-mehr .signal {
+  flex: none;
+  width: var(--s4);
+  height: var(--s4);
+  margin: 0;
+}
+.wa-raum-mehr-ok,
+.wa-raum-mehr-wartung {
+  color: var(--wand-leise);
+  font-size: var(--s2);
+  font-weight: 400;
+}
+.wa-raum-mehr-ok .signal,
+.wa-raum-mehr-wartung .signal {
+  width: var(--a4);
+  height: var(--a4);
+}
+.wa-raum-mehr-ok .signal {
+  background: var(--wand-ok-leise);
+}
+.wa-raum-mehr-wartung .signal {
+  background: var(--wand-wartung-leise);
 }
 
 /* Plakat */
