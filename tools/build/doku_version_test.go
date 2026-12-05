@@ -45,3 +45,28 @@ func TestDokuNenntAktuelleVersion(t *testing.T) {
 		}
 	}
 }
+
+// Die Einleitung beider Handbücher nennt die Version, die sie beschreiben.
+var dokuBeschreibtVersion = regexp.MustCompile(`(?:beschreibt Version|describes version) (\d+\.\d+\.\d+)`)
+
+func TestHandbuchEinleitungNenntAktuelleVersion(t *testing.T) {
+	v, err := os.ReadFile(filepath.Join("..", "..", "VERSION"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := strings.TrimSpace(string(v))
+	for _, f := range []string{"docs/handbuch/README.md", "docs/handbook/README.md"} {
+		b, err := os.ReadFile(filepath.Join("..", "..", f))
+		if err != nil {
+			t.Fatal(err)
+		}
+		m := dokuBeschreibtVersion.FindStringSubmatch(string(b))
+		if m == nil {
+			t.Errorf("%s: keine Angabe der beschriebenen Version gefunden", f)
+			continue
+		}
+		if m[1] != want {
+			t.Errorf("%s: beschreibt Version %s, VERSION ist %s", f, m[1], want)
+		}
+	}
+}
