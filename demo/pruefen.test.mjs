@@ -221,6 +221,36 @@ test("Nach Neustart des Service Workers: angemeldet, Daten da", async () => {
   assert.ok((await geraeteNamen()).includes("demo-test"), "Gerät fehlt nach Neustart");
 });
 
+test("Reiter „Sensoren“ am Handy: kein Überlauf, Knöpfe mindestens 44 px (Befund G2)", async () => {
+  await alsPerson("Alex Admin");
+  const geraet = (await json("/api/v1/geraete")).geraete.find((g) => g.name === "srv-bonn01");
+  // Zwei Sätze mit Herkunft am Gerät, damit die Zeilen „je Herkunft“ erscheinen.
+  let angelegt = 0;
+  for (const satz of ["satz-iq4docs", "satz-exchange", "satz-dc"]) {
+    const r = await api("POST", "/api/v1/sensor-vorlagen/anwenden", { satz_id: satz, geraete: [geraet.id] });
+    assert.equal(r.status, 200, r.text);
+    angelegt += JSON.parse(r.text).angelegt;
+  }
+  assert.ok(angelegt > 0, "kein Sensor aus einem Satz angelegt");
+  // Mit Kennfarbe steht in jeder Zeile auch „Kennfarbe für alle …“ (wie im Befund).
+  const kf = await api("POST", `/api/v1/mandanten/${geraet.mandant_id}/kennfarben`, { name: "Leitstelle Nord", farbe: "#2a6fdb" });
+  assert.ok(kf.status === 201 || kf.status === 200, kf.text);
+  await p.setViewportSize({ width: 390, height: 844 });
+  try {
+    await p.goto(`${BASE}/hosts?geraet=${geraet.id}&ansicht=sensoren`);
+    await p.waitForSelector(".herkunft-liste li", { timeout: 30000 });
+    const mass = await p.evaluate(() => ({
+      breite: document.documentElement.scrollWidth,
+      fenster: window.innerWidth,
+      knoepfe: [...document.querySelectorAll(".herkunft-liste li > select, .herkunft-liste li > button")].map((e) => Math.round(e.getBoundingClientRect().height)),
+    }));
+    assert.ok(mass.breite <= mass.fenster, `waagerechter Überlauf: ${mass.breite} px bei ${mass.fenster} px`);
+    assert.ok(mass.knoepfe.length > 0 && mass.knoepfe.every((h) => h >= 44), `Knöpfe zu niedrig: ${mass.knoepfe.join(", ")}`);
+  } finally {
+    await p.setViewportSize({ width: 1300, height: 900 });
+  }
+});
+
 test("Zurücksetzen: frischer Stand", async () => {
   p.once("dialog", (d) => d.accept());
   await p.locator("#oc-demo button", { hasText: "Zurücksetzen" }).click();

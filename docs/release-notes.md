@@ -5,6 +5,9 @@ in German with a translation in brackets. Links point to the [English handbook](
 
 ## Unreleased
 
+- **“Sensoren” (sensors) tab on phones.** The row per origin (set, count, “Kennfarbe für alle …”, “Von diesem Gerät
+  entfernen”) did not wrap; at 390 px the page was about 570 px wide. Each origin is now a block with selection and
+  button at full width, at least 44 px high; long names wrap.
 - **Wall display “Lageplan” (floor plan) no longer cuts anything off.** A room with many devices did not show all of
   them at 1920 × 1080; the last one was missing without notice, and a narrow room shortened its name. Every room now
   gets space according to its content, conspicuous devices come first, and if there is not enough space the room ends

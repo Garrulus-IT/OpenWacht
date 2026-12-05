@@ -4,6 +4,9 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 
 ## Unveröffentlicht
 
+- **Reiter „Sensoren“ am Handy.** Die Zeile je Herkunft (Satz, Zahl, „Kennfarbe für alle …“, „Von diesem Gerät
+  entfernen“) brach nicht um, die Seite war bei 390 px rund 570 px breit. Jetzt steht je Herkunft ein Block mit Auswahl
+  und Knopf in voller Breite, mindestens 44 px hoch; lange Namen brechen um.
 - **Wandanzeige „Lageplan“ schneidet nichts mehr ab.** Ein Raum mit vielen Geräten zeigte bei 1920 × 1080 nicht alle,
   das letzte fehlte ohne Hinweis; ein schmaler Raum kürzte seinen Namen. Jetzt bekommt jeder Raum Fläche nach Inhalt,
   die auffälligen Geräte stehen zuerst, und reicht der Platz nicht, endet der Raum mit „+ n weitere“ in Form und Farbe

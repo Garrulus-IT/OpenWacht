@@ -4832,8 +4832,42 @@ td > .kenn-marke:first-child {
 
 .herkunft-liste li {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--a2);
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* Lange Namen von Sätzen dürfen umbrechen, statt die Seite zu verbreitern. */
+.herkunft-liste .marke {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* Am Handy (Befund G2): je Herkunft ein Block; Name und Zahl oben, darunter
+   Kennfarbe und Entfernen, jedes mindestens 44 px hoch. */
+@media (max-width: 760px) {
+  .herkunft-liste {
+    flex-direction: column;
+    gap: var(--a3);
+    margin-top: var(--a3);
+  }
+
+  .herkunft-liste li {
+    display: flex;
+    width: 100%;
+    padding-bottom: var(--a3);
+    border-bottom: 1px solid var(--linie);
+  }
+
+  .herkunft-liste li > select,
+  .herkunft-liste li > .knopf {
+    flex: 1 1 100%;
+    min-height: 2.75rem;
+    font-size: var(--s0);
+  }
 }
 
 /* Vorschau der Wandanzeige in der Admin-Sitzung (0.99.2) */
