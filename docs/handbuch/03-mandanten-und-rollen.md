@@ -181,6 +181,8 @@ eines Kanals kommen dann mit diesem Namen als Absender, der Link „In OpenWacht
 **Feinschliff** lässt sich jeder Wert einzeln setzen (jede Farbe für hell und dunkel, Schriftgrößen, Abstände,
 Rundungen).
 
+![Erscheinungsbild der Installation](bilder/erscheinungsbild.webp)
+
 Die gewählte Markenfarbe gilt genau so, hell wie dunkel: für Knöpfe, den aktiven Eintrag der Leiste und Akzente (ab
 1.0.21). Die Zentrale rechnet daraus nur die Schrift auf der Marke (weiß oder dunkel, was besser lesbar ist) und einen
 lesbaren Ton für Verweise und aktive Reiter. Sie misst alle Kontraste (WCAG AA) und die Nähe zu den Zustandsfarben;

@@ -878,7 +878,7 @@ async function seiten(page: Page, api: Api, demo: Demo, geheimnis: string) {
 
   // Verwaltung › Erscheinungsbild (Raster aus Blöcken seit 1.0.21): hohes Fenster, damit die Seite ganz aufs Bild kommt.
   if (gewollt("erscheinungsbild")) {
-    await page.setViewportSize({ width: 1280, height: 2300 });
+    await page.setViewportSize({ width: 1280, height: 2098 });
     await gehe(page, "/erscheinungsbild");
     await foto(page, "erscheinungsbild", { breite: 1600 });
     await page.setViewportSize({ width: 1280, height: 800 });

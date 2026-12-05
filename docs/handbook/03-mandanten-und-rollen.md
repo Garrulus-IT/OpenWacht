@@ -183,6 +183,8 @@ then come with this name as sender, the link “In OpenWacht öffnen” (open in
 **Feinschliff** (fine-tuning) every value can be set individually (each colour for light and dark, font sizes,
 spacing, corner radii).
 
+![Appearance of the installation](../handbuch/bilder/erscheinungsbild.webp)
+
 The chosen brand colour applies exactly as chosen, light and dark: for buttons, the active sidebar entry and accents
 (from 1.0.21). The central server only derives the text on the brand colour (white or dark, whichever is more legible)
 and a legible tone for links and active tabs. It measures all contrasts (WCAG AA) and the closeness to the state
