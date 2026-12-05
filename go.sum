@@ -3,8 +3,8 @@ github.com/Azure/go-ntlmssp v0.1.1/go.mod h1:NYqdhxd/8aAct/s4qSYZEerdPuH1liG2/X9
 github.com/alexbrainman/sspi v0.0.0-20250919150558-7d374ff0d59e h1:4dAU9FXIyQktpoUAgOJK3OTFc/xug0PCXYCqU0FgDKI=
 github.com/alexbrainman/sspi v0.0.0-20250919150558-7d374ff0d59e/go.mod h1:cEWa1LVoE5KvSD9ONXsZrj0z6KqySlCCNKHlLzbqAt4=
 github.com/davecgh/go-spew v1.1.0/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
-github.com/garrulus-it/erscheinungsbild v0.0.0-20261201184259-3070ab300b15 h1:6/d/2nw4fRyp8vrLM/UabcOqlST8YJhnpYqhBzrnqv4=
-github.com/garrulus-it/erscheinungsbild v0.0.0-20261201184259-3070ab300b15/go.mod h1:ez7pR6Mimyuj8NfgfpZxwHBYaPxw80GJx1deOXI0wuw=
+github.com/garrulus-it/erscheinungsbild v0.0.0-20261205151304-f7890369c92f h1:hGCZbQXqhJM5kIf54nGkOI+7xOH81JCZSrmgVCnlME8=
+github.com/garrulus-it/erscheinungsbild v0.0.0-20261205151304-f7890369c92f/go.mod h1:ez7pR6Mimyuj8NfgfpZxwHBYaPxw80GJx1deOXI0wuw=
 github.com/go-asn1-ber/asn1-ber v1.5.8 h1:H9AZkK22UOmfX8J84ubyaZxKJZ3FMHVwn8swoMML7iQ=
 github.com/go-asn1-ber/asn1-ber v1.5.8/go.mod h1:hEBeB/ic+5LoWskz+yKT7vGhhPYkProFKoKdwZRWMe0=
 github.com/go-ldap/ldap/v3 v3.4.15 h1:eRB4f4Ecn1POL1mO86+uUDlecmyWsdiJwh60bAUS4UY=

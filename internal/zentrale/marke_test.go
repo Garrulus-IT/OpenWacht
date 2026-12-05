@@ -66,10 +66,38 @@ func TestErscheinungsbild(t *testing.T) {
 	// Mandant Fertigung: Admin v_fw, ohne Code; gesperrtes Feld, Kontrast.
 	fert := ids["Fertigung"]
 	expectStatus(t, "gesperrtes Feld", fw.do("PUT", "/api/v1/erscheinungsbild/"+fert, map[string]any{"schrift": "system"}), 409)
-	expectStatus(t, "schlechter Kontrast", fw.do("PUT", "/api/v1/erscheinungsbild/"+fert,
-		map[string]any{"werte": map[string]any{"hell": map[string]string{"tinte": "#dddddd"}}}), 422)
+	// Die gewählte Farbe gilt (1.0.21): Kontrast der Markenfarbe und des
+	// Feinschliffs sind nur Hinweise mit Messwert; eine unlesbare
+	// Zustandsfarbe wird weiter abgelehnt.
+	r = fw.do("POST", "/api/v1/erscheinungsbild/"+fert+"/vorschau",
+		map[string]any{"markenfarbe": "#a61b1b", "werte": map[string]any{"hell": map[string]string{"tinte": "#dddddd"}}})
+	expectStatus(t, "Vorschau mit Hinweisen", r, 200)
+	var vor struct {
+		OK     bool `json:"ok"`
+		Tokens struct {
+			Hell      map[string]string
+			Dunkel    map[string]string
+			Warnungen []struct{ Art, Paar, Zustand string }
+		}
+	}
+	if err := json.Unmarshal([]byte(r.raw), &vor); err != nil {
+		t.Fatal(err)
+	}
+	hinweise := map[string]bool{}
+	for _, w := range vor.Tokens.Warnungen {
+		hinweise[w.Art+" "+w.Paar+w.Zustand] = true
+	}
+	if !vor.OK || vor.Tokens.Hell["marke"] != "#a61b1b" || vor.Tokens.Dunkel["marke"] != "#a61b1b" ||
+		!hinweise["kontrast tinte/flaeche"] || !hinweise["aehnlich krit"] {
+		t.Fatalf("Vorschau: %s", r.raw)
+	}
+	expectStatus(t, "unlesbare Zustandsfarbe", fw.do("PUT", "/api/v1/erscheinungsbild/"+fert,
+		map[string]any{"werte": map[string]any{"hell": map[string]string{"text-krit": "#f0c0c0"}}}), 422)
 	expectStatus(t, "Mandant speichern", fw.do("PUT", "/api/v1/erscheinungsbild/"+fert,
-		map[string]any{"name": "Fertigung Wacht", "leiste": "marke", "mail": map[string]any{"name": "Fertigung Alarme"}}), 200)
+		map[string]any{"name": "Fertigung Wacht", "markenfarbe": "#a61b1b", "leiste": "marke", "mail": map[string]any{"name": "Fertigung Alarme"}}), 200)
+	if r = fw.do("GET", "/api/v1/marke.css?mandant="+fert, nil); !strings.Contains(r.raw, "--marke: #a61b1b;") {
+		t.Fatalf("Rot nicht genau übernommen: %s", r.raw)
+	}
 	expectStatus(t, "fremder Mandant", fw.do("PUT", "/api/v1/erscheinungsbild/"+ids["Organisation"], map[string]any{"name": "x"}), 404)
 	expectStatus(t, "Leser", loginOn(t, srv, "v_lz").do("GET", "/api/v1/erscheinungsbild/"+ids["Lager Nord"], nil), 404)
 	if r = fw.do("GET", "/api/v1/marke?mandant="+fert, nil); r.body["name"] != "Fertigung Wacht" {

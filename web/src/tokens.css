@@ -37,6 +37,11 @@
   --marke-tief: #0a4f68;
   --marke-hauch: #dcedf3;
   --auf-marke: #ffffff;
+  /* Schrift in Markenfarbe (Verweise, aktiver Eintrag); das Erscheinungsbild
+     rechnet sie aus der gewählten Farbe (marke.css). */
+  --marke-text: #0a4f68;
+  /* Fokusring: fest, ändert sich mit keinem Erscheinungsbild. */
+  --fokus: #0b6a8a;
 
   /* Code-Blöcke und Befehle */
   --nacht: #102238;
@@ -118,6 +123,8 @@
   --marke-tief: #86d9f0;
   --marke-hauch: #123447;
   --auf-marke: #04161e;
+  --marke-text: #86d9f0;
+  --fokus: #45c3e6;
 
   --nacht: #060c14;
   --nacht-tinte: #dfe8f2;

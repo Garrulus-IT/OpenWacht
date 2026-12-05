@@ -57,14 +57,26 @@ interface Pruefung {
   wert: number;
   ziel: number;
   erfuellt: boolean;
+  // verfehlt, aber nur ein Hinweis (seit Fassung 2 der Ableitung)
+  warnung?: boolean;
+}
+
+// Hinweis ohne Sperre: Kontrast unter dem Ziel oder Markenfarbe nah an
+// einem Zustand. Die gewählte Farbe gilt trotzdem.
+interface Warnung {
+  thema: string;
+  art: "kontrast" | "aehnlich";
+  paar?: string;
+  zustand?: string;
+  wert: number;
+  ziel: number;
 }
 
 interface Tokens {
   hell: Record<string, string>;
   dunkel: Record<string, string>;
   pruefungen: Pruefung[];
-  konflikte: { thema: string; zustand: string; abstand: number }[] | null;
-  angepasst: Record<string, boolean>;
+  warnungen?: Warnung[] | null;
 }
 
 interface Wirksam {
@@ -201,8 +213,9 @@ export function Erscheinungsbild({ ebene }: { ebene: string }) {
       </label>
     );
   const sperrHinweis = (f: string) => zu(f) && <small className="leise">{t("marke.gesperrt_hinweis")}</small>;
-  const konflikte = tok?.konflikte ?? [];
-  const ok = tok ? tok.pruefungen.every((p) => p.erfuellt) : true;
+  // Sperrt nur, was keine Warnung ist (Zustände); die Markenfarbe nie.
+  const ok = tok ? tok.pruefungen.every((p) => p.erfuellt || p.warnung) : true;
+  const warnungen = tok?.warnungen ?? [];
 
   const logoFeld = (label: string, w: LogoWahl, setW: (x: LogoWahl) => void, vorhanden: boolean, dunkel: boolean) => (
     <div className="feld">
@@ -291,7 +304,7 @@ export function Erscheinungsbild({ ebene }: { ebene: string }) {
         <h2>{installation ? t("marke.titel_installation") : t("marke.titel_mandant")}</h2>
         <p className="klein-text">{installation ? t("marke.erklaerung_installation") : t("marke.erklaerung_mandant")}</p>
         <form
-          className="formular"
+          className="formular marke-formular"
           onSubmit={(e) => {
             e.preventDefault();
             void ausfuehren(async () => {
@@ -300,13 +313,16 @@ export function Erscheinungsbild({ ebene }: { ebene: string }) {
             }, t("konto.gespeichert"));
           }}
         >
-          <div className="raster-2">
+          <h3 className="marke-abschnitt">{t("marke.abschnitt_marke")}</h3>
+          <div className="marke-block">
             <label className="feld">
               <span>{t("marke.name")}</span>
               <input value={d.name ?? ""} maxLength={60} disabled={zu("name")} placeholder={geerbt("name") || PRODUKT} onChange={(e) => set({ name: e.target.value })} />
-              {sperrHinweis("name")}
-              {sperreSchalter("name")}
             </label>
+            {sperrHinweis("name")}
+            {sperreSchalter("name")}
+          </div>
+          <div className="marke-block">
             <div className="feld">
               <span>{t("marke.markenfarbe")}</span>
               <div className="reihe">
@@ -332,15 +348,21 @@ export function Erscheinungsbild({ ebene }: { ebene: string }) {
                   </button>
                 )}
               </div>
-              {sperrHinweis("markenfarbe")}
-              {sperreSchalter("markenfarbe")}
+              <small className="leise">{t("marke.markenfarbe_hinweis")}</small>
             </div>
+            {sperrHinweis("markenfarbe")}
+            {sperreSchalter("markenfarbe")}
           </div>
-          {logoFeld(t("marke.logo"), logo, setLogo, a.logo.hell, false)}
-          {logoFeld(t("marke.logo_dunkel"), logoDunkel, setLogoDunkel, a.logo.dunkel, true)}
-          <p className="klein-text">{t("marke.logo_hinweis")}</p>
-          {sperreSchalter("logo")}
-          <fieldset className="feld">
+          {warnungen.length > 0 && <Warnungen liste={warnungen} />}
+          <div className="marke-block marke-voll">
+            <div className="marke-paar">
+              {logoFeld(t("marke.logo"), logo, setLogo, a.logo.hell, false)}
+              {logoFeld(t("marke.logo_dunkel"), logoDunkel, setLogoDunkel, a.logo.dunkel, true)}
+            </div>
+            <small className="leise">{t("marke.logo_hinweis")}</small>
+            {sperreSchalter("logo")}
+          </div>
+          <fieldset className="feld marke-block">
             <legend>{t("marke.leiste")}</legend>
             {(["", "nacht", "marke"] as const).map((v) => (
               <label key={v || "erben"} className="haken-feld">
@@ -351,26 +373,7 @@ export function Erscheinungsbild({ ebene }: { ebene: string }) {
             {sperrHinweis("leiste")}
             {sperreSchalter("leiste")}
           </fieldset>
-          <fieldset className="feld">
-            <legend>{t("marke.schrift")}</legend>
-            {(["", "d-din", "system", "eigene"] as const).map((v) => (
-              <label key={v || "erben"} className="haken-feld">
-                <input type="radio" name="schrift" checked={(d.schrift ?? "") === v} disabled={zu("schrift")} onChange={() => set({ schrift: v })} />
-                <span>{v === "" ? t("marke.erben_wert", t("marke.schrift_" + (geerbt("schrift") || "d-din"))) : t("marke.schrift_" + v)}</span>
-              </label>
-            ))}
-            {sperrHinweis("schrift")}
-            {sperreSchalter("schrift")}
-            {(d.schrift === "eigene" || dateien.schriftdatei.art === "neu" || !!a.dateien?.schriftdatei) && (
-              <div className="unterpanel">
-                <p className="klein-text">{t("marke.schrift_eigene_hinweis")}</p>
-                {dateiFeld("schriftdatei", t("marke.schriftdatei"), ".woff2,font/woff2")}
-                {dateiFeld("schriftdatei_fett", t("marke.schriftdatei_fett"), ".woff2,font/woff2")}
-                {sperreSchalter("schriftdatei")}
-              </div>
-            )}
-          </fieldset>
-          <fieldset className="feld">
+          <fieldset className="feld marke-block">
             <legend>{t("marke.siegel")}</legend>
             {([null, true, false] as const).map((v) => (
               <label key={String(v)} className="haken-feld">
@@ -381,75 +384,112 @@ export function Erscheinungsbild({ ebene }: { ebene: string }) {
             {sperrHinweis("siegel")}
             {sperreSchalter("siegel")}
           </fieldset>
-          {installation && (
-            <label className="feld">
-              <span>{t("marke.hinweis_anmeldung")}</span>
-              <textarea rows={3} maxLength={500} value={d.hinweis_anmeldung ?? ""} onChange={(e) => set({ hinweis_anmeldung: e.target.value })} />
-              {sperreSchalter("hinweis_anmeldung")}
-            </label>
-          )}
-          {MAILS && (
-            <div className="raster-2">
-              <label className="feld">
-                <span>{t("marke.mail_name")}</span>
-                <input
-                  value={d.mail?.name ?? ""}
-                  maxLength={60}
-                  disabled={zu("mail_name")}
-                  placeholder={geerbt("mail_name") || d.name || geerbt("name") || PRODUKT}
-                  onChange={(e) => set({ mail: { ...d.mail, name: e.target.value } })}
-                />
-                {sperrHinweis("mail_name")}
-                {sperreSchalter("mail_name")}
+
+          <h3 className="marke-abschnitt">{t("marke.abschnitt_schrift")}</h3>
+          <fieldset className="feld marke-block">
+            <legend>{t("marke.schrift")}</legend>
+            {(["", "d-din", "system", "eigene"] as const).map((v) => (
+              <label key={v || "erben"} className="haken-feld">
+                <input type="radio" name="schrift" checked={(d.schrift ?? "") === v} disabled={zu("schrift")} onChange={() => set({ schrift: v })} />
+                <span>{v === "" ? t("marke.erben_wert", t("marke.schrift_" + (geerbt("schrift") || "d-din"))) : t("marke.schrift_" + v)}</span>
               </label>
-              <label className="feld">
-                <span>{t("marke.mail_knopf")}</span>
-                <input
-                  className="mono"
-                  maxLength={7}
-                  value={d.mail?.knopffarbe ?? ""}
-                  placeholder={geerbt("mail_knopffarbe") || t("marke.wie_marke")}
-                  disabled={zu("mail_knopffarbe")}
-                  onChange={(e) => set({ mail: { ...d.mail, knopffarbe: e.target.value.trim() } })}
-                />
-                {sperrHinweis("mail_knopffarbe")}
-                {sperreSchalter("mail_knopffarbe")}
-              </label>
+            ))}
+            {sperrHinweis("schrift")}
+            {sperreSchalter("schrift")}
+          </fieldset>
+          {(d.schrift === "eigene" || dateien.schriftdatei.art === "neu" || !!a.dateien?.schriftdatei) && (
+            <div className="marke-block unterpanel">
+              <p className="klein-text">{t("marke.schrift_eigene_hinweis")}</p>
+              {dateiFeld("schriftdatei", t("marke.schriftdatei"), ".woff2,font/woff2")}
+              {dateiFeld("schriftdatei_fett", t("marke.schriftdatei_fett"), ".woff2,font/woff2")}
+              {sperreSchalter("schriftdatei")}
             </div>
           )}
-          <label className="feld">
-            <span>{t("marke.fusszeile")}</span>
-            <input
-              value={d.fusszeile ?? ""}
-              maxLength={120}
-              disabled={zu("fusszeile")}
-              placeholder={geerbt("fusszeile") || PRODUKT + " · Garrulus IT"}
-              onChange={(e) => set({ fusszeile: e.target.value })}
-            />
+          {installation && (
+            <div className="marke-block">
+              <label className="feld">
+                <span>{t("marke.hinweis_anmeldung")}</span>
+                <textarea rows={3} maxLength={500} value={d.hinweis_anmeldung ?? ""} onChange={(e) => set({ hinweis_anmeldung: e.target.value })} />
+              </label>
+              {sperreSchalter("hinweis_anmeldung")}
+            </div>
+          )}
+          <div className="marke-block">
+            {dateiFeld("anmeldebild", t("marke.anmeldebild"), "image/png,image/svg+xml")}
+            {sperreSchalter("anmeldebild")}
+          </div>
+
+          <h3 className="marke-abschnitt">{t(MAILS ? "marke.abschnitt_mails" : "marke.abschnitt_fuss")}</h3>
+          {MAILS && (
+            <>
+              <div className="marke-block">
+                <label className="feld">
+                  <span>{t("marke.mail_name")}</span>
+                  <input
+                    value={d.mail?.name ?? ""}
+                    maxLength={60}
+                    disabled={zu("mail_name")}
+                    placeholder={geerbt("mail_name") || d.name || geerbt("name") || PRODUKT}
+                    onChange={(e) => set({ mail: { ...d.mail, name: e.target.value } })}
+                  />
+                </label>
+                {sperrHinweis("mail_name")}
+                {sperreSchalter("mail_name")}
+              </div>
+              <div className="marke-block">
+                <label className="feld">
+                  <span>{t("marke.mail_knopf")}</span>
+                  <input
+                    className="mono"
+                    maxLength={7}
+                    value={d.mail?.knopffarbe ?? ""}
+                    placeholder={geerbt("mail_knopffarbe") || t("marke.wie_marke")}
+                    disabled={zu("mail_knopffarbe")}
+                    onChange={(e) => set({ mail: { ...d.mail, knopffarbe: e.target.value.trim() } })}
+                  />
+                </label>
+                {sperrHinweis("mail_knopffarbe")}
+                {sperreSchalter("mail_knopffarbe")}
+              </div>
+            </>
+          )}
+          <div className="marke-block">
+            <label className="feld">
+              <span>{t("marke.fusszeile")}</span>
+              <input
+                value={d.fusszeile ?? ""}
+                maxLength={120}
+                disabled={zu("fusszeile")}
+                placeholder={geerbt("fusszeile") || PRODUKT + " · Garrulus IT"}
+                onChange={(e) => set({ fusszeile: e.target.value })}
+              />
+            </label>
             <small className="leise">{t("marke.fusszeile_hinweis")}</small>
             {sperrHinweis("fusszeile")}
             {sperreSchalter("fusszeile")}
-          </label>
-          {dateiFeld("favicon", t("marke.favicon"), "image/png,image/svg+xml")}
-          {sperreSchalter("favicon")}
-          {dateiFeld("anmeldebild", t("marke.anmeldebild"), "image/png,image/svg+xml")}
-          {sperreSchalter("anmeldebild")}
-          <Feinschliff
-            liste={a.werte_liste}
-            familie={a.familie}
-            geerbt={a.geerbt.werte ?? {}}
-            werte={d.werte ?? {}}
-            gesperrt={zu("werte")}
-            onWerte={(w) => set({ werte: w })}
-          />
-          {sperreSchalter("werte")}
+          </div>
+          <div className="marke-block">
+            {dateiFeld("favicon", t("marke.favicon"), "image/png,image/svg+xml")}
+            {sperreSchalter("favicon")}
+          </div>
+          <div className="marke-block marke-voll">
+            <Feinschliff
+              liste={a.werte_liste}
+              familie={a.familie}
+              geerbt={a.geerbt.werte ?? {}}
+              werte={d.werte ?? {}}
+              gesperrt={zu("werte")}
+              onWerte={(w) => set({ werte: w })}
+            />
+            {sperreSchalter("werte")}
+          </div>
           {vorschauFehler && (
-            <p className="meldung fehler" role="alert">
+            <p className="meldung fehler marke-voll" role="alert">
               {vorschauFehler}
             </p>
           )}
           {installation && (
-            <label className="feld">
+            <label className="feld marke-block marke-voll">
               <span>{t("marke.code")}</span>
               <input
                 className="mono kurz"
@@ -464,7 +504,7 @@ export function Erscheinungsbild({ ebene }: { ebene: string }) {
               </small>
             </label>
           )}
-          <div className="reihe">
+          <div className="reihe marke-voll marke-aktionen">
             <button className="knopf voll" disabled={!ok || !!vorschauFehler}>
               {t("verw.speichern")}
             </button>
@@ -503,7 +543,7 @@ export function Erscheinungsbild({ ebene }: { ebene: string }) {
             </button>
           </div>
           {frageZurueck && (
-            <div className="meldung warnung" role="alertdialog" aria-label={t("marke.zur_vorgabe")}>
+            <div className="meldung warnung marke-voll" role="alertdialog" aria-label={t("marke.zur_vorgabe")}>
               <p>{t("marke.frage_zurueck")}</p>
               <div className="reihe">
                 <button
@@ -534,15 +574,7 @@ export function Erscheinungsbild({ ebene }: { ebene: string }) {
       {tok && (
         <section className="panel">
           <h2>{t("marke.kontrast")}</h2>
-          {konflikte.length > 0 && (
-            <p className="meldung warnung">
-              {t(
-                "marke.konflikt",
-                [...new Set(konflikte.map((k) => t("marke.zustand_" + k.zustand)))].join(", "),
-              )}
-            </p>
-          )}
-          {(tok.angepasst.hell || tok.angepasst.dunkel) && <p className="hinweis-text">{t("marke.angepasst")}</p>}
+          <p className="klein-text">{t("marke.kontrast_erklaerung")}</p>
           <div className="tabelle-rahmen" tabIndex={0} role="region" aria-label={t("marke.kontrast")}>
             <table className="daten">
               <thead>
@@ -557,11 +589,14 @@ export function Erscheinungsbild({ ebene }: { ebene: string }) {
                 {tok.pruefungen.map((p) => (
                   <tr key={p.thema + p.paar}>
                     <td>{t("marke.thema_" + p.thema)}</td>
-                    <td className="mono">{p.paar}</td>
                     <td>
-                      <Zst form={p.erfuellt ? "ok" : "krit"} text={p.wert.toFixed(2) + " : 1"} />
+                      {paarName(t, p.paar)}
+                      <small className="block leise mono">{p.paar}</small>
                     </td>
-                    <td>{p.ziel.toFixed(1)} : 1</td>
+                    <td>
+                      <Zst form={p.erfuellt ? "ok" : p.warnung ? "warn" : "krit"} text={zahl(p.wert, p.paar.startsWith("abstand") ? "" : " : 1")} />
+                    </td>
+                    <td>{zahl(p.ziel, p.paar.startsWith("abstand") ? "" : " : 1")}</td>
                   </tr>
                 ))}
               </tbody>
@@ -605,18 +640,58 @@ export function Erscheinungsbild({ ebene }: { ebene: string }) {
   );
 }
 
+// zahl: Messwert mit Komma bzw. Punkt der Sprache, zwei Stellen.
+function zahl(x: number, einheit: string) {
+  return x.toLocaleString(document.documentElement.lang || "de", { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + einheit;
+}
+
+// paarName: lesbarer Name eines gemessenen Paars, sonst das Paar selbst.
+function paarName(t: (k: string, ...a: (string | number)[]) => string, paar: string) {
+  const k = "marke.paar_" + paar.replace(/[^a-z0-9]+/g, "_");
+  const s = t(k);
+  return s === k ? paar : s;
+}
+
+/** Hinweise zur Lesbarkeit: Die gewählte Farbe gilt; was unter dem Ziel
+ *  liegt oder einem Zustand ähnelt, steht hier mit Messwert. Sperrt nichts. */
+function Warnungen({ liste }: { liste: Warnung[] }) {
+  const t = useT();
+  return (
+    <div className="meldung warnung marke-voll marke-warnungen" role="status">
+      <p>
+        <strong>{t("marke.warnungen_titel")}</strong> {t("marke.warnungen_erklaerung")}
+      </p>
+      <ul>
+        {liste.map((w, i) => (
+          <li key={i}>
+            <Zst
+              form="warn"
+              text={
+                w.art === "aehnlich"
+                  ? t("marke.warn_aehnlich", t("marke.zustand_" + (w.zustand ?? "")), t("marke.thema_" + w.thema))
+                  : t("marke.warn_kontrast", paarName(t, w.paar ?? ""), zahl(w.wert, ""), zahl(w.ziel, ""), t("marke.thema_" + w.thema))
+              }
+            />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** Kleine Vorschau mit den vom Server gerechneten Werten, hell und dunkel. */
 function Vorschau({ tok, name }: { tok: Tokens; name: string }) {
   const t = useT();
   const stil = (m: Record<string, string>): CSSProperties =>
     ({
-      ...Object.fromEntries(Object.entries(m).filter(([k]) => k !== "marke-linie").map(([k, v]) => ["--" + k, v])),
+      ...Object.fromEntries(Object.entries(m).map(([k, v]) => ["--" + k, v])),
       "--v-marke": m["marke"],
       "--v-tief": m["marke-tief"],
       "--v-hauch": m["marke-hauch"],
       "--v-auf": m["auf-marke"],
+      "--v-text": m["marke-text"] ?? m["marke-tief"],
       "--v-nacht": m["nacht"],
-      "--v-linie": m["marke-linie"] ?? m["marke"],
+      "--v-linie": m["marke"],
     }) as CSSProperties;
   return (
     <section className="panel">

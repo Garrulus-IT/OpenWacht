@@ -30,7 +30,7 @@ textarea {
 }
 
 :focus-visible {
-  outline: 3px solid var(--marke);
+  outline: 3px solid var(--fokus);
   outline-offset: 2px;
 }
 
@@ -191,7 +191,7 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
   outline-offset: 0;
-  border-color: var(--marke);
+  border-color: var(--fokus);
 }
 
 .code-eingabe {
@@ -262,7 +262,7 @@ textarea:focus-visible {
   border: 0;
   background: none;
   padding: var(--a1) 0;
-  color: var(--marke);
+  color: var(--marke-text);
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 0.2em;
@@ -492,7 +492,7 @@ textarea:focus-visible {
 
 .rolle-admin {
   border-color: var(--marke);
-  color: var(--marke);
+  color: var(--marke-text);
 }
 
 .inhalt {
@@ -926,7 +926,7 @@ textarea:focus-visible {
 }
 
 .umschalter-knopf:focus-visible {
-  outline: 2px solid var(--marke);
+  outline: 2px solid var(--fokus);
   outline-offset: -2px;
 }
 
@@ -1587,7 +1587,7 @@ textarea:focus-visible {
 /* Vorschlag der Zentrale: Hinweis, keine Warnung. */
 .marke-vorschlag {
   border: 1px solid var(--marke);
-  color: var(--marke-tief);
+  color: var(--marke-text);
 }
 
 .meldung-vorschlag {
@@ -2821,7 +2821,7 @@ a.nav-punkt:hover {
 
 .nav-punkt[aria-current="page"] {
   background: var(--marke-hauch);
-  color: var(--marke-tief);
+  color: var(--marke-text);
   font-weight: 700;
   box-shadow: inset 3px 0 0 var(--marke);
 }
@@ -3784,7 +3784,7 @@ a.nav-punkt:hover {
 
 .geraet-reiter-knopf[aria-selected="true"] {
   border-bottom-color: var(--marke);
-  color: var(--marke-tief);
+  color: var(--marke-text);
   font-weight: 700;
 }
 
@@ -3892,7 +3892,7 @@ a.nav-punkt:hover {
 
 .marke-vorlage {
   background: var(--marke-hauch);
-  color: var(--marke-tief);
+  color: var(--marke-text);
 }
 
 .marke-alt {
@@ -4146,7 +4146,7 @@ a.nav-punkt:hover {
 
 .quelle-startoption {
   background: var(--marke-hauch);
-  color: var(--marke-tief);
+  color: var(--marke-text);
 }
 
 .quelle-einstellung {
@@ -5768,7 +5768,7 @@ td > .kenn-marke:first-child {
   border-color: var(--marke);
 }
 .topo-knoten:focus-visible {
-  outline: 2px solid var(--marke);
+  outline: 2px solid var(--fokus);
   outline-offset: 2px;
 }
 /* Linie zum Gerät: Zustand des Geräts, gestrichelt, wenn es ruht oder unbekannt ist */
@@ -6753,7 +6753,7 @@ td > .kenn-marke:first-child {
 }
 
 .netzbild-chip-knopf:focus-visible {
-  outline: 2px solid var(--marke);
+  outline: 2px solid var(--fokus);
   outline-offset: 1px;
 }
 
@@ -6879,7 +6879,7 @@ td > .kenn-marke:first-child {
 }
 
 .such-zuletzt {
-  color: var(--marke);
+  color: var(--marke-text);
 }
 
 /* Mehrere Geräte bearbeiten (1.0.12) */
@@ -7053,7 +7053,7 @@ td > .kenn-marke:first-child {
 .plan-karte:focus-visible,
 .plan-band-knopf:focus-visible,
 .plan-weg-geraet:focus-visible {
-  outline: 3px solid var(--marke);
+  outline: 3px solid var(--fokus);
   outline-offset: 2px;
 }
 

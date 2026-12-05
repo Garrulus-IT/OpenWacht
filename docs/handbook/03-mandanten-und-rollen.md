@@ -183,9 +183,13 @@ then come with this name as sender, the link “In OpenWacht öffnen” (open in
 **Feinschliff** (fine-tuning) every value can be set individually (each colour for light and dark, font sizes,
 spacing, corner radii).
 
-The central server computes the colours itself, measures all contrasts (WCAG AA) and rejects anything that would be hard
-to read or make the state colours confusable; a brand colour close to red, yellow or green is darkened for buttons and
-links, the line keeps it. There is no free CSS. Sub-tenants inherit, empty fields mean “as above”. Every change is in
+The chosen brand colour applies exactly as chosen, light and dark: for buttons, the active sidebar entry and accents
+(from 1.0.21). The central server only derives the text on the brand colour (white or dark, whichever is more legible)
+and a legible tone for links and active tabs. It measures all contrasts (WCAG AA) and the closeness to the state
+colours; anything below is shown as a “Hinweis zur Lesbarkeit” (note on legibility) with the measured value, for
+example “Kontrast 1,3:1, empfohlen 3:1” or “ähnlich wie Zustand Kritisch” (similar to state critical), and blocks
+nothing. Only state colours from fine-tuning that would become illegible or confusable are rejected. States always stay
+recognisable by their shape as well; the focus ring does not change. There is no free CSS. Sub-tenants inherit, empty fields mean “as above”. Every change is in
 the audit log, the last ten versions can be restored; export and import as `erscheinungsbild.json` with checksum (the
 same file fits every program of the family, for example from OpenPforte).
 

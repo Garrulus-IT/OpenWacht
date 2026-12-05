@@ -135,7 +135,81 @@
 .marke-seite fieldset {
   border: 0;
   padding: 0;
-  margin: var(--a4) 0 0;
+  margin: 0;
+}
+
+/* Raster der Seite (1.0.21): Jedes Feld ist ein Block aus Beschriftung,
+   Eingabe, Hinweis und seinem Schalter „Für Mandanten sperren“. Blöcke
+   stehen in gleich breiten Spalten mit gleicher Oberkante je Zeile; breite
+   Blöcke, Abschnittstitel und Knöpfe gehen über die ganze Breite. Das Raster
+   gehört der Seite, nicht dem Formular des Programms. */
+.marke-seite form.marke-formular {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: var(--a4) var(--a5);
+  align-items: start;
+}
+.marke-seite .marke-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--a2);
+  min-width: 0;
+}
+.marke-seite .marke-block > .feld {
+  margin: 0;
+}
+.marke-seite .marke-block .haken-feld.klein {
+  margin-top: auto;
+}
+.marke-seite .marke-voll,
+.marke-seite .marke-abschnitt {
+  grid-column: 1 / -1;
+}
+.marke-seite .marke-abschnitt {
+  margin: var(--a3) 0 0;
+  padding-top: var(--a4);
+  border-top: 1px solid var(--linie);
+  color: var(--leise);
+  font-size: var(--s-1);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* Gruppen mit Auswahl tragen ihre Beschriftung wie die übrigen Felder. */
+.marke-seite fieldset.marke-block > legend {
+  margin-bottom: var(--a1);
+  padding: 0;
+  font-size: var(--s-1);
+  font-weight: 700;
+}
+.marke-seite .marke-abschnitt:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.marke-seite .marke-paar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: var(--a4) var(--a5);
+}
+.marke-seite .marke-block.unterpanel {
+  margin: 0;
+}
+.marke-seite .marke-aktionen {
+  margin-top: var(--a2);
+}
+.marke-seite .marke-warnungen {
+  margin: 0;
+}
+.marke-seite .marke-warnungen p {
+  margin: 0 0 var(--a2);
+}
+.marke-seite .marke-warnungen ul {
+  display: grid;
+  gap: var(--a1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 .marke-seite legend {
   font-weight: 700;
@@ -227,12 +301,12 @@ input[type="color"] {
   font-weight: 700;
 }
 .v-link {
-  color: var(--v-marke);
+  color: var(--v-text);
   text-decoration: underline;
 }
 .v-markiert {
   background: var(--v-hauch);
-  color: var(--v-tief);
+  color: var(--v-text);
   padding: var(--a1) var(--a2);
   border-radius: var(--r);
 }

@@ -181,9 +181,13 @@ eines Kanals kommen dann mit diesem Namen als Absender, der Link „In OpenWacht
 **Feinschliff** lässt sich jeder Wert einzeln setzen (jede Farbe für hell und dunkel, Schriftgrößen, Abstände,
 Rundungen).
 
-Die Zentrale rechnet die Farben selbst, misst alle Kontraste (WCAG AA) und lehnt ab, was schlecht lesbar wäre oder die
-Zustandsfarben verwechselbar macht; eine Markenfarbe nahe Rot, Gelb oder Grün wird für Knöpfe und Links abgedunkelt,
-die Linie behält sie. Freies CSS gibt es nicht. Untermandanten erben, leere Felder heißen „wie darüber“. Jede Änderung
+Die gewählte Markenfarbe gilt genau so, hell wie dunkel: für Knöpfe, den aktiven Eintrag der Leiste und Akzente (ab
+1.0.21). Die Zentrale rechnet daraus nur die Schrift auf der Marke (weiß oder dunkel, was besser lesbar ist) und einen
+lesbaren Ton für Verweise und aktive Reiter. Sie misst alle Kontraste (WCAG AA) und die Nähe zu den Zustandsfarben;
+was darunter liegt, steht als „Hinweis zur Lesbarkeit“ mit Messwert auf der Seite, etwa „Kontrast 1,3:1, empfohlen
+3:1“ oder „ähnlich wie Zustand Kritisch“, und sperrt nichts. Nur Zustandsfarben aus dem Feinschliff, die unlesbar
+oder verwechselbar würden, lehnt sie ab. Zustände bleiben immer auch an ihrer Form erkennbar, der Fokusring ändert sich
+nicht. Freies CSS gibt es nicht. Untermandanten erben, leere Felder heißen „wie darüber“. Jede Änderung
 steht im Audit-Log, die letzten zehn Fassungen lassen sich zurückholen; Export und Import als `erscheinungsbild.json`
 mit Prüfsumme (dieselbe Datei passt in jedes Programm der Familie, etwa aus OpenPforte).
 

@@ -4,6 +4,13 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 
 ## Unveröffentlicht
 
+- **Erscheinungsbild: die gewählte Farbe gilt.** Die Markenfarbe steht jetzt genau so auf Knöpfen, dem aktiven Eintrag
+  der Leiste und Akzenten, hell wie dunkel; bisher wurde sie für den Kontrast heller oder dunkler gerechnet oder bei
+  Nähe zu einer Zustandsfarbe durch Grau ersetzt. Kontrast und Nähe zu Zuständen stehen als Hinweis mit Messwert auf
+  der Seite und sperren nicht mehr; Verweise bekommen einen lesbaren Ton der Farbe. Zustandsfarben aus dem Feinschliff
+  werden weiter geprüft, der Fokusring bleibt fest. Modul `erscheinungsbild` in neuer Fassung.
+- **Seite „Erscheinungsbild“ geordnet.** Jedes Feld steht mit Beschriftung, Eingabe und „Für Mandanten sperren“ als
+  ein Block in einem ruhigen Raster mit Abschnitten; am Handy eine Spalte.
 - **Reiter „Sensoren“ am Handy.** Die Zeile je Herkunft (Satz, Zahl, „Kennfarbe für alle …“, „Von diesem Gerät
   entfernen“) brach nicht um, die Seite war bei 390 px rund 570 px breit. Jetzt steht je Herkunft ein Block mit Auswahl
   und Knopf in voller Breite, mindestens 44 px hoch; lange Namen brechen um.

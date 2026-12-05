@@ -5,6 +5,13 @@ in German with a translation in brackets. Links point to the [English handbook](
 
 ## Unreleased
 
+- **Appearance: the chosen colour applies.** The brand colour now appears exactly as chosen on buttons, the active
+  sidebar entry and accents, light and dark; previously it was made lighter or darker for contrast or replaced by grey
+  when close to a state colour. Contrast and closeness to states are shown as a note with the measured value and no
+  longer block saving; links get a legible tone of the colour. State colours from fine-tuning are still checked, the
+  focus ring stays fixed. New version of the `erscheinungsbild` module.
+- **“Erscheinungsbild” (appearance) page tidied.** Every field forms one block with label, input and “Für Mandanten
+  sperren” (lock for tenants) in a calm grid with sections; one column on phones.
 - **“Sensoren” (sensors) tab on phones.** The row per origin (set, count, “Kennfarbe für alle …”, “Von diesem Gerät
   entfernen”) did not wrap; at 390 px the page was about 570 px wide. Each origin is now a block with selection and
   button at full width, at least 44 px high; long names wrap.
