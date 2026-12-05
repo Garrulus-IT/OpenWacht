@@ -43,6 +43,15 @@ func randHex(n int) string {
 	return hex.EncodeToString(b)
 }
 
+// gruppenRolle legt eine gemeinsame Rolle an, falls sie fehlt. Mehrere
+// Testpakete laufen gleichzeitig gegen denselben Server; auf einem frischen
+// Server (CI) legen zwei die Rolle sonst zugleich an, und eins scheitert an
+// pg_authid_rolname_index. Wer zu spät kommt, nimmt die vorhandene.
+func gruppenRolle(name string) string {
+	return `DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='` + name + `') THEN CREATE ROLE ` + name +
+		` NOLOGIN; END IF; EXCEPTION WHEN duplicate_object OR unique_violation THEN NULL; END $$`
+}
+
 // New legt Rollen und Datenbank an. Bei ErrSkip soll der Aufrufer überspringen.
 func New(ctx context.Context) (*DB, error) {
 	dsn := os.Getenv("OPENWACHT_TEST_DSN")
@@ -72,10 +81,10 @@ func New(ctx context.Context) (*DB, error) {
 	}
 	ownerPW, appPW, trapsPW := randHex(16), randHex(16), randHex(16)
 	stmts := []string{
-		`DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='openwacht_app') THEN CREATE ROLE openwacht_app NOLOGIN; END IF; END $$`,
+		gruppenRolle("openwacht_app"),
 		fmt.Sprintf(`CREATE ROLE %s LOGIN PASSWORD '%s'`, d.ownerRole, ownerPW),
 		fmt.Sprintf(`CREATE ROLE %s LOGIN PASSWORD '%s' IN ROLE openwacht_app`, d.appRole, appPW),
-		`DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='openwacht_traps') THEN CREATE ROLE openwacht_traps NOLOGIN; END IF; END $$`,
+		gruppenRolle("openwacht_traps"),
 		fmt.Sprintf(`CREATE ROLE %s LOGIN PASSWORD '%s' IN ROLE openwacht_traps`, d.trapsRole, trapsPW),
 		fmt.Sprintf(`CREATE DATABASE %s OWNER %s`, d.Name, d.ownerRole),
 		fmt.Sprintf(`REVOKE ALL ON DATABASE %s FROM PUBLIC`, d.Name),
