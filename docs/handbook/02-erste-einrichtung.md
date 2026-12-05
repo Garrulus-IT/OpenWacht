@@ -97,20 +97,20 @@ immediately.
 **Mail relay:** server, port, encryption (STARTTLS, TLS; “keine” (none) only on loopback), sender, optionally
 authentication and your own CA for an internal relay. “Testmail an mich” (test mail to me) checks the connection.
 
-**Betriebsart (operating mode, from 1.0.18):** “Die Zentrale selbst” (the central server itself) does HTTPS (default)
+**Betriebsart (operating mode):** “Die Zentrale selbst” (the central server itself) does HTTPS (default)
 or “Ein Reverse Proxy davor” (a reverse proxy in front) with public address, listen address and trusted proxies. The
 central server restarts afterwards. Start options in the unit (`-basis-url`, `-adresse` on loopback,
 `-tls-zertifikat`) take precedence; the page shows this. Details and emergency exit:
 [chapter 17](17-haertung.md#3-operation-behind-a-reverse-proxy).
 
-**Eigene Wurzeln (own root certificates, from 1.0.18):** root certificates from your own PKI (PEM, at most 20) that the
+**Eigene Wurzeln (own root certificates):** root certificates from your own PKI (PEM, at most 20) that the
 central server trusts for outgoing connections in addition to the system's: alerts via ntfy, webhook and mail, company
 login, directory, website sensors and audit via syslog, wherever no own CA is set there. They apply immediately,
 without a restart. In the container (Docker) there is no system certificate store; the public roots built into the
 program and these apply there.
 
-**Sicherung (backup, Docker only, from 1.0.18):** schedule, retention, include the master key, “Jetzt sichern” (back up
-now) and the latest runs ([chapter 13](13-sicherung.md#with-docker-from-1018)). On Debian the page shows the list of
+**Sicherung (backup, Docker only):** schedule, retention, include the master key, “Jetzt sichern” (back up
+now) and the latest runs ([chapter 13](13-sicherung.md#with-docker)). On Debian the page shows the list of
 the timer's backups as before.
 
 ![Mail with internal relay and own CA](../handbuch/bilder/einstellungen-mail.webp)

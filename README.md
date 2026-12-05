@@ -8,7 +8,7 @@ selbst betrieben. Freie Software unter der GNU AGPL v3 (siehe [Lizenz](#lizenz))
 Handbuch: [`docs/handbuch/`](docs/handbuch/README.md) (English: [`docs/handbook/`](docs/handbook/README.md)), Änderungen: [`docs/release-notizen.md`](docs/release-notizen.md) (English: [`docs/release-notes.md`](docs/release-notes.md)). Die Version steht in `VERSION`.
 Jeder Build legt neben `SHA256SUMS` eine Software-Stückliste (CycloneDX) ab; für Kunden ohne Internet gibt es ein
 Offline-Installationspaket (`deploy/offline/`, Handbuch Kapitel 14). Mit Docker läuft die Zentrale für sich allein mit
-eigener PostgreSQL und Trap-Dienst, Einrichtung und Sicherung im Browser (`deploy/docker/LIESMICH.md`, ab 1.0.18).
+eigener PostgreSQL und Trap-Dienst, Einrichtung und Sicherung im Browser (`deploy/docker/LIESMICH.md`).
 
 ## Aufbau
 

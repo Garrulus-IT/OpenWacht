@@ -143,14 +143,13 @@ Farben, Schriften (D-DIN, JetBrains Mono) und Zustandsformen.
   **Als PDF** legt den Bericht in den Ordner Downloads und öffnet ihn. Admins setzen hier das SLA-Ziel des Mandanten.
 - **Topologie:** die Abhängigkeiten („hängt ab von“) als Bäume je Mandant wie die Ansicht „Netzbild und
   Abhängigkeiten“ im Web: Karte je Gerät mit Form und Farbe, die Linie links an einem Kind in seinem Zustand,
-  gestrichelt, wenn es ruht, unbekannt oder ungeprüft ist. Ein Klick öffnet das Gerät unter Hosts. Den Schichtenplan
-  (ab 1.0.17) zeigt nur das Web.
+  gestrichelt, wenn es ruht, unbekannt oder ungeprüft ist. Ein Klick öffnet das Gerät unter Hosts. Den Schichtenplan zeigt nur das Web.
 - **SNMP-Profile** (nur Admins): Liste mit Version, Geräten und letzter Änderung; anlegen, bearbeiten (v3 mit Benutzer,
   Verfahren und beiden Passwörtern, v1/v2c mit Community) und löschen. Die Zugangsdaten zeigt die App wie das Web nie
   wieder an; leer gelassen bleiben sie unverändert.
 - **Wandanzeigen:** Liste mit Umfang, Ansicht, Netz und letztem Abruf; Admins legen an (der Link erscheint nur einmal,
   „Link kopieren“ legt ihn in die Zwischenablage), erzeugen einen neuen Link, wählen unter „Ansicht“ Sonnendiagramm,
-  Lageplan, Plakat, Fokus oder Relief und „Meldungen zeigen“ (ab 1.0.17), stellen den Ton ein und löschen. Ein Klick auf den
+  Lageplan, Plakat, Fokus oder Relief und „Meldungen zeigen“, stellen den Ton ein und löschen. Ein Klick auf den
   Namen öffnet die Vorschau im Browser.
 - **Sensor-Vorlagen:** eigene Vorlagen, Vorlagensätze und (aufklappbar) die eingebauten, nach „misst“ gruppiert; die
   Suche oben rechts filtert nach Name, Art und Notiz. Operatoren und Admins legen Vorlagen an (Typ und Felder wie beim

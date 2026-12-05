@@ -12,9 +12,9 @@ Geschwister oder Eltern: Ein Admin der Fertigung verwaltet nur die Fertigung, de
 man, welchen Mandanten man gerade ansieht; „mit Untermandanten“ blendet deren Geräte und Alarme mit ein.
 
 Geräte eines Untermandanten können zusätzlich in einer Gruppe eines übergeordneten Mandanten stehen und von einem Gerät
-eines übergeordneten Mandanten abhängen (ab 1.0.19, nur nach oben, nie seitwärts). Rechte und Alarme bleiben beim
+eines übergeordneten Mandanten abhängen (nur nach oben, nie seitwärts). Rechte und Alarme bleiben beim
 Untermandanten; wer nur ihn sieht, erfährt keine Namen von oben. Einzelheiten in
-[Kapitel 4](04-hosts.md#zusätzlich-in-einer-gruppe-des-übergeordneten-mandanten-ab-1019).
+[Kapitel 4](04-hosts.md#zusätzlich-in-einer-gruppe-des-übergeordneten-mandanten).
 
 ## Rollen
 
@@ -171,7 +171,7 @@ aus dem AD oder per SSO lehnt der Befehl ab: Deren Passwort ändert man dort.
 Hinter einem Reverse Proxy zählt die Adresse aus `X-Forwarded-For` nur, wenn der Proxy mit `-proxy` als
 vertrauenswürdig eingetragen ist; sonst teilen sich alle Benutzer die Adresse des Proxys und damit auch dessen Sperre.
 
-## Erscheinungsbild (ab 1.0.18)
+## Erscheinungsbild
 
 Verwaltung › Erscheinungsbild: Admins eines Mandanten passen dessen Erscheinungsbild an, der Betreiber zusätzlich die
 Vorgabe der Installation (Auswahl oben auf der Seite). Einstellbar sind Name, Logo hell und dunkel (SVG oder PNG),

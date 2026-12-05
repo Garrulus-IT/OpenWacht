@@ -96,7 +96,7 @@ Dateien und den Dienst neu), **Neu einrichten** (neues Token ersetzt die Registr
 nicht nach einem Selbst-Update des Agents, und keine zweite Fassung für eine andere Architektur. Den Eintrag in „Apps
 und Features“ behält das MSI; Entfernen geht auch dort.
 
-**Reste einer abgebrochenen Installation (ab 1.0.17):** Ist nur noch der Dienst `openwacht-agent` eingetragen, aber
+**Reste einer abgebrochenen Installation:** Ist nur noch der Dienst `openwacht-agent` eingetragen, aber
 weder das Paket noch die Programmdatei da, bietet das Setup „Reste entfernen“ an: Es entfernt Dienst, geplante
 Aufgabe für Updates und Ereignisquelle und richtet den Agent danach neu ein. Die Registrierung im Datenordner bleibt.
 Bis 1.0.16 empfahl das Setup dafür `openwacht-agent paket-entfernen`, das ohne Programmdatei nicht läuft.
@@ -274,7 +274,7 @@ openwacht-agent sensoren -arten "dienst,leistungsindikator" -indikatoren "SwyxSe
   „Leistungsüberwachungsbenutzer“ (S-1-5-32-558) auf; Entfernen nimmt es wieder heraus. Meldet der Sensor trotzdem
   „kein Zugriff“, von Hand: `Add-LocalGroupMember -SID S-1-5-32-558 -Member "NT SERVICE\openwacht-agent"`,
   danach den Dienst neu starten.
-- **Domänencontroller (ab 1.0.17):** Dort liegt die Gruppe im Verzeichnis und nimmt das Dienstkonto nicht auf
+- **Domänencontroller:** Dort liegt die Gruppe im Verzeichnis und nimmt das Dienstkonto nicht auf
   („Falscher Parameter“). Die Einrichtung meldet das als Hinweis und läuft weiter; bis 1.0.16 brach sie an dieser
   Stelle ab. Sensoren der Art Leistungsindikator können auf einem Domänencontroller „kein Zugriff“ melden; Dienste,
   Prozesse und die übrigen Messwerte sind davon nicht betroffen.

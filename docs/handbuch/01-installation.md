@@ -220,7 +220,7 @@ Dienste wieder. Einzelheiten zur Rücksicherung: [Kapitel 13](13-sicherung.md).
   „Downloads“ zum Herunterladen und, wenn sie signiert sind, unter „Agent-Updates“ bereit; mit „Automatisch übernehmen“
   aktualisieren sich die Agents beim nächsten Melden ([Kapitel 12](12-agent-updates.md)).
 
-## Docker (ab 1.0.18)
+## Docker
 
 Die Zentrale läuft mit Docker für sich allein: Zentrale, Trap-Dienst und eine eigene PostgreSQL in einer Datei
 `compose.yaml` (`deploy/docker/compose.yaml`, auch im Artefakt jedes Baus und im Offline-Paket). Das Abbild
@@ -242,7 +242,7 @@ docker compose logs zentrale           # Einmal-Link zum Einrichtungsassistenten
 - **Traps:** eigener Container unter eigenem Konto mit eigener Datenbankrolle; er kennt nur den Trap-Schlüssel.
 - **Einrichtung und Betrieb im Browser** wie unter Debian: Adresse und HTTPS, Betriebsart (Reverse Proxy,
   [Kapitel 17](17-haertung.md#3-betrieb-hinter-einem-reverse-proxy)), eigene Wurzeln
-  ([Kapitel 2](02-erste-einrichtung.md#einstellungen)), Sicherung ([Kapitel 13](13-sicherung.md#mit-docker-ab-1018)).
+  ([Kapitel 2](02-erste-einrichtung.md#einstellungen)), Sicherung ([Kapitel 13](13-sicherung.md#mit-docker)).
 - **Sicherung:** im Datenbank-Container nach Zeitplan aus dem Browser, „Jetzt sichern“, vor jedem Update mit
   Migrationen von selbst. Zurückspielen: `docker compose exec db sh /werkzeug/zurueckspielen.sh <datei>.dump`.
 - **Update:** neues Abbild laden, Version in `compose.yaml` ändern (zweimal), `docker compose up -d`. Das Update aus der

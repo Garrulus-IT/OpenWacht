@@ -219,7 +219,7 @@ services again. Details on restoring: [chapter 13](13-sicherung.md).
   “Downloads” and, if they are signed, under “Agent-Updates”; with “Automatisch übernehmen” (apply automatically) the
   agents update at their next report ([chapter 12](12-agent-updates.md)).
 
-## Docker (from 1.0.18)
+## Docker
 
 With Docker the central server runs on its own: central server, trap service and its own PostgreSQL in one
 `compose.yaml` (`deploy/docker/compose.yaml`, also in every build artefact and in the offline package). The image
@@ -241,7 +241,7 @@ docker compose logs zentrale           # one-time link to the setup assistant
 - **Traps:** own container with its own account and database role; it only knows the trap key.
 - **Setup and operation in the browser** as on Debian: address and HTTPS, operating mode (reverse proxy,
   [chapter 17](17-haertung.md#3-operation-behind-a-reverse-proxy)), own root certificates
-  ([chapter 2](02-erste-einrichtung.md#settings)), backup ([chapter 13](13-sicherung.md#with-docker-from-1018)).
+  ([chapter 2](02-erste-einrichtung.md#settings)), backup ([chapter 13](13-sicherung.md#with-docker)).
 - **Backup:** in the database container on the schedule set in the browser, “Jetzt sichern” (back up now), and before
   every update with migrations on its own. Restore: `docker compose exec db sh /werkzeug/zurueckspielen.sh <file>.dump`.
 - **Update:** load the new image, change the version in `compose.yaml` (twice), `docker compose up -d`. The update

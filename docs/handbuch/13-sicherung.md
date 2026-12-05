@@ -34,7 +34,7 @@ der Liste). Diese Sicherung ist der Rückweg, falls das Update scheitert: einspi
 Die Dateien zusätzlich auf ein anderes System kopieren (z. B. mit der VM-Sicherung oder rsync). Ein zweiter Rechner,
 der jede Sicherung laufend einspielt und prüft und im Ausfall übernimmt: kalte Zweitinstanz, [Kapitel 16](16-betrieb-und-skalierung.md#ausfallkonzept-kalte-zweitinstanz).
 
-## Mit Docker (ab 1.0.18)
+## Mit Docker
 
 Im Betrieb mit Docker (`deploy/docker/compose.yaml`) sichert der Datenbank-Container in das Volume `sicherung`; das
 Abbild der Zentrale enthält kein `pg_dump`. Eingestellt wird unter **Einstellungen › Installation › Sicherung**:

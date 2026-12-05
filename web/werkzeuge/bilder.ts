@@ -875,6 +875,14 @@ async function seiten(page: Page, api: Api, demo: Demo, geheimnis: string) {
   await foto(page, "einstellungen");
   await foto(page, "einstellungen-installation", { element: panel(page, "Installation"), breite: 2000 });
   await foto(page, "einstellungen-mail", { element: panel(page, "Mail (SMTP)"), breite: 2000 });
+
+  // Verwaltung › Erscheinungsbild (Raster aus Blöcken seit 1.0.21): hohes Fenster, damit die Seite ganz aufs Bild kommt.
+  if (gewollt("erscheinungsbild")) {
+    await page.setViewportSize({ width: 1280, height: 2300 });
+    await gehe(page, "/erscheinungsbild");
+    await foto(page, "erscheinungsbild", { breite: 1600 });
+    await page.setViewportSize({ width: 1280, height: 800 });
+  }
 }
 
 // NetApp über das Aktionsmenü einrichten: Verbindung prüfen, Fingerabdruck

@@ -59,7 +59,7 @@ Kontakt oder mit `-security-txt=false` gibt es die Datei nicht (404). `Expires` 
 
 Die Zentrale macht HTTPS selbst; ein Reverse Proxy ist nicht nötig. Wenn doch (z. B. vorhandene WAF):
 
-**Im Browser (ab 1.0.18):** Einstellungen › Installation › Betriebsart auf „Ein Reverse Proxy davor“ stellen, die
+**Im Browser:** Einstellungen › Installation › Betriebsart auf „Ein Reverse Proxy davor“ stellen, die
 öffentliche Adresse (`https://wacht.firma.example`), die Adresse zum Lauschen (Vorgabe `127.0.0.1:8080`, Port ab 1024,
 nicht 8444) und die vertrauten Proxies eintragen, mit Code bestätigen. Die Zentrale startet neu und lauscht dann ohne
 TLS auf dieser Adresse; Verbindungen auf Port 443 von `openwacht-zentrale.socket` schließt sie sofort (Socket abschalten:

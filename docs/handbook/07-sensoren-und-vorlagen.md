@@ -146,10 +146,10 @@ Windows services, Docker, backup file, vzdump, Synology status and temperature, 
 devices). `{adresse}` stands for the device’s address. Skipped are devices without address or without agent, targets not
 allowed and names already taken. Later changes to the template do not change existing sensors. If everything was
 created, the form closes and a short message gives the number of sensors; if something was skipped, it stays open with
-the list of reasons (from 1.0.17). “Als eigene” (as own) turns a built-in template into your own copy under its own
+the list of reasons. “Als eigene” (as own) turns a built-in template into your own copy under its own
 name.
 
-#### Adjusting built-in templates and sets (from 1.0.17)
+#### Adjusting built-in templates and sets
 
 “Bearbeiten” (edit) on a built-in template or a built-in template set adjusts it **for the selected tenant**; a copy
 under another name is no longer needed. The row stays in its place and carries the mark “angepasst” (adjusted).
@@ -170,7 +170,7 @@ under another name is no longer needed. The row stays in its place and carries t
 
 ## Template sets
 
-A **template set** creates several sensors for one application at once. 104 sets are built in (95 from 1.0.17, 9 new in 1.0.20), ordered by
+A **template set** creates several sensors for one application at once. 104 sets are built in, ordered by
 manufacturer: for Windows servers and applications through the agent, for the NetScaler, for LANCOM and Aruba switches
 and for the common manufacturers over SNMP (see “Sets by manufacturer” below). Each sensor is called “Satz: …” and remembers the set as its
 origin.
@@ -250,7 +250,7 @@ Notes:
 - Printers behind IQ4docs continue to be monitored by OpenWacht via SNMP ([chapter 6](06-snmp.md)). OpenWacht does not
   read print jobs, user or document names.
 
-### Sets by manufacturer (from 1.0.17)
+### Sets by manufacturer
 
 For the common manufacturers there are sets over SNMP: UPS, NAS, server controllers, firewalls, switches, WLAN
 controllers, time servers, phone systems, cameras and load balancers, plus rack and room monitoring, power

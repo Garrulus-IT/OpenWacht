@@ -60,7 +60,7 @@ future.
 The central server does HTTPS itself; a reverse proxy is not needed. If you use one anyway (for example an existing
 WAF):
 
-**In the browser (from 1.0.18):** set Einstellungen › Installation › Betriebsart (Settings › Installation › operating
+**In the browser:** set Einstellungen › Installation › Betriebsart (Settings › Installation › operating
 mode) to “Ein Reverse Proxy davor”, enter the public address (`https://wacht.firma.example`), the listen address
 (default `127.0.0.1:8080`, port 1024 or higher, not 8444) and the trusted proxies, confirm with a code. The central
 server restarts and then listens without TLS on that address; it closes connections on port 443 of

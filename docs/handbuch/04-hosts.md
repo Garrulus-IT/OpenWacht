@@ -64,7 +64,7 @@ zuordnen. Wird eine Gruppe mit Inhalt gelöscht, rutschen Geräte und Untergrupp
 zeigen trotzdem den schlimmsten Zustand und die Zahl der Geräte mit Problemen; „Alle aufklappen“ öffnet alle. Welche offen
 sind, merkt sich der Browser.
 
-### Zusätzlich in einer Gruppe des übergeordneten Mandanten (ab 1.0.19)
+### Zusätzlich in einer Gruppe des übergeordneten Mandanten
 
 Ein Gerät eines Untermandanten kann **zusätzlich** in einer Gruppe eines übergeordneten Mandanten stehen, z. B. der
 Switch der Fertigung in der Gruppe „Netzwerk“ der IT. Unter „Gerät bearbeiten“ steht dafür je übergeordnetem Mandanten
@@ -90,7 +90,7 @@ Unter „Gerät bearbeiten“ kann ein Gerät **von einem Elterngerät abhängen
 Kreise). Ist das Elterngerät nicht erreichbar (Ping kritisch, Agent stumm oder Abfragequelle stumm), gibt es für die
 Geräte darunter keine eigenen Alarme; Hosts zeigt „nicht erreichbar wegen …“. Entwarnungen gehen weiter raus.
 
-**Über die Mandantengrenze (ab 1.0.19):** Das Elterngerät darf im selben **oder in einem übergeordneten Mandanten**
+**Über die Mandantengrenze:** Das Elterngerät darf im selben **oder in einem übergeordneten Mandanten**
 liegen, z. B. hängt der Switch der Fertigung am Kernswitch der IT. Fällt der Kernswitch aus, ruhen die Alarme der
 Fertigung dahinter wie bisher. Nicht erlaubt sind die Gegenrichtung (oben hängt von unten ab) und Geräte von
 Geschwistern; das prüft auch die Datenbank.
@@ -123,7 +123,7 @@ nur Admins, die **beide** Mandanten verwalten (z. B. ein Admin des gemeinsamen �
 
 ## Topologie
 
-**Schichtenplan (ab 1.0.17, Standard):** **Topologie** in der Seitenleiste zeigt das Netz in festen Spalten
+**Schichtenplan (Standard):** **Topologie** in der Seitenleiste zeigt das Netz in festen Spalten
 Internet → Kern → Verteilung → Access → Endgeräte, je Mandant in einem Band. Endgeräte stehen als Zeichen in der Zeile
 ihres Switches. Ruhige Switche nebeneinander fallen zu einer Zeile zusammen („sw-401 … sw-408, 8 Switche, alle OK“),
 ein Band ohne Problem zu einer Zeile; ein Klick klappt beides auf.
@@ -133,7 +133,7 @@ ein Band ohne Problem zu einer Zeile; ein Klick klappt beides auf.
 - **Woher die Spalte kommt:** Die Wurzel ist ein Gerät mit der Ebene „Internet“, sonst je Mandant das Gerät, von dem die
   meisten anderen abhängen, sonst der Switch mit den meisten LLDP-Nachbarn. Darunter zählt die Tiefe: 1 Kern,
   2 Verteilung, ab 3 Access. Geräte ohne eigene Kinder und mit weniger als acht Ports sind Endgeräte, ebenso
-  Rechner mit Windows oder Linux, auch wenn sie über SNMP viele Netzwerkkarten melden (ab 1.0.17). Jedes Gerät hängt
+  Rechner mit Windows oder Linux, auch wenn sie über SNMP viele Netzwerkkarten melden. Jedes Gerät hängt
   im Plan an einem Gerät darüber: zuerst „hängt ab von“, sonst der LLDP-Nachbar, der der Wurzel am nächsten ist.
   Stimmt die Automatik nicht, legt im Seitenfeld unter „Einordnen“ (oder per API, Feld `ebene`) eine feste Ebene fest
   (Operator und Admin; Migration 0074). Ein Gerät steht immer rechts von dem Gerät, an dem es hängt.
@@ -260,7 +260,7 @@ In der Liste der Wandanzeigen (nur Admins des Mandanten):
   Bildschirm muss einmal **Ton einschalten** angeklickt werden (rechts oben in der Seitenleiste), sonst spielen Browser
   keinen Ton ab; nach einem Neuladen der Seite erneut. Das steht im Audit-Log.
 
-- **Ansicht** (ab 1.0.17): Je Anzeige wählst du, was der Bildschirm zeigt. Der Bildschirm übernimmt die Änderung mit
+- **Ansicht**: Je Anzeige wählst du, was der Bildschirm zeigt. Der Bildschirm übernimmt die Änderung mit
   der nächsten Abfrage, ohne neuen Link. Das steht im Audit-Log.
   - **Sonnendiagramm** (ab Werk): wie unten beschrieben.
   - **Lageplan:** Jede Gruppe (oder jeder Untermandant) ist ein Raum an seinem festen Platz; ein Raum bekommt so viel
@@ -274,7 +274,7 @@ In der Liste der Wandanzeigen (nur Admins des Mandanten):
   - **Relief:** Jede Gruppe ist eine Stelle in einer Ebene, immer am selben Platz. Probleme türmen dort Höhenlinien
     auf: Kritisch vier, Warnung und Bestätigt zwei, Unbekannt eine. Je schwerer, desto höher der Berg; ein ruhiger Ort
     ist eine flache, leise Linie.
-- **Meldungen zeigen** (ab 1.0.17, im selben Dialog, ab Werk aus): Die Anzeige läuft ohne Anmeldung; wer den Link hat
+- **Meldungen zeigen** (im selben Dialog, ab Werk aus): Die Anzeige läuft ohne Anmeldung; wer den Link hat
   oder vor dem Bildschirm steht, liest mit. Deshalb bekommt sie ab Werk nur Gerät, Zustand und seit wann. Erst mit dem
   Haken liefert die Zentrale dieser einen Anzeige auch Sensor und Meldung des auffälligen Geräts („Platte C: 97 %“),
   nie Messwerte ruhiger Sensoren.

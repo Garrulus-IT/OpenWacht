@@ -95,7 +95,7 @@ service again), **Set up again** (a new token replaces the registration, choose 
 self-update of the agent, and no second copy for a different architecture. The entry in “Apps and Features” stays the
 one of the MSI; removing works there too.
 
-**Remains of an interrupted installation (from 1.0.17):** If only the service `openwacht-agent` is still registered,
+**Remains of an interrupted installation:** If only the service `openwacht-agent` is still registered,
 but neither the package nor the program file is there, setup offers “Reste entfernen” (remove remains): it removes
 the service, the scheduled update task and the event source and then sets up the agent again. The registration in
 the data folder stays. Up to 1.0.16 setup suggested `openwacht-agent paket-entfernen` for this, which does not run
@@ -276,7 +276,7 @@ openwacht-agent sensoren -arten "dienst,leistungsindikator" -indikatoren "SwyxSe
 - The setup (MSI or `registrieren`) adds the service account itself to the group “Performance Monitor Users”
   (S-1-5-32-558); removal takes it out again. If the sensor still reports “kein Zugriff” (no access), by hand:
   `Add-LocalGroupMember -SID S-1-5-32-558 -Member "NT SERVICE\openwacht-agent"`, then restart the service.
-- **Domain controllers (from 1.0.17):** There the group lives in the directory and does not accept the service account
+- **Domain controllers:** There the group lives in the directory and does not accept the service account
   (“The parameter is incorrect”). Setup reports this as a note and continues; up to 1.0.16 it stopped at this point.
   Sensors of the kind performance counter may report “kein Zugriff” (no access) on a domain controller; services,
   processes and the other readings are not affected.

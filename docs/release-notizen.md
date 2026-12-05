@@ -54,7 +54,7 @@ Einträge ohne Nummer sind neu in 1.0.21.
   Migration 0081). Ansichten ab dem übergeordneten Mandanten zeigen es in dessen Gruppe, Ansichten des Untermandanten in
   seiner eigenen; es steht immer nur einmal im Baum (Hosts, Wandanzeige, Desktop-App). Mandant, Rechte und Alarme
   bleiben beim Untermandanten; der Untermandant sieht die Gruppe oben nicht. Audit `geraet.gruppe_oben`, API
-  `PUT /api/v1/geraete/{id}/gruppe-oben` ([Kapitel 4](handbuch/04-hosts.md#zusätzlich-in-einer-gruppe-des-übergeordneten-mandanten-ab-1019)).
+  `PUT /api/v1/geraete/{id}/gruppe-oben` ([Kapitel 4](handbuch/04-hosts.md#zusätzlich-in-einer-gruppe-des-übergeordneten-mandanten)).
 - **„hängt ab von“ über die Mandantengrenze (1.0.19).** Ein Gerät darf von einem Gerät eines übergeordneten Mandanten
   abhängen, nicht umgekehrt und nicht seitwärts (Datenbank und Anwendung prüfen das). Fällt der Uplink oben aus, ruhen
   die Alarme darunter wie bisher. Wer nur den Untermandanten sieht, liest „wegen eines Geräts des übergeordneten
@@ -66,7 +66,7 @@ Einträge ohne Nummer sind neu in 1.0.21.
   und Hinweis der Anmeldeseite, Fußzeile, Name und Knopffarbe der Alarm-Mails, Feinschliff jedes Werts. Die Zentrale
   prüft alle Kontraste, Untermandanten erben, zehn Fassungen zum Zurückholen, Export und Import als
   `erscheinungsbild.json` (Migration 0080). Die Vorgabe der Installation ändert nur der Betreiber, mit Code aus der
-  Authenticator-App ([Kapitel 3](handbuch/03-mandanten-und-rollen.md#erscheinungsbild-ab-1018)).
+  Authenticator-App ([Kapitel 3](handbuch/03-mandanten-und-rollen.md#erscheinungsbild)).
 - **Docker für sich allein (1.0.18).** Neues Container-Abbild ohne Betriebssystem, gebaut von `tools/build` ohne
   Dockerfile und ohne Basis-Abbild (`openwacht-zentrale_<version>_<arch>.oci.tar`, reproduzierbar, mit den Downloads).
   `deploy/docker/compose.yaml` startet Zentrale, Trap-Dienst und eine eigene PostgreSQL: Passwörter und Hauptschlüssel
@@ -75,7 +75,7 @@ Einträge ohne Nummer sind neu in 1.0.21.
   gehen jetzt auch mit Docker (Port 162/udp, eigener Container unter eigenem Konto nur mit dem Trap-Schlüssel).
   Sicherung im Datenbank-Container nach Zeitplan aus dem Browser, „Jetzt sichern“ und vor jedem Update von selbst
   (Migration 0079), Zurückspielen per Skript, Offline-Paket mit Docker für Debian 13. Umstieg von der alten
-  Compose-Datei: `deploy/docker/LIESMICH.md` ([Kapitel 1](handbuch/01-installation.md#docker-ab-1018)).
+  Compose-Datei: `deploy/docker/LIESMICH.md` ([Kapitel 1](handbuch/01-installation.md#docker)).
 - **Betriebsart und eigene Wurzeln im Browser (1.0.18).** Unter Einstellungen › Installation lässt sich der Betrieb
   hinter einem Reverse Proxy einstellen (Migration 0078; Startoptionen gehen vor; Neustart von selbst), mit Notausgang
   `openwacht-zentrale betriebsart-zuruecksetzen`. Eigene Wurzeln aus der eigenen PKI gelten für ausgehende
@@ -94,7 +94,7 @@ Einträge ohne Nummer sind neu in 1.0.21.
   Steckdosenleisten (APC, Eaton, Raritan, Schleifenbauer, Vertiv), Liebert-Klima, Cisco ASA und Nexus, Arista,
   Hirschmann, Stormshield, Barracuda, Dell EqualLogic, Hikvision-Rekorder, Ruckus-Controller und Peplink. Die OIDs sind beim Bau aus den MIBs der Hersteller aufgelöst und geprüft,
   an keinem Gerät gemessen; Herstellersätze gelten nur für Geräte des Herstellers. Weboberfläche und Desktop-App ordnen
-  alle eingebauten Sätze nach Hersteller ([Kapitel 7](handbuch/07-sensoren-und-vorlagen.md#sätze-nach-herstellern-ab-1017)).
+  alle eingebauten Sätze nach Hersteller ([Kapitel 7](handbuch/07-sensoren-und-vorlagen.md#sätze-nach-herstellern)).
 - **Agent-Setup räumt Reste selbst weg (1.0.17).** Ist nur noch der Dienst eingetragen, aber weder Paket noch Programmdatei
   da (abgebrochene Installation), bietet das Setup „Reste entfernen“ an und richtet danach neu ein. Bisher brach es ab
   und empfahl einen Befehl, der ohne Programmdatei nicht läuft ([Kapitel 5](handbuch/05-agent.md)).
@@ -117,7 +117,7 @@ Einträge ohne Nummer sind neu in 1.0.21.
   die Geräte dieses Mandanten die angepasste Fassung, auch über Geräte-Import, Desktop-App und API mit der
   eingebauten Kennung; andere Mandanten behalten den Auslieferungszustand. „Zurücksetzen“ stellt ihn wieder her.
   Die Desktop-App übernimmt beim Bearbeiten von Sätzen jetzt auch die Modellbindung der Einträge (Migration 0076,
-  [Kapitel 7](handbuch/07-sensoren-und-vorlagen.md#eingebaute-vorlagen-und-sätze-anpassen-ab-1017)).
+  [Kapitel 7](handbuch/07-sensoren-und-vorlagen.md#eingebaute-vorlagen-und-sätze-anpassen)).
 - **Kein Port-Bild mehr bei Servern (1.0.17).** Windows- und Linux-Rechner, die über SNMP acht oder mehr
   Ethernet-Schnittstellen melden (Windows zählt Filter und Miniports mit), galten als Switch: Das Gerät zeigte ein
   Bild der Ports, der Schichtenplan ordnete es als Switch ein, das Netzbild nannte „Ports“. Rechner erkennt
@@ -137,7 +137,7 @@ Einträge ohne Nummer sind neu in 1.0.21.
   Plakat, Fokus oder Relief und schaltet „Meldungen zeigen“ ein oder aus, wie im Web.
 - **Agent-Liste als CSV (1.0.17).** Unter Agents › Updates lädt „Agent-Liste als CSV“ Rechner, Mandant, Betriebssystem,
   Version, Adresse, zuletzt gemeldet und gesperrt als Datei; für Skripte `GET /api/v1/agents/csv`
-  ([Kapitel 12](handbuch/12-agent-updates.md#agent-liste-als-csv-ab-1017)).
+  ([Kapitel 12](handbuch/12-agent-updates.md#agent-liste-als-csv)).
 - **Wandanzeige: Ansicht je Anzeige (1.0.17).** Neben dem Sonnendiagramm gibt es **Lageplan** (jede Gruppe ein Raum, jedes
   Gerät an festem Platz), **Plakat** (Gruppen untereinander, die Schrift wächst mit der Schwere), **Fokus** (die
   wichtigste Meldung füllt die Wand) und **Relief** (jede Gruppe eine Stelle in einer Ebene, Probleme türmen
@@ -294,7 +294,7 @@ Einträge ohne Nummer sind neu in 1.0.21.
   „Agent-Updates“ ab, ohne Hochladen von Hand. Mit „Automatisch übernehmen“ aktualisieren sich die Agents beim nächsten
   Melden ([Kapitel 12](handbuch/12-agent-updates.md)).
 - **Docker.** Die Zentrale als Image (ohne root) mit `docker compose` und PostgreSQL 17; Vorlage in `deploy/docker`
-  ([Kapitel 1](handbuch/01-installation.md#docker-ab-1014)).
+  ([Kapitel 1](handbuch/01-installation.md#docker)).
 - **Windows Server.** Die Zentrale als Windows-Dienst (`dienst-einrichten`), als ZIP mit den Downloads; Ping unter
   Windows über IPv4 ([Kapitel 1](handbuch/01-installation.md#windows-server-ab-1014)). Noch nicht auf echtem Windows
   Server geprüft.

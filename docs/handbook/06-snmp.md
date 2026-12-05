@@ -6,7 +6,7 @@ On the device, choose “SNMP einrichten” (set up SNMP) in the action menu (or
 address, port (161), interval, version and credentials or a **profile**.
 
 - **v1/v2c:** community. It is transmitted in plain text; the interface marks this.
-- **v3:** only **authPriv** with SHA-1/SHA-2 and AES-128/192/256. **MD5 and DES (from 1.0.20)** work for devices that
+- **v3:** only **authPriv** with SHA-1/SHA-2 and AES-128/192/256. **MD5 and DES** work for devices that
   support nothing else (e.g. some access points); the selection and display mark them as “schwach” (weak). DES can be
   decrypted with reasonable effort, but requests still cannot be forged without the password. Better than v2c; if the
   device supports SHA and AES, use those. 3DES and levels without encryption are still not supported.
@@ -21,7 +21,7 @@ reveal how often. OpenWacht then shows the traffic as a lower bound with “≥�
 (SNMP v2c or v3 instead of v1) or a shorter poll interval.
 
 **Port picture (from 1.0.10):** If a device has at least eight physical ports and is not a Windows or Linux host
-(from 1.0.17; recognised by sysObjectID and system description), a picture like the front panel appears
+(recognised by sysObjectID and system description), a picture like the front panel appears
 above the interface table: two rows, odd ports at the top, even ports at the bottom, uplinks set apart on the right.
 The number counts the physical ports in the device’s order; the device’s own name for the port is in the details. Each
 port shows its state as shape and colour: connected, not connected, not connected and monitored (red), administratively
@@ -110,7 +110,7 @@ nas-archiv;10.20.0.30;Hauptsitz;;std-ping
 - `profil` (profile): name of an SNMP profile (admins only). The central server then polls via SNMP on port 161 every
   60 s.
 - `vorlage` (template): name of a sensor template or ID of a built-in one (`std-ping`). No agent templates.
-- **Template sets in `vorlage` (from 1.0.17):** also the name of a set (`LANCOM GS-3510XP`) or its ID
+- **Template sets in `vorlage`:** also the name of a set (`LANCOM GS-3510XP`) or its ID
   (`satz-lancom-gs3510xp`); a template with the same name takes precedence. If the tenant adjusted the set, its version
   applies. Sensors without a model binding are created right away. Sensors that apply only to certain models (as in
   the LANCOM and HP sets) wait for the first successful SNMP query and are then created only if the system

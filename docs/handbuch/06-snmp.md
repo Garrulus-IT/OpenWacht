@@ -6,7 +6,7 @@ Am Gerät im Aktionsmenü „SNMP einrichten“ (oder bei „Host hinzufügen“
 Version und Zugangsdaten bzw. ein **Profil**.
 
 - **v1/v2c:** Community. Sie wird im Klartext übertragen; die Oberfläche kennzeichnet das.
-- **v3:** nur **authPriv** mit SHA-1/SHA-2 und AES-128/192/256. **MD5 und DES (ab 1.0.20)** gehen für Geräte, die
+- **v3:** nur **authPriv** mit SHA-1/SHA-2 und AES-128/192/256. **MD5 und DES** gehen für Geräte, die
   nichts anderes können (z. B. manche Access Points); Auswahl und Anzeige kennzeichnen sie als „schwach“. DES lässt
   sich mit vertretbarem Aufwand entschlüsseln, Anfragen fälschen geht ohne Passwort trotzdem nicht. Besser als v2c; kann
   das Gerät SHA und AES, das einstellen. 3DES und Stufen ohne Verschlüsselung gehen weiter nicht.
@@ -21,7 +21,7 @@ oft, verraten die Zähler nicht. OpenWacht zeigt den Verkehr dann als Untergrenz
 64-Bit-Zählern (SNMP v2c oder v3 statt v1) oder einem kürzeren Abfrageintervall.
 
 **Bild der Ports (ab 1.0.10):** Hat ein Gerät mindestens acht physische Ports und ist es kein Rechner mit Windows oder
-Linux (ab 1.0.17; erkannt an sysObjectID und Systembeschreibung), steht über der Tabelle der
+Linux (erkannt an sysObjectID und Systembeschreibung), steht über der Tabelle der
 Schnittstellen ein Bild wie die Frontplatte: zwei Reihen, ungerade Ports oben, gerade unten, Uplinks rechts abgesetzt.
 Die Nummer zählt die physischen Ports in der Reihenfolge des Geräts; der Name des Geräts für den Port steht in den
 Einzelheiten. Jeder Port zeigt seinen Zustand als Form und Farbe: verbunden, nicht verbunden, nicht verbunden und
@@ -103,7 +103,7 @@ nas-archiv;10.20.0.30;Hauptsitz;;std-ping
 - `gruppe` als Pfad `Hauptsitz/Keller`; die Gruppen müssen schon bestehen.
 - `profil`: Name eines SNMP-Profils (nur Admins). Dann fragt die Zentrale per SNMP auf Port 161 alle 60 s ab.
 - `vorlage`: Name einer Sensor-Vorlage oder ID einer eingebauten (`std-ping`). Keine Agent-Vorlagen.
-- **Vorlagensätze in `vorlage` (ab 1.0.17):** auch der Name eines Satzes (`LANCOM GS-3510XP`) oder seine ID
+- **Vorlagensätze in `vorlage`:** auch der Name eines Satzes (`LANCOM GS-3510XP`) oder seine ID
   (`satz-lancom-gs3510xp`); eine Vorlage gleichen Namens geht vor. Hat der Mandant den Satz angepasst, gilt seine
   Fassung. Sensoren ohne Modellbindung legt der Import gleich an. Sensoren, die nur für bestimmte Modelle gelten (wie
   in den LANCOM- und HP-Sätzen), warten auf die erste erfolgreiche SNMP-Abfrage und entstehen dann nur, wenn

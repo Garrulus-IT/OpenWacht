@@ -56,7 +56,7 @@ Entries without a number are new in 1.0.21.
   migration 0081). Views from the parent tenant show it in that group, views of the sub-tenant in its own; it always
   appears only once in the tree (Hosts, wall display, desktop app). Tenant, rights and alerts stay with the sub-tenant;
   the sub-tenant does not see the group above. Audit `geraet.gruppe_oben`, API `PUT /api/v1/geraete/{id}/gruppe-oben`
-  ([chapter 4](handbook/04-hosts.md#additionally-in-a-group-of-the-parent-tenant-from-1019)).
+  ([chapter 4](handbook/04-hosts.md#additionally-in-a-group-of-the-parent-tenant)).
 - **“hängt ab von” (depends on) across the tenant boundary (1.0.19).** A device may depend on a device of a parent
   tenant, not the other way round and not sideways (database and application check this). If the uplink above fails,
   the alerts below rest as before. Whoever only sees the sub-tenant reads “wegen eines Geräts des übergeordneten
@@ -68,7 +68,7 @@ Entries without a number are new in 1.0.21.
   favicon, image and note on the login page, footer, name and button colour of alarm mails, fine-tuning of every value.
   The central server checks all contrasts, sub-tenants inherit, ten versions to restore, export and import as
   `erscheinungsbild.json` (migration 0080). Only the operator changes the installation default, with a code from the
-  authenticator app ([chapter 3](handbook/03-mandanten-und-rollen.md#appearance-from-1018)).
+  authenticator app ([chapter 3](handbook/03-mandanten-und-rollen.md#appearance)).
 - **Docker on its own (1.0.18).** New container image without an operating system, built by `tools/build` without a
   Dockerfile or base image (`openwacht-zentrale_<version>_<arch>.oci.tar`, reproducible, with the downloads).
   `deploy/docker/compose.yaml` starts the central server, the trap service and its own PostgreSQL: the database
@@ -77,7 +77,7 @@ Entries without a number are new in 1.0.21.
   traps now work with Docker too (port 162/udp, own container with its own account and only the trap key). Backup in the
   database container on a schedule set in the browser, “Jetzt sichern” (back up now) and before every update on its own
   (migration 0079), restore by script, offline package with Docker for Debian 13. Moving from the old compose file:
-  `deploy/docker/LIESMICH.md` ([chapter 1](handbook/01-installation.md#docker-from-1018)).
+  `deploy/docker/LIESMICH.md` ([chapter 1](handbook/01-installation.md#docker)).
 - **Operating mode and own root certificates in the browser (1.0.18).** Under Einstellungen › Installation (Settings ›
   Installation) operation behind a reverse proxy can be set (migration 0078; start options take precedence; restarts on
   its own), with the emergency exit `openwacht-zentrale betriebsart-zuruecksetzen`. Root certificates from your own PKI
@@ -96,7 +96,7 @@ Entries without a number are new in 1.0.21.
   units (APC, Eaton, Raritan, Schleifenbauer, Vertiv), Liebert cooling, Cisco ASA and Nexus, Arista, Hirschmann,
   Stormshield, Barracuda, Dell EqualLogic, Hikvision recorders, Ruckus controllers and Peplink. The OIDs were resolved and checked from the manufacturers' MIBs at build time, not
   measured on any device; manufacturer sets apply only to that manufacturer's devices. Web interface and desktop app
-  order all built-in sets by manufacturer ([chapter 7](handbook/07-sensoren-und-vorlagen.md#sets-by-manufacturer-from-1017)).
+  order all built-in sets by manufacturer ([chapter 7](handbook/07-sensoren-und-vorlagen.md#sets-by-manufacturer)).
 - **Agent setup removes remains itself (1.0.17).** If only the service is still registered, but neither package nor program
   file is there (interrupted installation), setup offers “Reste entfernen” (remove remains) and then sets up again.
   Before, it stopped and suggested a command that does not run without the program file
@@ -120,7 +120,7 @@ Entries without a number are new in 1.0.21.
   devices of this tenant get the adjusted version, also through device import, desktop app and API with the built-in
   ID; other tenants keep the delivery state. “Zurücksetzen” (reset) restores it. When editing sets, the desktop app
   now also keeps the model binding of the entries (migration 0076,
-  [chapter 7](handbook/07-sensoren-und-vorlagen.md#adjusting-built-in-templates-and-sets-from-1017)).
+  [chapter 7](handbook/07-sensoren-und-vorlagen.md#adjusting-built-in-templates-and-sets)).
 - **No port picture on servers any more (1.0.17).** Windows and Linux hosts that report eight or more Ethernet interfaces via
   SNMP (Windows also counts filters and miniports) were treated as a switch: the device showed a port picture, the
   layer plan placed it as a switch, the network map said “Ports”. OpenWacht now recognises hosts by sysObjectID and
@@ -140,7 +140,7 @@ Entries without a number are new in 1.0.21.
   focus or relief and switches "Meldungen zeigen" (show messages) on or off, as in the web interface.
 - **Agent list as CSV (1.0.17).** Under Agents › Updates, “Agent-Liste als CSV” downloads computer, tenant, operating system,
   version, address, last reported and blocked as a file; for scripts `GET /api/v1/agents/csv`
-  ([chapter 12](handbook/12-agent-updates.md#agent-list-as-csv-from-1017)).
+  ([chapter 12](handbook/12-agent-updates.md#agent-list-as-csv)).
 - **Wall display: view per display (1.0.17).** Besides the sunburst chart there are **Lageplan** (floor plan: every group a
   room, every device in a fixed place), **Plakat** (poster: groups one below the other, the type grows with the
   severity), **Fokus** (focus: the most important message fills the wall) and **Relief** (every group a spot on a

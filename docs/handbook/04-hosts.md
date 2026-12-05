@@ -67,7 +67,7 @@ overview and the wall display and are targets for maintenance windows and templa
 **collapsed** by default (from 1.0.6) and still show the worst state and the number of devices with problems; “Alle
 aufklappen” (expand all) opens all. The browser remembers which are open.
 
-### Additionally in a group of the parent tenant (from 1.0.19)
+### Additionally in a group of the parent tenant
 
 A device of a sub-tenant can **additionally** sit in a group of a parent tenant, for example the production switch in
 the IT group “Netzwerk”. Under “Gerät bearbeiten” (edit device) there is one choice “Zusätzlich in Gruppe von …”
@@ -93,7 +93,7 @@ switch; no cycles). If the parent device is unreachable (ping critical, agent si
 are no separate alerts for the devices below; Hosts shows “nicht erreichbar wegen …” (unreachable because of …).
 All-clear notifications still go out.
 
-**Across the tenant boundary (from 1.0.19):** the parent device may be in the same **or in a parent tenant**, for
+**Across the tenant boundary:** the parent device may be in the same **or in a parent tenant**, for
 example the production switch depends on the IT core switch. If the core switch fails, production’s alerts behind it
 rest as before. The opposite direction (above depends on below) and devices of sibling tenants are not allowed; the
 database checks this as well.
@@ -128,7 +128,7 @@ tenant).
 
 ## Topology
 
-**Layer plan (from 1.0.17, default):** **Topologie** in the sidebar shows the network in fixed columns
+**Layer plan (default):** **Topologie** in the sidebar shows the network in fixed columns
 Internet → Core → Distribution → Access → End devices, with one band per tenant. End devices appear as marks in the row
 of their switch. Quiet switches next to each other collapse into one row ("sw-401 … sw-408, 8 switches, all OK"), a band
 without problems into one row; a click expands either.
@@ -138,7 +138,7 @@ without problems into one row; a click expands either.
 - **Where the column comes from:** The root is a device with the layer "Internet", otherwise per tenant the device most
   others depend on, otherwise the switch with the most LLDP neighbours. Below it the depth counts: 1 core,
   2 distribution, 3 and more access. Devices without children of their own and with fewer than eight ports are end
-  devices, as are Windows or Linux hosts even if they report many network cards via SNMP (from 1.0.17). In the plan every device hangs off one device above it: first "hängt ab von" (depends on), otherwise the LLDP
+  devices, as are Windows or Linux hosts even if they report many network cards via SNMP. In the plan every device hangs off one device above it: first "hängt ab von" (depends on), otherwise the LLDP
   neighbour closest to the root. If the automatic choice is wrong, set a fixed layer in the side panel under
   "Einordnen" (or via the API, field `ebene`) (operator and admin; migration 0074). A device always stands to the right
   of the device it hangs off.
@@ -263,7 +263,7 @@ In the list of wall displays (admins of the tenant only):
   **Ton einschalten** (switch on sound, top right of the sidebar) has to be clicked once, otherwise browsers play no
   sound; again after reloading the page. This is recorded in the audit log.
 
-- **Ansicht** (view, from 1.0.17): per display you choose what the screen shows. The screen picks up the change with
+- **Ansicht** (view): per display you choose what the screen shows. The screen picks up the change with
   its next query, without a new link. This is recorded in the audit log.
   - **Sonnendiagramm** (sunburst chart, the default): as described below.
   - **Lageplan** (floor plan): every group (or sub-tenant) is a room in its fixed place; a room gets as much space as
@@ -277,7 +277,7 @@ In the list of wall displays (admins of the tenant only):
   - **Relief** (relief map): every group is a spot on a plane, always in the same place. Problems pile up contour
     lines there: four for critical, two for warning and acknowledged, one for unknown. The worse, the higher the hill;
     a quiet spot is a flat, faint line.
-- **Meldungen zeigen** (show messages, from 1.0.17, in the same dialog, off by default): the display runs without
+- **Meldungen zeigen** (show messages, in the same dialog, off by default): the display runs without
   sign-in; whoever has the link or stands in front of the screen reads along. By default it therefore only gets
   device, state and since when. Only with the tick does the central server give this one display the sensor and
   message of the conspicuous device as well (“Platte C: 97 %”), never readings of quiet sensors.

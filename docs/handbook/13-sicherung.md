@@ -35,7 +35,7 @@ package.
 Additionally copy the files to another system (for example with the VM backup or rsync). A second computer that
 continuously restores and checks every backup and takes over in case of failure: cold standby, [chapter 16](16-betrieb-und-skalierung.md#failover-concept-cold-standby).
 
-## With Docker (from 1.0.18)
+## With Docker
 
 With Docker (`deploy/docker/compose.yaml`) the database container backs up into the volume `sicherung`; the central
 server image contains no `pg_dump`. Settings under **Einstellungen › Installation › Sicherung** (Settings ›

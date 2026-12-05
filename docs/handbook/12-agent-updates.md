@@ -76,7 +76,7 @@ to the rule are recorded in the audit log (`agent_update.automatik`).
 
 As always, the prerequisite is a package signed with the offline key that the operator has uploaded.
 
-## Agent list as CSV (from 1.0.17)
+## Agent list as CSV
 
 **Agent-Liste als CSV** at the top of the page downloads all agents you can see as a file for Excel or LibreOffice:
 computer, tenant, operating system, version, address of the last report, last reported and whether it is blocked

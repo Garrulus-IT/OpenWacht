@@ -145,10 +145,10 @@ Synology-Status und -Temperatur, Hyper-V-VM) und eigene.
 **Kopie** an. `{adresse}` steht für die Adresse des Geräts. Übersprungen werden Geräte ohne Adresse bzw. ohne Agent,
 nicht freigegebene Ziele und schon vergebene Namen. Spätere Änderungen an der Vorlage ändern bestehende Sensoren
 nicht. Ist alles angelegt, schließt sich das Formular und eine kurze Rückmeldung nennt die Zahl der Sensoren; wurde
-etwas übersprungen, bleibt es mit der Liste der Gründe offen (ab 1.0.17). „Als eigene“ macht aus einer eingebauten
+etwas übersprungen, bleibt es mit der Liste der Gründe offen. „Als eigene“ macht aus einer eingebauten
 Vorlage eine eigene Kopie unter eigenem Namen.
 
-#### Eingebaute Vorlagen und Sätze anpassen (ab 1.0.17)
+#### Eingebaute Vorlagen und Sätze anpassen
 
 „Bearbeiten“ an einer eingebauten Vorlage oder einem eingebauten Vorlagensatz passt das Stück **für den gewählten
 Mandanten** an; eine Kopie unter anderem Namen ist dafür nicht mehr nötig. Die Zeile bleibt an ihrem Platz und trägt
@@ -170,7 +170,7 @@ die Marke „angepasst“.
 
 ## Vorlagensätze
 
-Ein **Vorlagensatz** legt mehrere Sensoren für eine Anwendung auf einmal an. Eingebaut sind 104 Sätze (95 ab 1.0.17, 9 neu in 1.0.20),
+Ein **Vorlagensatz** legt mehrere Sensoren für eine Anwendung auf einmal an. Eingebaut sind 104 Sätze,
 nach Hersteller geordnet: für Windows-Server und Anwendungen über den Agent, für den NetScaler, für LANCOM- und
 Aruba-Switche sowie für die gängigen Hersteller über SNMP (siehe unten „Sätze nach Herstellern“). Jeder Sensor heißt „Satz: …“ und merkt sich den
 Satz als Herkunft.
@@ -251,7 +251,7 @@ Hinweise:
 - Drucker hinter IQ4docs überwacht OpenWacht weiter über SNMP ([Kapitel 6](06-snmp.md)). Druckaufträge, Benutzer- und
   Dokumentnamen liest OpenWacht nicht.
 
-### Sätze nach Herstellern (ab 1.0.17)
+### Sätze nach Herstellern
 
 Für die gängigen Hersteller gibt es Sätze über SNMP: USV, NAS, Server-Controller, Firewalls, Switche, WLAN-Controller,
 Zeitserver, Telefonanlagen, Kameras und Load Balancer, dazu Rack- und Raumüberwachung, Steckdosenleisten (PDU),

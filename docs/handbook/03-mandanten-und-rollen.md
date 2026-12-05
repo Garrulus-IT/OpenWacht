@@ -13,8 +13,8 @@ siblings or parents: an admin of production only manages production, the main te
 Untermandanten” (with sub-tenants) includes their devices and alerts.
 
 Devices of a sub-tenant can additionally sit in a group of a parent tenant and depend on a device of a parent tenant
-(from 1.0.19, upwards only, never sideways). Rights and alerts stay with the sub-tenant; whoever only sees it learns no
-names from above. Details in [chapter 4](04-hosts.md#additionally-in-a-group-of-the-parent-tenant-from-1019).
+(upwards only, never sideways). Rights and alerts stay with the sub-tenant; whoever only sees it learns no
+names from above. Details in [chapter 4](04-hosts.md#additionally-in-a-group-of-the-parent-tenant).
 
 ## Roles
 
@@ -173,7 +173,7 @@ accounts from AD or via SSO the command refuses: their password is changed there
 Behind a reverse proxy the address from `X-Forwarded-For` only counts if the proxy is entered as trusted with `-proxy`;
 otherwise all users share the proxy’s address and therefore its lock.
 
-## Appearance (from 1.0.18)
+## Appearance
 
 Verwaltung › Erscheinungsbild (Administration › Appearance): admins of a tenant customise its appearance, the operator
 additionally the installation default (choice at the top of the page). You can set name, logo light and dark (SVG or
