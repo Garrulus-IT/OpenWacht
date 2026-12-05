@@ -31,6 +31,34 @@ Für alle gilt:
 | Active Directory, SSO | [Kapitel 10](10-ad-und-sso.md) | Lesekonto bzw. OIDC-Client |
 | Mail, SMS, Teams, Webhook, ntfy | [Kapitel 8](08-alarme-und-wartung.md#alarmkanäle) | – |
 
+## Abnahmestand
+
+Was davon an einem echten System lief und was nur gegen eine Attrappe in den Tests (Stand 1.0.21, 05.12.2026). „Nur
+gegen eine Attrappe“ heißt: Die Tests der Zentrale sprechen mit einem Nachbau der Schnittstelle, der so antwortet wie
+in der Dokumentation des Herstellers; ein echtes System dieser Art hat OpenWacht noch nicht abgefragt. „Ungeprüft“
+heißt: weder das eine noch das andere vollständig. Rückmeldungen dazu sind willkommen.
+
+| Bereich | Stand | Nachweis |
+| --- | --- | --- |
+| Proxmox VE | nur gegen eine Attrappe | Tests der Zentrale |
+| VMware vCenter | nur gegen eine Attrappe | Tests der Zentrale |
+| NetApp ONTAP | nur gegen eine Attrappe | Tests der Zentrale |
+| XenServer / XCP-ng | nur gegen eine Attrappe | Tests der Zentrale |
+| Citrix (Monitor Service) | nur gegen eine Attrappe | Tests der Zentrale |
+| FRITZ!Box (TR-064) | nur gegen eine Attrappe | Tests der Zentrale |
+| Hyper-V, Docker (über den Agent) | nur gegen eine Attrappe | Tests des Agents |
+| Active Directory (LDAPS) | nur gegen eine Attrappe | OpenLDAP mit AD-ähnlichem Schema |
+| Anmeldung über OIDC | nur gegen eine Attrappe | Tests der Zentrale |
+| Mail, ntfy, Teams, SMS, Webhook | nur gegen eine Attrappe | Tests der Zentrale; Webhook gegen eine eigene Gegenstelle |
+| SNMP v2c und v3 | gegen Net-SNMP geprüft (1.0.20, 05.12.2026) | v3 auch mit MD5/DES; Werte an Geräten über „OIDs auslesen“, siehe Vorlagensätze |
+| Vorlagensätze | 9 von 104 an Geräten gemessen | LANCOM, HP/Aruba, TP-Link Omada; die übrigen nach den MIBs der Hersteller |
+| Windows-Agent als MSI (Update) | am echten System geprüft (1.0.15, 30.11.2026) | beim Betreiber im Einsatz |
+| Setups für Agent und Desktop-App | ungeprüft | 1.0.16 korrigiert einen Fehler aus dem ersten Lauf unter Windows; der Nachweis steht aus |
+| Desktop-App | ungeprüft | nur unter Wine |
+| Agent auf einem Domänencontroller | ungeprüft | – |
+| Zentrale als Debian-Paket mit systemd | ungeprüft | – |
+| Zentrale mit Docker Compose | nur in der CI (1.0.19, 02.12.2026) | Probe mit `postgres:17.7`, an keinem eigenen Docker-Host |
+
 ## Proxmox VE (nur lesend)
 
 Die Zentrale fragt einen Proxmox-Knoten über seine API ab. Am Gerät: Aktionsmenü → **Proxmox einrichten** (nur

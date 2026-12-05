@@ -10,6 +10,8 @@ in German with a translation in brackets. Links point to the [English handbook](
 Versions 1.0.15 to 1.0.20 were never published as a release; their changes are listed here with the number in brackets.
 Entries without a number are new in 1.0.21.
 
+- **Handbook: acceptance status.** Chapter 19 states per integration, for Windows, systemd, Docker and the template
+  sets what has been verified on a real system, what only against a mock in the tests and what is not verified.
 - **Appearance: the chosen colour applies.** The brand colour now appears exactly as chosen on buttons, the active
   sidebar entry and accents, light and dark; previously it was made lighter or darker for contrast or replaced by grey
   when close to a state colour. Contrast and closeness to states are shown as a note with the measured value and no

@@ -31,6 +31,34 @@ For all of them:
 | Active Directory, SSO | [chapter 10](10-ad-und-sso.md) | read account or OIDC client |
 | Mail, SMS, Teams, webhook, ntfy | [chapter 8](08-alarme-und-wartung.md#alert-channels) | – |
 
+## Acceptance status
+
+What of this ran against a real system and what only against a mock in the tests (as of 1.0.21, 5 December 2026).
+“Only against a mock” means: the central server’s tests talk to a replica of the interface that answers as the
+manufacturer’s documentation says; OpenWacht has not yet queried a real system of this kind. “Not verified” means:
+neither of the two completely. Feedback is welcome.
+
+| Area | Status | Evidence |
+| --- | --- | --- |
+| Proxmox VE | only against a mock | central server tests |
+| VMware vCenter | only against a mock | central server tests |
+| NetApp ONTAP | only against a mock | central server tests |
+| XenServer / XCP-ng | only against a mock | central server tests |
+| Citrix (Monitor Service) | only against a mock | central server tests |
+| FRITZ!Box (TR-064) | only against a mock | central server tests |
+| Hyper-V, Docker (via the agent) | only against a mock | agent tests |
+| Active Directory (LDAPS) | only against a mock | OpenLDAP with an AD-like schema |
+| Sign-in via OIDC | only against a mock | central server tests |
+| Mail, ntfy, Teams, SMS, webhook | only against a mock | central server tests; webhook against its own receiver |
+| SNMP v2c and v3 | verified against Net-SNMP (1.0.20, 5 Dec 2026) | v3 also with MD5/DES; values on devices via “OIDs auslesen” (read OIDs), see template sets |
+| Template sets | 9 of 104 measured on devices | LANCOM, HP/Aruba, TP-Link Omada; the others from the manufacturers’ MIBs |
+| Windows agent as MSI (update) | verified on a real system (1.0.15, 30 Nov 2026) | in use at the operator |
+| Setups for agent and desktop app | not verified | 1.0.16 fixes an error from the first run on Windows; evidence pending |
+| Desktop app | not verified | only under Wine |
+| Agent on a domain controller | not verified | – |
+| Central server as Debian package with systemd | not verified | – |
+| Central server with Docker Compose | only in CI (1.0.19, 2 Dec 2026) | probe with `postgres:17.7`, on no own Docker host |
+
 ## Proxmox VE (read-only)
 
 The central server queries a Proxmox node via its API. On the device: action menu → **Proxmox einrichten** (set up

@@ -9,6 +9,8 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 Die Fassungen 1.0.15 bis 1.0.20 sind nie als Release erschienen; ihre Änderungen stehen hier mit der Nummer in Klammern.
 Einträge ohne Nummer sind neu in 1.0.21.
 
+- **Handbuch: Abnahmestand.** Kapitel 19 nennt je Anbindung, für Windows, systemd, Docker und die Vorlagensätze, was
+  an einem echten System geprüft ist, was nur gegen eine Attrappe in den Tests und was ungeprüft.
 - **Erscheinungsbild: die gewählte Farbe gilt.** Die Markenfarbe steht jetzt genau so auf Knöpfen, dem aktiven Eintrag
   der Leiste und Akzenten, hell wie dunkel; bisher wurde sie für den Kontrast heller oder dunkler gerechnet oder bei
   Nähe zu einer Zustandsfarbe durch Grau ersetzt. Kontrast und Nähe zu Zuständen stehen als Hinweis mit Messwert auf
