@@ -4,6 +4,10 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 
 ## Unveröffentlicht
 
+- **Sammler: lange Namen mit Leerzeichen an der Schnittstelle.** Ein Text vom Gerät mit mehr als 200 Zeichen, der genau
+  hinter einem Leerzeichen gekürzt wurde, behielt das Leerzeichen am Ende. Fragte ein Agent als Sammler so ein Gerät ab,
+  lehnte die Zentrale das ganze Ergebnis ab („kein bereinigter Text“). Gekürzte Texte enden jetzt nie mit Leerzeichen
+  (Zentrale und Agent; gefunden vom Fuzz-Ziel `FuzzPollAntworten`).
 - **SNMPv3 mit MD5 und DES (1.0.20).** Für Geräte, die nichts anderes können (z. B. manche Access Points), gehen jetzt
   MD5 als Authentifizierung und DES als Verschlüsselung, weiter nur authPriv (Web, Desktop-App, Profile, Traps;
   Migration 0082). Auswahl, Gerät und Profil-Liste kennzeichnen sie als „schwach“. 3DES bleibt abgelehnt. Ein Agent,

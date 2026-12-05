@@ -499,7 +499,9 @@ func cleanBytes(b []byte, n int) string {
 	}, s)
 	s = strings.Join(strings.Fields(s), " ")
 	if utf8.RuneCountInString(s) > n {
-		s = string([]rune(s)[:n])
+		// Endet der Schnitt nach einem Leerzeichen, fällt es weg: Der Text muss
+		// bereinigt bleiben, wenn man ihn noch einmal bereinigt (Sammler-Prüfung).
+		s = strings.TrimRight(string([]rune(s)[:n]), " ")
 	}
 	return s
 }

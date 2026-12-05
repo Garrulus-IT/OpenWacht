@@ -5,6 +5,10 @@ in German with a translation in brackets. Links point to the [English handbook](
 
 ## Unreleased
 
+- **Collector: long names with a space at the cut.** A text from a device longer than 200 characters that was cut right
+  after a space kept that space at its end. When an agent queried such a device as a collector, the central server
+  rejected the whole result ("kein bereinigter Text"). Shortened texts now never end with a space (central server and
+  agent; found by the fuzz target `FuzzPollAntworten`).
 - **SNMPv3 with MD5 and DES (1.0.20).** For devices that support nothing else (e.g. some access points), MD5 as
   authentication and DES as encryption now work, still authPriv only (web, desktop app, profiles, traps; migration
   0082). Selection, device and profile list mark them as “schwach” (weak). 3DES is still rejected. An agent polling as a
