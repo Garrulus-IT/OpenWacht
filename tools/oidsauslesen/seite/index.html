@@ -1,0 +1,612 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenWacht · OIDs auslesen</title>
+<link rel="icon" href="/zeichen.svg">
+<style>
+@font-face { font-family: "D-DIN"; src: url("/schrift/D-DIN.woff2") format("woff2"); font-weight: 400; }
+@font-face { font-family: "D-DIN"; src: url("/schrift/D-DIN-Bold.woff2") format("woff2"); font-weight: 700; }
+/* Farben nach docs/design/tokens.css */
+:root {
+  --marke: #0b6a8a; --marke-tief: #0a4f68; --marke-hauch: #dcedf3; --auf-marke: #fff;
+  --nacht: #102238; --nacht-tinte: #e4edf6; --nacht-leise: #8ea3ba; --akzent: #45c3e6;
+  --grund: #eef2f6; --flaeche: #fff; --zart: #f5f8fa; --tinte: #14202e; --leise: #526172;
+  --linie: #c9d3de; --linie-zart: #e1e7ee; --schatten: rgb(20 32 46 / 12%);
+  --ok: #2c7a57; --ok-hauch: #e1f1e9; --text-ok: #1f6446;
+  --warn: #b07c12; --warn-hauch: #f8efd9; --text-warn: #7d5600;
+  --krit: #b3362f; --krit-hauch: #f7e2e0; --text-krit: #9c2a24;
+  --schrift: "D-DIN", "Segoe UI", system-ui, sans-serif;
+  --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  --radius: 6px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--grund); color: var(--tinte); font: 15px/1.45 var(--schrift); }
+header { background: var(--nacht); color: var(--nacht-tinte); display: flex; align-items: center; gap: 12px; padding: 10px 20px; }
+header img { height: 30px; }
+header h1 { font-size: 20px; margin: 0; font-weight: 700; letter-spacing: .01em; }
+header h1 span { color: var(--nacht-leise); font-weight: 400; }
+header .rechts { margin-left: auto; }
+main { display: grid; grid-template-columns: 430px minmax(0, 1fr); gap: 16px; padding: 16px 20px; align-items: start; }
+@media (max-width: 1000px) { main { grid-template-columns: minmax(0, 1fr); } .ergebnis { position: static !important; } }
+.ergebnis { position: sticky; top: 16px; }
+.karte { background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--radius); padding: 14px 16px; box-shadow: 0 1px 2px var(--schatten); }
+.karte + .karte { margin-top: 16px; }
+.karte h2 { font-size: 16px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--marke-tief); }
+label { display: block; font-size: 13px; color: var(--leise); margin: 10px 0 3px; }
+input[type=text], input[type=number], input[type=password], select {
+  width: 100%; font: inherit; color: var(--tinte); background: var(--flaeche); border: 1px solid var(--linie);
+  border-radius: var(--radius); padding: 7px 9px; min-height: 36px; }
+input:focus, select:focus, button:focus-visible, summary:focus-visible { outline: 2px solid var(--marke); outline-offset: 1px; }
+.reihe { display: flex; gap: 10px; }
+.reihe > * { flex: 1; min-width: 0; }
+.reihe > .schmal { flex: 0 0 96px; }
+.segmente { display: flex; border: 1px solid var(--linie); border-radius: var(--radius); overflow: hidden; }
+.segmente label { flex: 1; margin: 0; text-align: center; padding: 7px 0; cursor: pointer; color: var(--tinte); font-size: 15px; }
+.segmente label + label { border-left: 1px solid var(--linie); }
+.segmente input { position: absolute; opacity: 0; pointer-events: none; }
+.segmente label:has(input:checked) { background: var(--marke); color: var(--auf-marke); }
+.segmente label:has(input:focus-visible) { outline: 2px solid var(--marke); outline-offset: -3px; }
+.pw { position: relative; }
+.pw input { padding-right: 44px; font-family: var(--mono); }
+.pw button { position: absolute; right: 3px; top: 3px; bottom: 3px; width: 38px; border: 0; background: transparent; cursor: pointer; color: var(--leise); border-radius: 4px; }
+.pw button:hover { background: var(--zart); color: var(--marke); }
+.pw button svg { width: 20px; height: 20px; }
+.pwinfo { font-size: 12px; color: var(--leise); min-height: 16px; margin-top: 2px; }
+.pwinfo.warn { color: var(--text-warn); }
+.haken { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; font-size: 14px; color: var(--tinte); }
+.haken input { margin-top: 3px; accent-color: var(--marke); }
+.haken small { color: var(--leise); display: block; font-family: var(--mono); font-size: 11px; }
+button.knopf { font: inherit; font-weight: 700; border-radius: var(--radius); padding: 8px 14px; cursor: pointer; border: 1px solid var(--marke); background: var(--flaeche); color: var(--marke); min-height: 38px; }
+button.knopf:hover { background: var(--marke-hauch); }
+button.knopf.haupt { background: var(--marke); color: var(--auf-marke); }
+button.knopf.haupt:hover { background: var(--marke-tief); }
+button.knopf.leise { border-color: var(--linie); color: var(--leise); font-weight: 400; }
+button.knopf:disabled { opacity: .5; cursor: default; }
+header button.knopf { background: transparent; border-color: var(--nacht-leise); color: var(--nacht-tinte); font-weight: 400; }
+header button.knopf:hover { background: #1c3350; }
+.knoepfe { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+details { margin-top: 10px; }
+summary { cursor: pointer; color: var(--marke); font-size: 14px; }
+.hinweis { font-size: 13px; color: var(--leise); margin: 6px 0 0; }
+.schritte { list-style: none; padding: 0; margin: 12px 0 0; }
+.schritte li { display: flex; gap: 10px; padding: 8px 10px; border-radius: var(--radius); margin-top: 6px; font-size: 14px; }
+.schritte li b { display: block; }
+.schritte .ok { background: var(--ok-hauch); }
+.schritte .fehler { background: var(--krit-hauch); }
+.schritte .hinweis { background: var(--warn-hauch); color: var(--tinte); }
+.zeichen { flex: 0 0 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 13px; }
+.ok .zeichen { background: var(--ok); }
+.fehler .zeichen { background: var(--krit); }
+.hinweis .zeichen { background: var(--warn); color: #0a121c; }
+.geraet { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; font-size: 14px; margin: 0 0 12px; }
+.geraet dt { color: var(--leise); }
+.geraet dd { margin: 0; word-break: break-word; }
+.stand { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--leise); min-height: 38px; flex-wrap: wrap; }
+.laeuft::before { content: ""; width: 14px; height: 14px; border: 2px solid var(--marke-hauch); border-top-color: var(--marke); border-radius: 50%; animation: dreh 0.8s linear infinite; }
+@keyframes dreh { to { transform: rotate(360deg); } }
+.werkzeug { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.werkzeug input[type=text] { flex: 1 1 260px; width: auto; }
+.tabelle { overflow: auto; max-height: calc(100vh - 330px); min-height: 160px; border: 1px solid var(--linie-zart); border-radius: var(--radius); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; table-layout: fixed; }
+col.c-oid { width: 24%; } col.c-name { width: 22%; } col.c-wert { width: 26%; } col.c-typ { width: 9%; } col.c-text { width: 19%; }
+th { position: sticky; top: 0; background: var(--zart); text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--linie); color: var(--leise); font-weight: 700; z-index: 1; }
+td { padding: 5px 8px; border-bottom: 1px solid var(--linie-zart); vertical-align: top; }
+tr:hover td { background: var(--zart); }
+td.oid { font-family: var(--mono); font-size: 12px; word-break: break-all; color: var(--leise); }
+td.name b { color: var(--marke-tief); word-break: break-all; }
+td.name small, td.text { color: var(--leise); font-size: 12px; }
+td.text div { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+td.wert { font-family: var(--mono); font-size: 12px; word-break: break-all; }
+.bedeutung { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 10px; background: var(--marke-hauch); color: var(--marke-tief); font-family: var(--schrift); font-size: 12px; }
+.leer { color: var(--leise); text-align: center; padding: 40px 10px; }
+.fehlerzeile { color: var(--text-krit); font-size: 14px; margin: 8px 0 0; }
+.module { font-size: 13px; color: var(--leise); margin: 8px 0 0; padding-left: 18px; max-height: 160px; overflow: auto; }
+.bereiche { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.bereiche button { font: inherit; font-size: 13px; border: 1px solid var(--linie); background: var(--zart); color: var(--tinte); border-radius: 14px; padding: 3px 10px; cursor: pointer; }
+.bereiche button:hover, .bereiche button[aria-pressed=true] { border-color: var(--marke); background: var(--marke-hauch); color: var(--marke-tief); }
+.bereiche button span { color: var(--leise); margin-left: 4px; }
+.versteckt { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <img src="/zeichen.svg" alt="">
+  <h1>OpenWacht <span>· OIDs auslesen</span></h1>
+  <div class="rechts"><button class="knopf" id="beenden" type="button">Beenden</button></div>
+</header>
+<main>
+<div>
+  <section class="karte" aria-labelledby="h-geraet">
+    <h2 id="h-geraet">Gerät</h2>
+    <div class="reihe">
+      <div><label for="adresse">Adresse (Name oder IP)</label><input type="text" id="adresse" autocomplete="off" spellcheck="false"></div>
+      <div class="schmal"><label for="port">UDP-Port</label><input type="number" id="port" value="161" min="1" max="65535"></div>
+    </div>
+    <label>SNMP-Version</label>
+    <div class="segmente" role="radiogroup" aria-label="SNMP-Version">
+      <label><input type="radio" name="version" value="1">v1</label>
+      <label><input type="radio" name="version" value="2c">v2c</label>
+      <label><input type="radio" name="version" value="3" checked>v3</label>
+    </div>
+
+    <div id="v12">
+      <label for="community">Community</label>
+      <div class="pw"><input type="password" id="community" autocomplete="off" spellcheck="false"><button type="button" data-fuer="community" aria-label="Community anzeigen"></button></div>
+      <div class="pwinfo" data-info="community"></div>
+    </div>
+
+    <div id="v3">
+      <label for="benutzer">Benutzer</label>
+      <input type="text" id="benutzer" autocomplete="off" spellcheck="false">
+      <label for="stufe">Sicherheitsstufe</label>
+      <select id="stufe">
+        <option value="authPriv">authPriv – Anmeldung und Verschlüsselung</option>
+        <option value="authNoPriv">authNoPriv – nur Anmeldung</option>
+        <option value="noAuthNoPriv">noAuthNoPriv – ohne beides</option>
+      </select>
+      <div id="authteil">
+        <label for="auth">Authentifizierung</label>
+        <select id="auth">
+          <option value="sha">SHA-1</option><option value="sha224">SHA-224</option><option value="sha256" selected>SHA-256</option>
+          <option value="sha384">SHA-384</option><option value="sha512">SHA-512</option><option value="md5">MD5 (unsicher)</option>
+        </select>
+        <label for="authpw">Passwort Authentifizierung</label>
+        <div class="pw"><input type="password" id="authpw" autocomplete="off" spellcheck="false"><button type="button" data-fuer="authpw" aria-label="Passwort anzeigen"></button></div>
+        <div class="pwinfo" data-info="authpw"></div>
+      </div>
+      <div id="privteil">
+        <label for="priv">Verschlüsselung</label>
+        <select id="priv">
+          <option value="aes" selected>AES-128</option><option value="aes192">AES-192</option><option value="aes256">AES-256</option>
+          <option value="aes192c">AES-192 (Reeder/Cisco)</option><option value="aes256c">AES-256 (Reeder/Cisco)</option><option value="des">DES (unsicher)</option>
+        </select>
+        <label class="haken"><input type="checkbox" id="gleich"> Gleiches Passwort wie Authentifizierung</label>
+        <div id="privpwteil">
+          <label for="privpw">Passwort Verschlüsselung</label>
+          <div class="pw"><input type="password" id="privpw" autocomplete="off" spellcheck="false"><button type="button" data-fuer="privpw" aria-label="Passwort anzeigen"></button></div>
+          <div class="pwinfo" data-info="privpw"></div>
+        </div>
+      </div>
+    </div>
+
+    <details>
+      <summary>Erweitert</summary>
+      <div class="reihe">
+        <div><label for="kontext">SNMPv3-Kontext (meist leer)</label><input type="text" id="kontext" autocomplete="off"></div>
+        <div class="schmal"><label for="wartezeit">Wartezeit s</label><input type="number" id="wartezeit" value="3" min="1" max="60"></div>
+      </div>
+    </details>
+
+    <div class="knoepfe">
+      <button class="knopf" id="testen" type="button">Verbindung testen</button>
+      <button class="knopf leise" id="probieren" type="button" title="Probiert alle Verfahren mit den eingegebenen Passwörtern. Jeder Versuch kann am Gerät als Fehlanmeldung zählen.">Verfahren durchprobieren</button>
+    </div>
+    <ul class="schritte" id="schritte" aria-live="polite"></ul>
+    <p class="hinweis">Passwörter bleiben auf diesem PC und werden nicht gespeichert.</p>
+  </section>
+
+  <section class="karte" aria-labelledby="h-teile">
+    <h2 id="h-teile">Was lesen</h2>
+    <label class="haken"><input type="radio" name="umfang" value="alles" checked><span><b>Alles</b> (empfohlen) – liest jede OID, die das Gerät kennt. Funktioniert bei jedem SNMP-Gerät; dauert je nach Gerät Sekunden bis wenige Minuten.</span></label>
+    <label class="haken"><input type="radio" name="umfang" value="auswahl"><span><b>Nur bestimmte Bereiche</b> – wenn man schon weiß, wonach man sucht</span></label>
+    <div id="auswahl" class="versteckt" style="margin-left:24px">
+      <div id="teile"></div>
+      <label for="eigene">Weitere OIDs (mit Komma getrennt)</label>
+      <input type="text" id="eigene" placeholder="z. B. 1.3.6.1.4.1.2356.14" spellcheck="false">
+    </div>
+    <div class="knoepfe"><button class="knopf haupt" id="lesen" type="button">Auslesen</button></div>
+  </section>
+
+  <section class="karte" aria-labelledby="h-mib">
+    <h2 id="h-mib">MIB-Dateien</h2>
+    <p class="hinweis" style="margin-top:0">Standard-MIBs sind eingebaut. Für Herstellernamen (z. B. LANCOM, Cisco) deren MIB-Dateien laden – oder in den Ordner <b>mibs</b> neben dem Programm legen.</p>
+    <div class="knoepfe" style="margin-top:8px">
+      <label class="knopf" for="mibdateien" style="margin:0;display:inline-flex;align-items:center;border:1px solid var(--marke);border-radius:var(--radius);padding:7px 14px;color:var(--marke);font-weight:700;cursor:pointer;font-size:15px">MIB-Dateien laden …</label>
+      <input type="file" id="mibdateien" multiple class="versteckt">
+    </div>
+    <p class="hinweis" id="mibstand"></p>
+    <ul class="module" id="module"></ul>
+  </section>
+</div>
+
+<section class="karte ergebnis" aria-labelledby="h-erg">
+  <h2 id="h-erg">Ergebnis</h2>
+  <dl class="geraet versteckt" id="geraet"></dl>
+  <div class="stand" id="stand"></div>
+  <div class="werkzeug versteckt" id="werkzeug">
+    <input type="text" id="filter" placeholder="Suchen in OID, Name, Wert, Beschreibung …" spellcheck="false" aria-label="Suchen">
+    <label class="haken" style="margin:0"><input type="checkbox" id="nurbenannt"> nur benannte</label>
+    <button class="knopf" id="txt" type="button">Als Text speichern</button>
+    <button class="knopf" id="csv" type="button">Als CSV (Excel)</button>
+  </div>
+  <div class="bereiche versteckt" id="bereiche" aria-label="Gefundene Bereiche"></div>
+  <div class="tabelle">
+    <table>
+      <colgroup><col class="c-oid"><col class="c-name"><col class="c-wert"><col class="c-typ"><col class="c-text"></colgroup>
+      <thead><tr><th>OID</th><th>Name</th><th>Wert</th><th>Typ</th><th>Beschreibung</th></tr></thead>
+      <tbody id="zeilen"><tr><td colspan="5" class="leer">Noch nichts gelesen. Links Gerät eintragen, „Verbindung testen“, dann „Auslesen“.</td></tr></tbody>
+    </table>
+  </div>
+</section>
+</main>
+
+<script>
+"use strict";
+const TOKEN = "{{TOKEN}}";
+const $ = (id) => document.getElementById(id);
+const TEILE = [
+  ["1.3.6.1.2.1.1", "System", "Name, Beschreibung, Modell, Laufzeit", true],
+  ["1.3.6.1.2.1.2,1.3.6.1.2.1.31", "Schnittstellen", "IF-MIB: Ports, Zustand, Zähler", false],
+  ["1.3.6.1.2.1.47.1.1.1", "Hardware", "ENTITY-MIB: Bauteile, Seriennummern", true],
+  ["1.3.6.1.2.1.99", "Sensoren", "ENTITY-SENSOR-MIB: Temperatur, Lüfter, Spannung", true],
+  ["1.3.6.1.2.1.105", "PoE", "POWER-ETHERNET-MIB", true],
+  ["1.3.6.1.2.1.25", "Host-Ressourcen", "CPU, Speicher, Laufwerke (Server, NAS)", false],
+  ["1.3.6.1.2.1.33", "USV", "UPS-MIB", false],
+  ["1.0.8802.1.1.2", "LLDP-Nachbarn", "angeschlossene Geräte", false],
+  ["1.3.6.1.4.1", "Herstellerbereich", "alle privaten OIDs (Lüfter, Temperaturen der Hersteller)", true],
+];
+const umfang = () => document.querySelector("input[name=umfang]:checked").value;
+
+// --- Eingaben merken (ohne Passwörter) ---
+const MERKEN = ["adresse", "port", "benutzer", "stufe", "auth", "priv", "kontext", "wartezeit", "eigene"];
+function laden() {
+  let m = {};
+  try { m = JSON.parse(localStorage.getItem("oidsauslesen") || "{}"); } catch (e) { m = {}; }
+  for (const k of MERKEN) if (typeof m[k] === "string" && $(k)) $(k).value = m[k];
+  if (m.version) for (const r of document.querySelectorAll("input[name=version]")) r.checked = r.value === m.version;
+  if (typeof m.gleich === "boolean") $("gleich").checked = m.gleich;
+  if (m.umfang) for (const r of document.querySelectorAll("input[name=umfang]")) r.checked = r.value === m.umfang;
+  return m;
+}
+function merken() {
+  const m = { version: version(), gleich: $("gleich").checked, umfang: umfang(), teile: gewaehlteTeile(true) };
+  for (const k of MERKEN) m[k] = $(k).value;
+  try { localStorage.setItem("oidsauslesen", JSON.stringify(m)); } catch (e) { /* egal */ }
+}
+const version = () => document.querySelector("input[name=version]:checked").value;
+
+// --- Teilbäume ---
+function teileAufbauen(gemerkt) {
+  const box = $("teile");
+  TEILE.forEach(([oid, name, text, std], i) => {
+    const l = document.createElement("label");
+    l.className = "haken";
+    const c = document.createElement("input");
+    c.type = "checkbox"; c.dataset.oid = oid; c.id = "teil" + i;
+    c.checked = Array.isArray(gemerkt) ? gemerkt.includes(oid) : std;
+    c.addEventListener("change", merken);
+    const s = document.createElement("span");
+    const b = document.createElement("b"); b.textContent = name;
+    s.append(b, " – " + text);
+    const sm = document.createElement("small"); sm.textContent = oid.replace(",", ", ");
+    s.append(sm);
+    l.append(c, s);
+    box.append(l);
+  });
+}
+function gewaehlteTeile(nurHaken) {
+  // LLDP und andere IEEE-MIBs liegen unter 1.0.8802, nicht unter 1.3.6.1
+  if (!nurHaken && umfang() === "alles") return ["1.0.8802", "1.3.6.1"];
+  const t = [];
+  for (const c of document.querySelectorAll("#teile input:checked")) t.push(...c.dataset.oid.split(","));
+  if (nurHaken) return [...document.querySelectorAll("#teile input:checked")].map((c) => c.dataset.oid);
+  for (const e of $("eigene").value.split(/[,;\s]+/)) if (e.trim()) t.push(e.trim().replace(/^\./, ""));
+  return [...new Set(t)];
+}
+
+// --- Passwortfelder ---
+const AUGE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const ZU = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.8 9.8 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+for (const b of document.querySelectorAll(".pw button")) {
+  b.innerHTML = AUGE;
+  b.title = "Im Klartext anzeigen";
+  b.addEventListener("click", () => {
+    const f = $(b.dataset.fuer);
+    const zeigen = f.type === "password";
+    f.type = zeigen ? "text" : "password";
+    b.innerHTML = zeigen ? ZU : AUGE;
+    b.title = zeigen ? "Verbergen" : "Im Klartext anzeigen";
+    b.setAttribute("aria-pressed", String(zeigen));
+  });
+}
+function pwInfo(id) {
+  const f = $(id), info = document.querySelector(`[data-info="${id}"]`);
+  const v = f.value;
+  const w = [];
+  if (v.length) w.push(v.length + " Zeichen");
+  let warn = false;
+  if (v !== v.trim()) { w.push("Leerzeichen am Anfang oder Ende!"); warn = true; }
+  if (id !== "community" && v.length > 0 && v.length < 8) { w.push("SNMPv3 verlangt mindestens 8"); warn = true; }
+  if (/[^\x20-\x7e]/.test(v)) { w.push("enthält Umlaute/Sonderzeichen – manche Geräte rechnen die anders"); warn = true; }
+  info.textContent = w.join(" · ");
+  info.classList.toggle("warn", warn);
+}
+for (const id of ["community", "authpw", "privpw"]) $(id).addEventListener("input", () => pwInfo(id));
+
+function sichtbarkeit() {
+  const v = version(), st = $("stufe").value;
+  $("v12").classList.toggle("versteckt", v === "3");
+  $("v3").classList.toggle("versteckt", v !== "3");
+  $("authteil").classList.toggle("versteckt", st === "noAuthNoPriv");
+  $("privteil").classList.toggle("versteckt", st !== "authPriv");
+  $("privpwteil").classList.toggle("versteckt", $("gleich").checked);
+  $("probieren").classList.toggle("versteckt", v !== "3");
+  $("auswahl").classList.toggle("versteckt", umfang() !== "auswahl");
+}
+for (const r of document.querySelectorAll("input[name=version]")) r.addEventListener("change", () => { sichtbarkeit(); merken(); });
+for (const r of document.querySelectorAll("input[name=umfang]")) r.addEventListener("change", () => { sichtbarkeit(); merken(); });
+for (const id of ["stufe", "gleich"]) $(id).addEventListener("change", () => { sichtbarkeit(); merken(); });
+for (const id of MERKEN) $(id).addEventListener("change", merken);
+
+function zugang() {
+  return {
+    adresse: $("adresse").value.trim(), port: Number($("port").value) || 161, version: version(),
+    community: $("community").value, benutzer: $("benutzer").value, stufe: $("stufe").value,
+    auth: $("auth").value, auth_passwort: $("authpw").value, priv: $("priv").value,
+    priv_passwort: $("gleich").checked ? $("authpw").value : $("privpw").value,
+    kontext: $("kontext").value, wartezeit: Number($("wartezeit").value) || 3,
+  };
+}
+
+// --- Server ---
+async function api(pfad, daten) {
+  const opt = { headers: { "X-Token": TOKEN } };
+  if (daten !== undefined) {
+    opt.method = "POST";
+    if (daten instanceof FormData) opt.body = daten;
+    else { opt.body = JSON.stringify(daten); opt.headers["Content-Type"] = "application/json"; }
+  }
+  let r;
+  try { r = await fetch(pfad, opt); } catch (e) { throw new Error("Programm nicht erreichbar – läuft das Fenster noch?"); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.fehler || "Fehler " + r.status);
+  return j;
+}
+
+function schritteZeigen(liste) {
+  const ul = $("schritte");
+  ul.replaceChildren();
+  for (const s of liste || []) {
+    const li = document.createElement("li");
+    li.className = s.zustand;
+    const z = document.createElement("span"); z.className = "zeichen";
+    z.textContent = s.zustand === "ok" ? "✓" : s.zustand === "fehler" ? "✕" : "!";
+    const t = document.createElement("div");
+    const b = document.createElement("b"); b.textContent = s.titel;
+    t.append(b, s.text);
+    li.append(z, t);
+    ul.append(li);
+  }
+}
+
+function geraetZeigen(g) {
+  const dl = $("geraet");
+  dl.replaceChildren();
+  if (!g) { dl.classList.add("versteckt"); return; }
+  const felder = [["Name", g.name], ["Beschreibung", g.descr], ["Modell", g.object_id + (g.object_name && g.object_name !== g.object_id ? "  (" + g.object_name + ")" : "")],
+    ["Laufzeit", g.uptime], ["Standort", g.ort], ["IP-Adresse", g.ip], ["Engine-ID", g.engine_id]];
+  for (const [k, v] of felder) {
+    if (!v) continue;
+    const dt = document.createElement("dt"); dt.textContent = k;
+    const dd = document.createElement("dd"); dd.textContent = v;
+    dl.append(dt, dd);
+  }
+  dl.classList.remove("versteckt");
+}
+
+function sperren(an) {
+  for (const id of ["testen", "probieren", "lesen"]) $(id).disabled = an;
+}
+
+$("testen").addEventListener("click", async () => {
+  merken();
+  sperren(true);
+  schritteZeigen([{ titel: "Teste …", zustand: "hinweis", text: "" }]);
+  try {
+    const r = await api("/api/pruefen", zugang());
+    schritteZeigen(r.schritte);
+    if (r.geraet) geraetZeigen(r.geraet);
+  } catch (e) { schritteZeigen([{ titel: "Fehler", zustand: "fehler", text: e.message }]); }
+  sperren(false);
+});
+
+// --- Läufe (Auslesen, Durchprobieren) ---
+let alle = [], laufId = 0, abfrage = null;
+
+$("probieren").addEventListener("click", async () => {
+  if (!confirm("Alle Verfahren mit den eingegebenen Passwörtern durchprobieren?\n\nJeder Fehlversuch kann am Gerät protokolliert werden oder einen Alarm auslösen.")) return;
+  merken();
+  try {
+    const r = await api("/api/probieren", zugang());
+    laufId = r.id;
+    schritteZeigen([{ titel: "Probiere Verfahren …", zustand: "hinweis", text: "" }]);
+    verfolgen();
+  } catch (e) { schritteZeigen([{ titel: "Fehler", zustand: "fehler", text: e.message }]); }
+});
+
+$("lesen").addEventListener("click", async () => {
+  merken();
+  const teile = gewaehlteTeile(false);
+  try {
+    const r = await api("/api/lesen", Object.assign(zugang(), { teilbaeume: teile }));
+    laufId = r.id;
+    alle = []; bereich = "";
+    $("bereiche").classList.add("versteckt");
+    zeichnen();
+    verfolgen();
+  } catch (e) { standZeigen(e.message, false, true); }
+});
+
+function standZeigen(text, laeuft, fehler) {
+  const s = $("stand");
+  s.replaceChildren();
+  const t = document.createElement("span");
+  t.textContent = text;
+  if (fehler) t.className = "fehlerzeile";
+  s.append(t);
+  s.classList.toggle("laeuft", !!laeuft);
+  if (laeuft) {
+    const b = document.createElement("button");
+    b.className = "knopf leise"; b.type = "button"; b.textContent = "Abbrechen";
+    b.addEventListener("click", () => api("/api/abbrechen", {}).catch(() => {}));
+    s.append(b);
+  }
+}
+
+function verfolgen() {
+  clearTimeout(abfrage);
+  sperren(true);
+  const schritt = async () => {
+    let r;
+    try { r = await api("/api/stand?ab=" + (laufId ? alle.length : 0)); } catch (e) { standZeigen(e.message, false, true); sperren(false); return; }
+    if (r.id !== laufId) { sperren(false); return; }
+    if (r.art === "probieren") {
+      if (r.laeuft) schritteZeigen([{ titel: "Probiere Verfahren …", zustand: "hinweis", text: (r.stand || "") + " (Versuch " + r.anzahl + ")" }]);
+      else {
+        schritteZeigen(r.schritte);
+        if (r.gefunden) { $("stufe").value = r.gefunden.stufe; $("auth").value = r.gefunden.auth; if (r.gefunden.priv) $("priv").value = r.gefunden.priv; sichtbarkeit(); merken(); }
+      }
+    } else {
+      if (r.zeilen && r.zeilen.length) { alle.push(...r.zeilen); zeichnen(); }
+      if (r.geraet) geraetZeigen(r.geraet);
+      if (r.laeuft) standZeigen(`${r.stand || "verbinde"} – ${alle.length.toLocaleString("de-DE")} Zeilen, ${r.sekunden} s`, true);
+      else if (alle.length < r.anzahl) { abfrage = setTimeout(schritt, 50); return; }
+      else {
+        const f = (r.fehler || []).join(" · ");
+        standZeigen(`${alle.length.toLocaleString("de-DE")} Zeilen gelesen in ${r.sekunden} s` + (f ? " – " + f : ""), false, !alle.length && f);
+        $("werkzeug").classList.toggle("versteckt", !alle.length);
+        bereicheZeigen();
+      }
+    }
+    if (r.laeuft) abfrage = setTimeout(schritt, 600); else sperren(false);
+  };
+  schritt();
+}
+
+// --- Gefundene Bereiche: je MIB-Modul bzw. Hersteller, anklickbar als Filter ---
+const benannt = (z) => z.modul && z.modul !== "SNMPv2-SMI" && z.modul !== "Herstellernummern (IANA)";
+function bereichVon(z) {
+  if (benannt(z)) return z.modul;
+  return z.name.split(".")[0];
+}
+let bereich = "";
+function bereicheZeigen() {
+  const zahl = new Map();
+  for (const z of alle) { const b = bereichVon(z); zahl.set(b, (zahl.get(b) || 0) + 1); }
+  const box = $("bereiche");
+  box.replaceChildren();
+  const knopf = (name, anzahl) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(bereich === name));
+    b.append(name || "Alle");
+    const s = document.createElement("span"); s.textContent = anzahl.toLocaleString("de-DE"); b.append(s);
+    b.addEventListener("click", () => { bereich = bereich === name ? "" : name; bereicheZeigen(); zeichnen(); });
+    box.append(b);
+  };
+  knopf("", alle.length);
+  for (const [k, v] of [...zahl].sort((a, b) => b[1] - a[1])) knopf(k, v);
+  box.classList.toggle("versteckt", !alle.length);
+}
+
+// --- Tabelle ---
+const MAX_ANZEIGE = 3000;
+function passt(z, f, nurBenannt) {
+  if (nurBenannt && !benannt(z)) return false;
+  if (bereich && bereichVon(z) !== bereich) return false;
+  if (!f) return true;
+  return (z.oid + " " + z.name + " " + z.wert + " " + (z.bedeutung || "") + " " + (z.text || "")).toLowerCase().includes(f);
+}
+function zeichnen() {
+  const f = $("filter").value.trim().toLowerCase(), nb = $("nurbenannt").checked;
+  const tb = $("zeilen");
+  const frag = document.createDocumentFragment();
+  let n = 0, treffer = 0;
+  for (const z of alle) {
+    if (!passt(z, f, nb)) continue;
+    treffer++;
+    if (n >= MAX_ANZEIGE) continue;
+    n++;
+    const tr = document.createElement("tr");
+    const oid = document.createElement("td"); oid.className = "oid"; oid.textContent = z.oid;
+    const name = document.createElement("td"); name.className = "name";
+    const b = document.createElement("b"); b.textContent = z.name; name.append(b);
+    if (benannt(z)) { const s = document.createElement("small"); s.textContent = " " + z.modul; name.append(document.createElement("br"), s); }
+    const wert = document.createElement("td"); wert.className = "wert"; wert.textContent = z.wert;
+    if (z.bedeutung || z.einheit) {
+      const m = document.createElement("span"); m.className = "bedeutung";
+      m.textContent = [z.bedeutung, z.einheit].filter(Boolean).join(" ");
+      wert.append(m);
+    }
+    const typ = document.createElement("td"); typ.textContent = z.typ;
+    const text = document.createElement("td"); text.className = "text"; const tx = document.createElement("div"); tx.textContent = z.text || ""; text.title = z.text || ""; text.append(tx);
+    tr.append(oid, name, wert, typ, text);
+    frag.append(tr);
+  }
+  tb.replaceChildren(frag);
+  if (!alle.length) return;
+  if (treffer > n || !treffer) {
+    const tr = document.createElement("tr"), td = document.createElement("td");
+    td.colSpan = 5; td.className = "leer";
+    td.textContent = treffer ? `${(treffer - n).toLocaleString("de-DE")} weitere Treffer – Suche eingrenzen oder als Datei speichern.` : "Keine Treffer.";
+    tr.append(td); tb.append(tr);
+  }
+}
+let filterTimer;
+$("filter").addEventListener("input", () => { clearTimeout(filterTimer); filterTimer = setTimeout(zeichnen, 150); });
+$("nurbenannt").addEventListener("change", zeichnen);
+for (const fmt of ["txt", "csv"]) $(fmt).addEventListener("click", () => {
+  const a = document.createElement("a");
+  a.href = "/api/datei?format=" + fmt + "&t=" + encodeURIComponent(TOKEN);
+  document.body.append(a); a.click(); a.remove();
+});
+
+// --- MIB-Dateien ---
+function moduleZeigen(liste) {
+  const ul = $("module");
+  ul.replaceChildren();
+  for (const m of liste || []) {
+    const li = document.createElement("li");
+    li.textContent = `${m.modul} (${m.anzahl} Namen)`;
+    ul.append(li);
+  }
+}
+$("mibdateien").addEventListener("change", async () => {
+  const fd = new FormData();
+  for (const f of $("mibdateien").files) fd.append("dateien", f, f.name);
+  $("mibstand").textContent = "Lade …";
+  try {
+    const r = await api("/api/mib", fd);
+    const t = [`${r.neu} Namen geladen.`];
+    if (r.fehlend && r.fehlend.length) t.push("Es fehlen Dateien, die diese importieren (" + r.fehlend.slice(0, 5).join(", ") + ") – die mitladen.");
+    if (r.probleme && r.probleme.length) t.push("Übersprungen: " + r.probleme.join("; "));
+    $("mibstand").textContent = t.join(" ");
+    moduleZeigen(r.module);
+    // schon gelesene Zeilen neu benennen geht über einen neuen Lauf
+    if (alle.length) $("mibstand").textContent += " Für die Namen in der Tabelle noch einmal „Auslesen“.";
+  } catch (e) { $("mibstand").textContent = e.message; }
+  $("mibdateien").value = "";
+});
+
+$("beenden").addEventListener("click", async () => {
+  try { await api("/api/beenden", {}); } catch (e) { /* schon weg */ }
+  document.body.replaceChildren();
+  const p = document.createElement("p");
+  p.style.cssText = "padding:40px;font-size:18px";
+  p.textContent = "OIDs auslesen ist beendet. Dieses Fenster kann geschlossen werden.";
+  document.body.append(p);
+});
+
+const gemerkt = laden();
+teileAufbauen(gemerkt.teile);
+sichtbarkeit();
+for (const id of ["community", "authpw", "privpw"]) pwInfo(id);
+api("/api/mib").then((r) => moduleZeigen(r.module)).catch(() => {});
+api("/api/stand?ab=0").then((r) => { if (r.id && r.art === "lesen") { laufId = r.id; alle = []; verfolgen(); } }).catch(() => {});
+$("adresse").focus();
+</script>
+</body>
+</html>

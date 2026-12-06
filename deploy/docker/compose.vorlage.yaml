@@ -1,0 +1,139 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# OpenWacht mit Docker: die Zentrale, der Trap-Dienst und ihre eigene
+# PostgreSQL.
+#
+#   1. Ordner anlegen, diese Datei als compose.yaml hineinlegen.
+#   2. docker compose up -d
+#   3. docker compose logs zentrale   → Einmal-Link zur Einrichtung im Browser
+#
+# Alles Weitere im Browser: Adresse und HTTPS (eigene Wurzel, eigenes
+# Zertifikat oder hinter einem Reverse Proxy), Zwei-Faktor, Mail,
+# Netzfreigabe, Alarmziele, Verzeichnis und Sicherung.
+#
+# Passwörter und Hauptschlüssel erzeugt der Datenbank-Container beim ersten
+# Start selbst (Volume „geheim“, Dateien mit Rechten 0400). Sie stehen weder
+# hier noch in einer .env-Datei. Die Datenbank ist nach außen nicht
+# veröffentlicht. Der Trap-Dienst läuft in einem eigenen Container unter
+# eigenem Konto und kennt nur den Trap-Schlüssel, nicht den Hauptschlüssel.
+#
+# Ändern lässt sich hier (oder in einer .env-Datei daneben, ohne Passwörter):
+#   OPENWACHT_PORT        Port für die Oberfläche (HTTPS) auf dem Docker-Host
+#                         (Vorgabe 8443)
+#   OPENWACHT_AGENT_PORT  Port für die Agents (TLS mit Client-Zertifikaten,
+#                         Vorgabe 8444; nie hinter einen Reverse Proxy)
+#   OPENWACHT_TRAP_PORT   Port für SNMP-Traps (UDP, Vorgabe 162)
+#   OPENWACHT_PROXY_PORT  Port für den Reverse Proxy (Vorgabe 127.0.0.1:8080,
+#                         nur vom Docker-Host selbst erreichbar)
+#   OPENWACHT_NAMEN       Name(n) des Docker-Hosts für den Einmal-Link, z. B.
+#                         wacht.firma.local,10.0.0.5 (optional)
+#   TZ                    Zeitzone für den Zeitplan der Sicherung
+# Mehrere Programme auf einem Host: je Programm ein eigener Ordner und eigene
+# Ports. Gemeinsame Netze oder Volumes braucht es nicht.
+#
+# Ping, Port-Prüfungen und SNMP gehen ohne Sonderrechte: Docker setzt im
+# Container net.ipv4.ping_group_range und ip_unprivileged_port_start=0.
+#
+# Update: Versionsnummer unten bei „image“ ändern (zweimal), dann
+# `docker compose up -d`. Vor neuen Migrationen sichert die Zentrale
+# automatisch.
+#
+# Diese Datei ist erzeugt (go run ./tools/build -compose); die Skripte unten
+# stehen einzeln in deploy/docker/db/.
+
+name: openwacht
+
+services:
+  db:
+    image: postgres:17.7
+    init: true
+    entrypoint: ["sh", "/werkzeug/start.sh"]
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Europe/Berlin}
+    configs:
+      - source: start
+        target: /werkzeug/start.sh
+      - source: sicherung
+        target: /werkzeug/sicherung.sh
+      - source: zurueckspielen
+        target: /werkzeug/zurueckspielen.sh
+      - source: trapschluessel
+        target: /werkzeug/trapschluessel.sh
+      - source: rollen
+        target: /docker-entrypoint-initdb.d/10-rollen.sh
+    volumes:
+      - datenbank:/var/lib/postgresql/data
+      - geheim:/geheim
+      - sicherung:/sicherung
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -q -U postgres -d openwacht"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+
+  zentrale:
+    image: localhost/openwacht-zentrale:__VERSION__
+    command: ["container"]
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      OPENWACHT_GEHEIM: /geheim/app
+      OPENWACHT_PORT: ${OPENWACHT_PORT:-8443}
+      OPENWACHT_AGENT_PORT: ${OPENWACHT_AGENT_PORT:-8444}
+      OPENWACHT_NAMEN: ${OPENWACHT_NAMEN:-}
+      TZ: ${TZ:-Europe/Berlin}
+    ports:
+      - "${OPENWACHT_PORT:-8443}:8443"
+      - "${OPENWACHT_AGENT_PORT:-8444}:8444"
+      - "${OPENWACHT_PROXY_PORT:-127.0.0.1:8080}:8080"
+    volumes:
+      - geheim:/geheim:ro
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  traps:
+    image: localhost/openwacht-zentrale:__VERSION__
+    command: ["container-traps"]
+    user: "65533:65533"
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      OPENWACHT_GEHEIM: /geheim/traps
+    ports:
+      - "${OPENWACHT_TRAP_PORT:-162}:162/udp"
+    volumes:
+      - geheim:/geheim:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+volumes:
+  datenbank:
+  geheim:
+  sicherung:
+
+configs:
+  start:
+    content: |
+__DATEI:db/start.sh__
+  sicherung:
+    content: |
+__DATEI:db/sicherung.sh__
+  zurueckspielen:
+    content: |
+__DATEI:db/zurueckspielen.sh__
+  trapschluessel:
+    content: |
+__DATEI:db/trapschluessel.sh__
+  rollen:
+    content: |
+__DATEI:db/rollen.sh__
