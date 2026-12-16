@@ -11,7 +11,7 @@
 // Geräte werden nie automatisch verknüpft. Schlägt die Zentrale vor, dass ein
 // Gerät ohne Agent zu einem Agent gehört, entscheidet ein Admin oder Operator.
 
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { api, type Agent, type AgentToken, type Check, type Geraet, type Gruppe, type Mandant, type Messwerte, type Sammler, type Sensor, type Snmp } from "./api";
 import { GruppeAuswahl, GruppenOrdnen, kinder, nachId, optionen, pfad } from "./Gruppen";
 import { Mehrfach } from "./Mehrfach";
@@ -230,13 +230,34 @@ export function Hosts({ bereich, geraet, ansicht, onOeffnen, onAnsicht, onKrume,
     };
   }, [bereich]);
 
+  // Je Gerät einmal nachschlagen statt für jedes Gerät alle Listen zu
+  // durchsuchen (1.0.22: bei 250 Geräten und 2400 Sensoren über eine Million
+  // Vergleiche je Darstellung).
+  const jeGeraet = useMemo(() => {
+    const gruppiert = <T extends { geraet_id: string | null }>(xs: T[] | null | undefined) => {
+      const m = new Map<string, T[]>();
+      for (const x of xs ?? []) {
+        if (!x.geraet_id) continue;
+        const l = m.get(x.geraet_id);
+        if (l) l.push(x);
+        else m.set(x.geraet_id, [x]);
+      }
+      return m;
+    };
+    return {
+      agents: gruppiert(daten?.agents),
+      checks: gruppiert(daten?.checks),
+      snmp: gruppiert(daten?.snmp),
+      sensoren: daten?.sensoren ? gruppiert(daten.sensoren) : null,
+    };
+  }, [daten]);
   const sichten: Sicht[] = (daten?.geraete ?? []).map((g) => {
-    const agents = (daten?.agents ?? []).filter((a) => a.geraet_id === g.id);
+    const agents = jeGeraet.agents.get(g.id) ?? [];
     const agent = agents.find((a) => !a.gesperrt) ?? null;
-    const checks = (daten?.checks ?? []).filter((c) => c.geraet_id === g.id);
+    const checks = jeGeraet.checks.get(g.id) ?? [];
     const z = agent ? zustand(agent, intervall, jetzt) : null;
-    const snmp = (daten?.snmp ?? []).find((q) => q.geraet_id === g.id) ?? null;
-    const sensoren = daten?.sensoren ? daten.sensoren.filter((x) => x.geraet_id === g.id) : null;
+    const snmp = jeGeraet.snmp.get(g.id)?.[0] ?? null;
+    const sensoren = jeGeraet.sensoren ? (jeGeraet.sensoren.get(g.id) ?? []) : null;
     return {
       g,
       agent,
