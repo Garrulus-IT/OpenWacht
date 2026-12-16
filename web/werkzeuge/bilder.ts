@@ -763,6 +763,7 @@ async function seiten(page: Page, api: Api, demo: Demo, geheimnis: string) {
     await teil.getByLabel(/Bereich/).fill("127.0.20.0/28");
     await teil.getByRole("button", { name: "Suche starten" }).click();
     await teil.getByText(/fertig/).waitFor({ timeout: 60_000 });
+    await page.locator(".rueckmeldung").first().waitFor({ state: "detached", timeout: 15_000 }).catch(() => undefined);
     await foto(page, "netzsuche", { element: teil });
     await teil.getByRole("button", { name: "Schließen" }).click();
   }
@@ -1044,6 +1045,7 @@ async function sms(page: Page) {
     await form.locator(".kanal-auswahl-liste").first().getByRole("checkbox").first().check();
     await page.setViewportSize({ width: 1280, height: 1600 });
     await page.evaluate(() => window.scrollTo(0, 0));
+    await page.locator(".rueckmeldung").first().waitFor({ state: "detached", timeout: 15_000 }).catch(() => undefined);
     await foto(page, "alarmkanal-auswahl", { element: form });
     await page.setViewportSize({ width: 1280, height: 800 });
     await form.getByRole("button", { name: "Abbrechen" }).click(); // nur zeigen, die übrigen Bilder bleiben wie bisher

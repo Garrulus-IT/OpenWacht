@@ -258,7 +258,9 @@ export function NetzSuche(props: {
                   </select>
                 </label>
                 <p className="hinweis klein formular-voll">
-                  Mit SNMP-Antwort: Gerät mit SNMP-Abfrage über das Profil „{profilDaten?.name ?? "–"}“. Sonst: Gerät mit Ping-Sensor.
+                  {profilDaten
+                    ? `Mit SNMP-Antwort: Gerät mit SNMP-Abfrage über das Profil „${profilDaten.name}“, sonst mit Ping-Sensor.`
+                    : "Jedes Gerät bekommt einen Ping-Sensor."}{" "}
                   Vorlagensätze lassen sich danach wie gewohnt anwenden.
                 </p>
                 <div className="aktionen formular-voll">

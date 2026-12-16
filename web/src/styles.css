@@ -7530,7 +7530,17 @@ td > .kenn-marke:first-child {
   grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
   gap: var(--a3, 0.75rem);
 }
+.kanal-auswahl .haken {
+  align-items: flex-start;
+}
+.kanal-auswahl .haken input {
+  margin-top: 0.2rem;
+  flex: none;
+}
 .kanal-auswahl-liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--a2, 0.5rem);
   max-height: 22rem;
   overflow-y: auto;
   margin: 0;

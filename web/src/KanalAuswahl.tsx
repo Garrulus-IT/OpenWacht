@@ -137,14 +137,14 @@ export function KanalAuswahl(props: { k: Alarmkanal; nachId: Map<string, Mandant
   };
 
   return (
-    <form className="formular formular-flach" onSubmit={speichern} aria-label="Was dieser Kanal meldet">
+    <form className="formular formular-flach kanal-auswahl" onSubmit={speichern} aria-label="Was dieser Kanal meldet">
       <fieldset className="feld-gruppe formular-voll">
         <legend>Stufe</legend>
-        <label className="feld-check">
+        <label className="haken">
           <input type="radio" name={`stufe-${k.id}`} checked={stufe === "alle"} onChange={() => setStufe("alle")} />
           <span>Warnungen und Fehler (wie bisher)</span>
         </label>
-        <label className="feld-check">
+        <label className="haken">
           <input type="radio" name={`stufe-${k.id}`} checked={stufe === "kritisch"} onChange={() => setStufe("kritisch")} />
           <span>
             Nur kritische Probleme. Warnungen (z. B. Platte zu 85 % voll) und „unbekannt“ gehen nicht über diesen Kanal; die Entwarnung zu
@@ -154,11 +154,11 @@ export function KanalAuswahl(props: { k: Alarmkanal; nachId: Map<string, Mandant
       </fieldset>
       <fieldset className="feld-gruppe formular-voll">
         <legend>Geräte</legend>
-        <label className="feld-check">
+        <label className="haken">
           <input type="radio" name={`umfang-${k.id}`} checked={!eingeschraenkt} onChange={() => setEingeschraenkt(false)} />
           <span>Alle Geräte {k.auch_untermandanten ? "dieses Mandanten und seiner Untermandanten" : "dieses Mandanten"}</span>
         </label>
-        <label className="feld-check">
+        <label className="haken">
           <input type="radio" name={`umfang-${k.id}`} checked={eingeschraenkt} onChange={() => setEingeschraenkt(true)} />
           <span>Nur ausgewählte Gruppen und Geräte</span>
         </label>
@@ -184,7 +184,7 @@ export function KanalAuswahl(props: { k: Alarmkanal; nachId: Map<string, Mandant
                   {sichtbareGruppen.map(({ g, tiefe }) => {
                     const geerbt = ueberGruppe.has(g.id);
                     return (
-                      <label className="feld-check" key={g.id} style={{ paddingInlineStart: `${tiefe * 1.2}rem` }}>
+                      <label className="haken" key={g.id} style={{ paddingInlineStart: `${tiefe * 1.2}rem` }}>
                         <input
                           type="checkbox"
                           checked={gruppen.has(g.id) || geerbt}
@@ -206,7 +206,7 @@ export function KanalAuswahl(props: { k: Alarmkanal; nachId: Map<string, Mandant
                   {sichtbareGeraete.map((d) => {
                     const geerbt = gruppeDrin(d.gruppe_id);
                     return (
-                      <label className="feld-check" key={d.id}>
+                      <label className="haken" key={d.id}>
                         <input
                           type="checkbox"
                           checked={geraete.has(d.id) || geerbt}

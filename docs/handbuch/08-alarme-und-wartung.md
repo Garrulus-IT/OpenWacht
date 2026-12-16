@@ -257,6 +257,8 @@ und Geräte“ lässt er sich einschränken, z. B. SMS nur bei kritischen Proble
   „SMS-Gateway nicht erreichbar“) hängen an keinem Gerät und gehen weiter an alle Kanäle.
 - Ändern dürfen das Admins des Kanals; jede Änderung steht im Audit-Log (`alarmkanal.auswahl`).
 
+![Stufe und Geräte am Kanal](bilder/alarmkanal-auswahl.webp)
+
 **Sammeln** (Mail und SMS, je Kanal, ab Werk an): Das erste Ereignis startet eine Minute; alles, was in dieser Minute
 dazukommt (Alarme, Entwarnungen, Erinnerungen), geht danach als **eine** Mail bzw. SMS hinaus, schlimmste zuerst. Ein
 einzelnes Ereignis kommt als normale Mail mit Graph. Ist ein Sensor innerhalb der Minute wieder OK, gibt es keine

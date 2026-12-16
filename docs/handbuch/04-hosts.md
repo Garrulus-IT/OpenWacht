@@ -46,6 +46,8 @@ Adresse (Migration 0085).
 
 ## Netz durchsuchen
 
+![Netz durchsuchen](bilder/netzsuche.webp)
+
 Ab 1.0.22, nur für Admins: **Hosts → Netz durchsuchen**. Einen Bereich angeben (z. B. `10.64.13.0/24`, höchstens
 `/16`) und optional ein SNMP-Zugangsprofil ([Kapitel 6](06-snmp.md)). Die Zentrale pingt jede Adresse (64 gleichzeitig),
 fragt den DNS-Namen ab und mit dem Profil per SNMP Name, Beschreibung, Standort und Typ (`sysObjectID`), auch bei

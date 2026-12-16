@@ -47,6 +47,8 @@ address (migration 0085).
 
 ## Scanning a network
 
+![Scanning a network](../handbuch/bilder/netzsuche.webp)
+
 From 1.0.22, admins only: **Hosts → Netz durchsuchen** (scan network). Enter a range (e.g. `10.64.13.0/24`, at most
 `/16`) and optionally an SNMP credential profile ([chapter 6](06-snmp.md)). The central server pings every address (64
 at a time), looks up the DNS name and, with the profile, asks via SNMP for name, description, location and type

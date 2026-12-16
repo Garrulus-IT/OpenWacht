@@ -261,6 +261,8 @@ channel X).
   gateway not reachable”) are not tied to a device and still go to all channels.
 - Admins of the channel may change this; every change is in the audit log (`alarmkanal.auswahl`).
 
+![Level and devices on a channel](../handbuch/bilder/alarmkanal-auswahl.webp)
+
 **Batching** (mail and SMS, per channel, on by default): the first event starts one minute; everything that comes in
 during this minute (alerts, all-clears, reminders) then goes out as **one** mail or SMS, worst first. A single event
 comes as a normal mail with graph. If a sensor is OK again within the minute, there is no message (it still appears in
