@@ -265,6 +265,7 @@ type Server struct {
 	downloads downloadPruefung // Prüfsummen der Downloads (downloads.go)
 	base      string           // Basis-Pfad aus BaseURL, "" für die Wurzel (basis.go)
 	collect   collectWindow    // 1.0.1: Sammelfenster je Mail-/SMS-Kanal
+	purgeKick chan struct{}    // 1.0.22: Verlauf gelöschter Sensoren jetzt abarbeiten
 	pool      *pgxpool.Pool
 	key       []byte // Hauptschlüssel aus der Schlüsseldatei
 	csrfKey   []byte // abgeleitet, nur für CSRF-Token
@@ -351,6 +352,7 @@ func New(cfg Config, pool *pgxpool.Pool, key []byte) (*Server, error) {
 	s := &Server{
 		cfg:          cfg,
 		base:         basePath(cfg.BaseURL),
+		purgeKick:    make(chan struct{}, 1),
 		audit:        auditExporter{failSince: map[string]time.Time{}, failMsg: map[string]string{}},
 		pool:         pool,
 		key:          key,

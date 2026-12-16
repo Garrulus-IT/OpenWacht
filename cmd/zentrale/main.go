@@ -1010,6 +1010,7 @@ func cmdServe(ctx context.Context, args []string) error {
 	}()
 	defer func() { stopChecks(); <-auditDone }()
 	go srv.RunSelfWatch(checksCtx)
+	go srv.RunHistoryPurge(checksCtx)
 
 	restarting := false
 	select {

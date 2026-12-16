@@ -94,7 +94,7 @@ export function GeraetLoeschen(props: {
             {inhalt.map((t) => (
               <li key={t}>{t}</li>
             ))}
-            <li>der Verlauf (Messwerte und Graphen)</li>
+            <li>der Verlauf (Messwerte und Graphen); er wird danach im Hintergrund gelöscht, das Gerät ist sofort weg</li>
           </ul>
           <p className="klein">
             Das Alarmprotokoll und das Audit-Log bleiben.

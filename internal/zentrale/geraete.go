@@ -423,6 +423,9 @@ func (s *Server) handleDeviceDelete(w http.ResponseWriter, r *http.Request) {
 			if err := deleteAllError(err); err != nil {
 				return 0, nil, err
 			}
+			// Der Verlauf fällt im Hintergrund (1.0.22). Kurz nach dem Commit
+			// anstoßen, sonst sieht die Schleife die Einträge noch nicht.
+			time.AfterFunc(2*time.Second, s.kickPurge)
 			return http.StatusNoContent, nil, nil
 		}
 		var tenant, name string
