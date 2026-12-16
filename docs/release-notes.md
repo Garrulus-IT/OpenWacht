@@ -23,6 +23,9 @@ in German with a translation in brackets. Links point to the [English handbook](
 - **Restart without an alert.** A detected restart no longer raises a warning or a message; it is still shown as
   “Neustart erkannt vor …” (restart detected … ago) at the source. The default trap rules for coldStart/warmStart only
   write to the trap log; the update switches unchanged existing rules (migration 0084).
+- **One failure, one message.** If a device is unreachable (ping critical, agent or source silent), its other sensors
+  no longer report anything of their own. Previously, for example, the ports of a failed server arrived as a second
+  mail a few minutes after ping and reachability (migration 0088).
 - **Deleting a device without waiting.** A device with a large history is gone at once; the history is then deleted in
   the background in batches. Previously deletion ran in the same request and, with a lot of history, aborted with “Die
   Zentrale ist nicht erreichbar” (central server not reachable). The same applies to sensors, agents and sources; plus

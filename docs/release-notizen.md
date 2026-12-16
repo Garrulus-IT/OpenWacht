@@ -21,6 +21,9 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 - **Neustart ohne Alarm.** Ein erkannter Neustart erzeugt keine Warnung und keine Meldung mehr; er steht weiter als
   „Neustart erkannt vor …“ an der Abfrage. Die Standard-Trap-Regeln für coldStart/warmStart schreiben nur noch ins
   Trap-Protokoll; unveränderte vorhandene Regeln stellt das Update um (Migration 0084).
+- **Ein Ausfall, eine Meldung.** Ist ein Gerät nicht erreichbar (Ping kritisch, Agent oder Abfrage stumm), melden
+  seine übrigen Sensoren danach nichts Eigenes mehr. Bisher kamen etwa die Ports eines ausgefallenen Servers einige
+  Minuten nach Ping und Erreichbarkeit als zweite Mail (Migration 0088).
 - **Gerät löschen ohne Warten.** Ein Gerät mit großem Verlauf ist sofort weg; der Verlauf fällt danach im Hintergrund
   in Portionen. Bisher lief das Löschen in derselben Anfrage und brach bei viel Verlauf mit „Die Zentrale ist nicht
   erreichbar“ ab. Gilt ebenso für Sensoren, Agents und Abfragen; dazu Indizes für das Alarmprotokoll (Migration 0086).

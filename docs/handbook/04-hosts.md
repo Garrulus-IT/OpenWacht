@@ -118,6 +118,11 @@ switch; no cycles). If the parent device is unreachable (ping critical, agent si
 are no separate alerts for the devices below; Hosts shows “nicht erreichbar wegen …” (unreachable because of …).
 All-clear notifications still go out.
 
+**The failed device itself** (from 1.0.22): if a device is unreachable (ping critical, agent or source silent), its
+other sensors (ports, web pages, custom OIDs) no longer report anything of their own; they are consequences of the
+failure. A failure thus arrives as **one** message, not as a second mail a few minutes later once the ports have used
+up their failed attempts. If they fail in the same round as the ping, they are included in the message.
+
 **Across the tenant boundary:** the parent device may be in the same **or in a parent tenant**, for
 example the production switch depends on the IT core switch. If the core switch fails, production’s alerts behind it
 rest as before. The opposite direction (above depends on below) and devices of sibling tenants are not allowed; the

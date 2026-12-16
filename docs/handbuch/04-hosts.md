@@ -114,6 +114,11 @@ Unter „Gerät bearbeiten“ kann ein Gerät **von einem Elterngerät abhängen
 Kreise). Ist das Elterngerät nicht erreichbar (Ping kritisch, Agent stumm oder Abfragequelle stumm), gibt es für die
 Geräte darunter keine eigenen Alarme; Hosts zeigt „nicht erreichbar wegen …“. Entwarnungen gehen weiter raus.
 
+**Das ausgefallene Gerät selbst** (ab 1.0.22): Ist ein Gerät nicht erreichbar (Ping kritisch, Agent oder Abfrage
+stumm), melden seine übrigen Sensoren (Ports, Webseiten, eigene OIDs) danach nichts Eigenes mehr; sie sind Folgen des
+Ausfalls. So kommt ein Ausfall als **eine** Meldung, nicht als zweite Mail ein paar Minuten später, wenn die Ports
+ihre Fehlversuche voll haben. Fallen sie im selben Durchlauf aus wie der Ping, stehen sie mit in der Meldung.
+
 **Über die Mandantengrenze:** Das Elterngerät darf im selben **oder in einem übergeordneten Mandanten**
 liegen, z. B. hängt der Switch der Fertigung am Kernswitch der IT. Fällt der Kernswitch aus, ruhen die Alarme der
 Fertigung dahinter wie bisher. Nicht erlaubt sind die Gegenrichtung (oben hängt von unten ab) und Geräte von

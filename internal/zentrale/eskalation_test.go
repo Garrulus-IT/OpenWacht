@@ -135,6 +135,17 @@ func TestAbhaengigkeitenUndEskalation(t *testing.T) {
 	if open != 0 {
 		t.Error("Alarmprotokoll: Server-Alarm trotz Abhängigkeit")
 	}
+	// Das ausgefallene Gerät selbst (1.0.22): Ein Port, der danach ausfällt,
+	// kommt nicht als zweite Meldung; Ping bleibt maßgeblich.
+	var cPort string
+	if err := owner.QueryRow(ctx, `INSERT INTO openwacht.checks (device_id, name, kind, target, interval_s)
+		VALUES ($1, 'Port 443', 'tcp', '{"host":"x.lan","port":443}', 60) RETURNING id::text`, router).Scan(&cPort); err != nil {
+		t.Fatal(err)
+	}
+	record(cPort, "crit")
+	if got := round(); len(got) != 0 {
+		t.Errorf("Port des ausgefallenen Routers einzeln gemeldet: %+v", got)
+	}
 	l := it.do("GET", "/api/v1/geraete?mandant="+ta, nil)
 	if !strings.Contains(l.raw, `"nicht_erreichbar_wegen":"Router"`) {
 		t.Errorf("Hinweis fehlt: %s", l.raw)
