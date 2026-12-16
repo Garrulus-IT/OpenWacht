@@ -332,14 +332,15 @@ func TestFritzBoxPlanerUndAlarme(t *testing.T) {
 		t.Fatal(err)
 	}
 	msgs := nt.take()["fb"]
+	// Seit 1.0.22 löst der Neustart keinen Alarm aus, nur die Trennung.
 	if len(msgs) != 1 || !strings.Contains(msgs[0].Message, "fritz · Internet") || !strings.Contains(msgs[0].Message, "ERROR_NO_CARRIER") ||
-		!strings.Contains(msgs[0].Message, "fritz · Neustart") {
+		strings.Contains(msgs[0].Message, "Neustart") {
 		t.Fatalf("Alarm: %+v", msgs)
 	}
 	var open []string
 	rows, _ = owner.Query(ctx, `SELECT subject FROM openwacht.alarms WHERE snmp_id = $1 AND ended_at IS NULL ORDER BY subject`, id)
 	open, _ = pgx.CollectRows(rows, pgx.RowTo[string])
-	if strings.Join(open, ",") != "neustart,wan" {
+	if strings.Join(open, ",") != "wan" {
 		t.Errorf("Alarmprotokoll: %v", open)
 	}
 

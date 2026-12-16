@@ -59,7 +59,8 @@ func (t TrapState) Label() string {
 
 // Feste Schwellen für SNMP-Werte (einstellbar erst später, wie die übrigen).
 const (
-	// RebootWindow: So lange nach einem erkannten Neustart steht eine Warnung.
+	// RebootWindow: So lange nach einem erkannten Neustart gilt er als frisch
+	// (bis 1.0.21 stand so lange eine Warnung; seit 1.0.22 keine mehr).
 	RebootWindow     = 15 * time.Minute
 	SystemTempWarn   = 65.0
 	SystemTempCrit   = 75.0
@@ -254,10 +255,11 @@ func evaluateSNMP(in SNMPInput, prev map[string]string, lim HostLimits) []Findin
 		out = append(out, Finding{sub, snmpSubjectName(in.Name, sub), status, Clean(msg, 300)})
 	}
 
-	if in.RebootedAgo != nil && *in.RebootedAgo >= 0 && *in.RebootedAgo < RebootWindow {
-		add(SubjectReboot, Warn, "neu gestartet, "+since(*in.RebootedAgo))
-	} else if prev[SubjectReboot] != "" {
-		add(SubjectReboot, OK, "läuft wieder normal")
+	// Ein Neustart ist kein Problem (1.0.22, Wunsch des Betreibers): keine
+	// Warnung und kein Alarm mehr. Er steht als „Neustart erkannt vor …“ an
+	// der Quelle. Ein vor dem Update gemeldeter Neustart wird aufgehoben.
+	if prev[SubjectReboot] != "" && prev[SubjectReboot] != OK {
+		add(SubjectReboot, OK, "Neustarts lösen keinen Alarm mehr aus")
 	}
 
 	ifs := map[string]snmp.Interface{}

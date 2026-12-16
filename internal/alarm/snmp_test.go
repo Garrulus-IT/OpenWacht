@@ -44,11 +44,14 @@ func TestEvaluateSNMP(t *testing.T) {
 		Watched: []string{"Port 1", "Port 2", "Port 3", "Port 9"}, CPU15: fp(99)}
 	got := findings(EvaluateSNMP(in, nil, snmpLim))
 	want := map[string]string{
-		SubjectSilent: OK, SubjectMemory: Crit, SubjectCPU: Crit, "platte:/volume1": OK, SubjectReboot: Warn,
+		SubjectSilent: OK, SubjectMemory: Crit, SubjectCPU: Crit, "platte:/volume1": OK,
 		"if:Port 1": OK, "if:Port 2": Crit, "if:Port 3": Warn, "if:Port 9": Crit,
 		SubjectSystem: Crit, SubjectTemperature: Warn, "laufwerk:Laufwerk 1": OK, "laufwerk:Laufwerk 2": Crit,
 		"raid:Speicherpool 1": OK, "raid:Speicherpool 2": Crit, SubjectUPS: Crit,
 		"toner:Toner Schwarz": Warn, "toner:Toner Cyan": OK,
+	}
+	if f, ok := got[SubjectReboot]; ok {
+		t.Errorf("Neustart ohne vorherige Meldung: %+v (seit 1.0.22 kein Alarm)", f)
 	}
 	for sub, st := range want {
 		if got[sub].Status != st {

@@ -418,8 +418,9 @@ func (s *Server) handleTrapRuleDefaults(w http.ResponseWriter, r *http.Request) 
 		}
 		key := ifIndex
 		defs := []def{
-			{"Neustart (coldStart)", "1.3.6.1.6.3.1.1.5.1", "warn", nil, nil, 60},
-			{"Neustart (warmStart)", "1.3.6.1.6.3.1.1.5.2", "warn", nil, nil, 60},
+			// Neustarts nur ins Trap-Protokoll, ohne Zustand und Alarm (1.0.22)
+			{"Neustart (coldStart)", "1.3.6.1.6.3.1.1.5.1", "ignore", nil, nil, 60},
+			{"Neustart (warmStart)", "1.3.6.1.6.3.1.1.5.2", "ignore", nil, nil, 60},
 			{"Schnittstelle getrennt (linkDown)", "1.3.6.1.6.3.1.1.5.3", "warn", &key, nil, 0},
 			{"Schnittstelle verbunden (linkUp)", "1.3.6.1.6.3.1.1.5.4", "ok", &key, &ids[2], 60},
 			{"Anmeldefehler (authenticationFailure)", "1.3.6.1.6.3.1.1.5.5", "warn", nil, nil, 60},

@@ -153,6 +153,12 @@ func TestTrapRegelnMandantentrennung(t *testing.T) {
 	if n != 1 {
 		t.Errorf("Entwarnung in den Standardregeln: %d", n)
 	}
+	// Seit 1.0.22: Neustarts nur ins Protokoll, ohne Zustand und Alarm.
+	owner.QueryRow(ctx, `SELECT count(*) FROM openwacht.snmp_trap_rules WHERE tenant_id = $1
+		AND trap_oid IN ('1.3.6.1.6.3.1.1.5.1', '1.3.6.1.6.3.1.1.5.2') AND action = 'ignore'`, ids["Organisation"]).Scan(&n)
+	if n != 2 {
+		t.Errorf("Neustart-Regeln mit „ignore“: %d, erwartet 2", n)
+	}
 }
 
 // TestTrapsAlarmeUndProtokoll: Ein Trap-Zustand wird Sensor und Alarm;
