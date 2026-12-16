@@ -329,10 +329,22 @@ func (s *Server) handleDeviceUpdate(w http.ResponseWriter, r *http.Request) {
 			return 0, nil, err
 		}
 		var tenant string
-		if err := tx.QueryRow(ctx, `SELECT tenant_id::text FROM openwacht.devices WHERE id = $1`, id).Scan(&tenant); err != nil {
+		var oldAddr *string
+		if err := tx.QueryRow(ctx, `SELECT tenant_id::text, address FROM openwacht.devices WHERE id = $1`, id).Scan(&tenant, &oldAddr); err != nil {
 			return 0, nil, err // nicht sichtbar: 404
 		}
 		details := map[string]any{"id": id, "name": name, "adresse": addr}
+		// Die Adresse gehört zum Gerät (1.0.22): Abfragen und Sensoren mit
+		// der bisherigen Adresse ziehen mit.
+		if oldAddr != nil && (addr == nil || *addr != *oldAddr) {
+			moved, err := s.moveAddress(ctx, tx, id, tenant, *oldAddr, addr)
+			if err != nil {
+				return 0, nil, err
+			}
+			if len(moved) > 0 {
+				details["mitgezogen"] = moved
+			}
+		}
 		if in.AbhaengigVon != nil {
 			hidden, err := parentHidden(ctx, tx, id)
 			if err != nil {

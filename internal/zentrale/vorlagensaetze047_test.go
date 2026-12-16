@@ -162,11 +162,18 @@ func TestVorlagensatzNetScaler(t *testing.T) {
 	r = apply("v_it", ns, bare)
 	expectStatus(t, "Eltern", r, 200)
 	skipped := r.body["uebersprungen"].([]any)
-	if int(r.body["angelegt"].(float64)) != len(set.Sensoren)+(len(set.Sensoren)-snmpItems) || len(skipped) != snmpItems {
+	// Seit 1.0.22 übernimmt das Gerät die Adresse seiner Abfrage (10.20.0.40,
+	// nur über den Sammler erreichbar): Der HTTPS-Sensor der Zentrale wird
+	// darum für NetScaler A übersprungen, statt still ins Leere zu prüfen.
+	if int(r.body["angelegt"].(float64)) != len(set.Sensoren)-1+(len(set.Sensoren)-snmpItems) || len(skipped) != snmpItems+1 {
 		t.Fatalf("angewandt: %v", r.body)
 	}
 	for _, x := range skipped {
-		if m := x.(map[string]any); m["geraet_id"] != bare || !strings.Contains(m["grund"].(string), "SNMP") {
+		m := x.(map[string]any)
+		if m["geraet_id"] == ns && strings.Contains(m["grund"].(string), "10.20.0.40 ist für Sensoren der Zentrale nicht freigegeben") {
+			continue
+		}
+		if m["geraet_id"] != bare || !strings.Contains(m["grund"].(string), "SNMP") {
 			t.Errorf("übersprungen: %v", m)
 		}
 	}

@@ -12,9 +12,10 @@ import (
 	"github.com/garrulus-it/openwacht/internal/dbtest"
 )
 
-// TestMigrationNeustartOhneAlarm: 0084 stellt unveränderte Standardregeln für
-// coldStart/warmStart auf „ignore“ und lässt angepasste Regeln in Ruhe.
-func TestMigrationNeustartOhneAlarm(t *testing.T) {
+// TestMigration1022: 0084 stellt unveränderte Standardregeln für
+// coldStart/warmStart auf „ignore“ und lässt angepasste Regeln in Ruhe; 0085
+// gleicht die Adresse des Geräts an die seiner Abfrage an.
+func TestMigration1022(t *testing.T) {
 	ctx := context.Background()
 	tdb, err := dbtest.New(ctx)
 	if errors.Is(err, dbtest.ErrSkip) {
@@ -65,7 +66,31 @@ func TestMigrationNeustartOhneAlarm(t *testing.T) {
 	rule("Neustart (coldStart)", "1.3.6.1.6.3.1.1.5.1", "warn", 10)
 	rule("Neustart (warmStart)", "1.3.6.1.6.3.1.1.5.2", "warn", 20)
 	rule("Neustart Core", "1.3.6.1.6.3.1.1.5.1", "crit", 30) // eigene Regel
-	apply(84, 84)
+	// für 0085: Gerät mit Vorschlag „alt.lan“, abgefragt unter 10.1.1.1
+	var dev, bare string
+	if err := owner.QueryRow(ctx, `INSERT INTO openwacht.devices (tenant_id, name, address) VALUES ($1, 'mit Abfrage', 'alt.lan')
+		RETURNING id::text`, tenant).Scan(&dev); err != nil {
+		t.Fatal(err)
+	}
+	owner.QueryRow(ctx, `INSERT INTO openwacht.devices (tenant_id, name, address) VALUES ($1, 'ohne', 'bleibt.lan') RETURNING id::text`, tenant).Scan(&bare)
+	if _, err := owner.Exec(ctx, `INSERT INTO openwacht.snmp_sources (id, tenant_id, device_id, version, host) VALUES (gen_random_uuid(), $1, $2, '2c', '10.1.1.1')`,
+		tenant, dev); err != nil {
+		t.Fatal(err)
+	}
+	apply(84, 85)
+	addr := func(id string) string {
+		var a string
+		owner.QueryRow(ctx, `SELECT coalesce(address, '') FROM openwacht.devices WHERE id = $1`, id).Scan(&a)
+		return a
+	}
+	if addr(dev) != "10.1.1.1" || addr(bare) != "bleibt.lan" {
+		t.Errorf("0085: Adressen %q / %q", addr(dev), addr(bare))
+	}
+	// Trigger: neue Adresse der Abfrage → Gerät
+	owner.Exec(ctx, `UPDATE openwacht.snmp_sources SET host = '10.1.1.2' WHERE device_id = $1`, dev)
+	if addr(dev) != "10.1.1.2" {
+		t.Errorf("Trigger: %q", addr(dev))
+	}
 
 	rows, err := owner.Query(ctx, `SELECT name || '=' || action FROM openwacht.snmp_trap_rules WHERE tenant_id = $1 ORDER BY position`, tenant)
 	if err != nil {

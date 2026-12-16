@@ -30,8 +30,14 @@ type moveSource struct {
 // resealSource verschlüsselt die Zugangsdaten einer Abfrage für den neuen
 // Mandanten. Ist ein Kasten nicht lesbar, bricht das Verschieben ab.
 func (s *Server) resealSource(src moveSource, target string) (secret, trap []byte, err error) {
+	return s.resealSourceTo(src, target, src.host)
+}
+
+// resealSourceTo: wie resealSource, dazu eine neue Adresse (1.0.22: Adresse
+// am Gerät ändern zieht die Abfragen mit).
+func (s *Server) resealSourceTo(src moveSource, target, host string) (secret, trap []byte, err error) {
 	oldF := []string{src.id, src.tenant, src.version, src.host, strconv.Itoa(src.port), src.ca}
-	newF := []string{src.id, target, src.version, src.host, strconv.Itoa(src.port), src.ca}
+	newF := []string{src.id, target, src.version, host, strconv.Itoa(src.port), src.ca}
 	if src.secret != nil {
 		pt, err := auth.Open(s.boxKey, src.secret, snmpSourceAAD(oldF))
 		if err != nil {
@@ -48,7 +54,7 @@ func (s *Server) resealSource(src moveSource, target string) (secret, trap []byt
 		if err != nil {
 			return nil, nil, fmt.Errorf("Trap-Zugangsdaten der Abfrage %s nicht lesbar: %w", src.host, err)
 		}
-		if trap, err = traps.Seal(s.trapKey, sec, src.id, target, src.host, src.port, src.version); err != nil {
+		if trap, err = traps.Seal(s.trapKey, sec, src.id, target, host, src.port, src.version); err != nil {
 			return nil, nil, err
 		}
 	}

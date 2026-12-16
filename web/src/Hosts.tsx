@@ -1631,7 +1631,8 @@ function GeraetFormular(props: {
         <p className="hinweis klein formular-voll">
           Fällt das Gerät, von dem dieses abhängt, aus (Ping, Agent oder Abfragequelle), gehen für dieses keine eigenen Alarme raus. Es darf auch
           in einem übergeordneten Mandanten liegen. Eine zusätzliche Gruppe dort gilt in Ansichten ab jenem Mandanten; Rechte und Alarme
-          bleiben hier. Die Adresse ist nur ein Vorschlag für neue Checks; bestehende Checks behalten ihr Ziel. Die Gruppe ordnet das Gerät in der Liste und der
+          bleiben hier. Die Adresse gehört zum Gerät: Ändert sie sich, ziehen die Abfrage (SNMP und andere) und alle Sensoren mit derselben Adresse mit; Sensoren
+          mit anderem Ziel behalten es. Hat das Gerät eine Abfrage, kann nur ein Admin die Adresse ändern. Die Gruppe ordnet das Gerät in der Liste und der
           Wandanzeige ein; Gruppen legst du unter „Gruppen ordnen“ an.
         </p>
         {fehler && (
