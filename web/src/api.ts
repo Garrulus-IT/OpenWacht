@@ -405,6 +405,10 @@ export interface Alarmkanal {
   gruppe?: string;
   anrufen: boolean;
   ueberwachen: boolean;
+  // 1.0.22: was der Kanal meldet
+  stufe: "alle" | "kritisch";
+  eingeschraenkt: boolean;
+  auswahl: { art: "gruppe" | "geraet"; id: string; name: string; mandant_id: string }[];
 }
 
 export interface Bereitschaft {

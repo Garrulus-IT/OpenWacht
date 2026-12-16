@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, type Bereitschaft, type Alarmkanal, type Alarmregeln, type KanalArt, type Mandant } from "./api";
 import { vor } from "./zeit";
 import { mandantName, rolleIn, type Bereich } from "./bereich";
+import { KanalAuswahl, auswahlText } from "./KanalAuswahl";
 
 // Anzeigezustand eines Kanals
 type Anzeige = "ok" | "crit" | "neu" | "pause";
@@ -147,6 +148,7 @@ export function Alarme({ bereich, melden }: Props) {
               onUmschalten={() => setOffen(offen === k.id ? "" : k.id)}
               admin={rolleIn(bereich, k.mandant_id) === "admin"}
               mandant={bereich.mehrere ? mandantName(bereich, k.mandant_id) : ""}
+              nachId={bereich.nachId}
               onBearbeiten={() => setFormular(k)}
               onGeaendert={laden}
               melden={melden}
@@ -436,6 +438,7 @@ function KanalZeile(props: {
   onUmschalten: () => void;
   admin: boolean;
   mandant: string;
+  nachId: Map<string, Mandant>;
   onBearbeiten: () => void;
   onGeaendert: () => void;
   melden: (e: unknown) => void;
@@ -444,6 +447,7 @@ function KanalZeile(props: {
   const a = anzeige(k);
   const [loeschen, setLoeschen] = useState(false);
   const [zustellung, setZustellung] = useState(false);
+  const [auswahl, setAuswahl] = useState(false);
   const [test, setTest] = useState<{ art: "laeuft" } | { art: "ok" } | { art: "fehler"; text: string } | null>(null);
   const detailId = `kanal-${k.id}`;
 
@@ -493,6 +497,8 @@ function KanalZeile(props: {
               {props.mandant && <span className="mandant-marke">{props.mandant}</span>}
               {ziel(k)}
               {k.auch_untermandanten ? " · mit Untermandanten" : ""}
+              {k.stufe === "kritisch" ? " · nur kritisch" : ""}
+              {k.eingeschraenkt ? " · ausgewählte Geräte" : ""}
             </span>
           </span>
         </span>
@@ -591,6 +597,14 @@ function KanalZeile(props: {
                   : "nur Sensoren und Hosts dieses Mandanten"}
               </dd>
             </div>
+            <div>
+              <dt>Stufe</dt>
+              <dd>{k.stufe === "kritisch" ? "nur kritische Probleme" : "Warnungen und Fehler"}</dd>
+            </div>
+            <div>
+              <dt>Geräte</dt>
+              <dd>{auswahlText(k)}</dd>
+            </div>
             {(k.typ === "mail" || k.typ === "sms") && (
               <div>
                 <dt>Sammeln</dt>
@@ -643,7 +657,18 @@ function KanalZeile(props: {
               melden={props.melden}
             />
           )}
-          {props.admin && !zustellung && (
+          {auswahl && (
+            <KanalAuswahl
+              k={k}
+              nachId={props.nachId}
+              onFertig={() => {
+                setAuswahl(false);
+                props.onGeaendert();
+              }}
+              melden={props.melden}
+            />
+          )}
+          {props.admin && !zustellung && !auswahl && (
             <div className="aktionen">
               {loeschen ? (
                 <div className="bestaetigung" role="alertdialog" aria-label="Kanal löschen">
@@ -667,6 +692,9 @@ function KanalZeile(props: {
                   </button>
                   <button className="knopf" onClick={() => setZustellung(true)}>
                     Bereitschaft und Eskalation
+                  </button>
+                  <button className="knopf" onClick={() => setAuswahl(true)}>
+                    Stufe und Geräte
                   </button>
                   <button className="knopf" onClick={() => aktion(() => api("PUT", `/api/v1/alarm-kanaele/${k.id}`, rumpf(k, !k.aktiv)))}>
                     {k.aktiv ? "Pausieren" : "Fortsetzen"}

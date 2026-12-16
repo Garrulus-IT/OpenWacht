@@ -90,6 +90,10 @@ type channelOut struct {
 	Gruppe        *string `json:"gruppe,omitempty"`
 	Anrufen       bool    `json:"anrufen"`
 	Ueberwachen   bool    `json:"ueberwachen"`
+	// Auswahl (1.0.22): Mindeststufe und Einschränkung auf Gruppen und Geräte
+	Stufe          string      `json:"stufe"`
+	Eingeschraenkt bool        `json:"eingeschraenkt"`
+	Auswahl        []scopeItem `json:"auswahl"`
 }
 
 type escalation struct {
@@ -191,7 +195,7 @@ func (s *Server) handleChannelList(w http.ResponseWriter, r *http.Request) {
 		rows, err := tx.Query(ctx, `SELECT id::text, tenant_id::text, name, kind, coalesce(server, ''), coalesce(topic, ''),
 				has_token, include_children, enabled, all_users, last_ok, last_error, last_error_at,
 				active_hours, escalate_after_min, escalate_channel_id::text, monthly_report,
-				sms_user, sms_pin, sms_target, sms_group, sms_ring, sms_watch, collect
+				sms_user, sms_pin, sms_target, sms_group, sms_ring, sms_watch, collect, min_status, scope_limited
 			FROM openwacht.alert_channels WHERE ($1 = '' OR tenant_id = $1::uuid) ORDER BY lower(name)`, filter)
 		if err != nil {
 			return 0, nil, err
@@ -203,7 +207,12 @@ func (s *Server) handleChannelList(w http.ResponseWriter, r *http.Request) {
 			err := row.Scan(&c.ID, &c.MandantID, &c.Name, &c.Typ, &c.Server, &c.Topic, &c.TokenGesetzt,
 				&c.Untermandanten, &c.Aktiv, &c.AlleBenutzer, &c.ZuletztOK, &c.Fehler, &c.FehlerAm,
 				&c.Bereitschaft, &after, &target, &c.Monatsbericht,
-				&c.SMSBenutzer, &c.Fingerabdruck, &c.EmpfaengerArt, &c.Gruppe, &c.Anrufen, &c.Ueberwachen, &c.Sammeln)
+				&c.SMSBenutzer, &c.Fingerabdruck, &c.EmpfaengerArt, &c.Gruppe, &c.Anrufen, &c.Ueberwachen, &c.Sammeln,
+				&c.Stufe, &c.Eingeschraenkt)
+			c.Stufe = map[string]string{alarm.Crit: stufeKritisch}[c.Stufe]
+			if c.Stufe == "" {
+				c.Stufe = stufeAlle
+			}
 			c.Sammeln = c.Sammeln && (c.Typ == kindMail || c.Typ == kindSMS)
 			if after != nil && target != nil {
 				c.Eskalation = &escalation{NachMinuten: *after, Kanal: *target}
@@ -216,6 +225,9 @@ func (s *Server) handleChannelList(w http.ResponseWriter, r *http.Request) {
 		}
 		if list == nil {
 			list = []channelOut{}
+		}
+		if err := loadScopes(ctx, tx, list); err != nil {
+			return 0, nil, err
 		}
 		// Empfänger der Mail-Kanäle; Benutzer, die der Aufrufer nicht sieht,
 		// erscheinen ohne Namen.
@@ -818,6 +830,11 @@ func (s *Server) alertRoundR(ctx context.Context) (sent, failed int, err error) 
 	}
 	// Alarmprotokoll abgleichen; bestätigte Alarme bekommen keine Erinnerung.
 	acked := s.syncAlarms(ctx, tx, now, maint)
+	// Kanäle „nur kritisch“ (1.0.22): Warnungen und „unbekannt“ gehen dort nicht hin.
+	critOnly, err := loadCritOnly(ctx, tx)
+	if err != nil {
+		return 0, 0, err
+	}
 
 	rows, err := tx.Query(ctx, `SELECT check_id::text, tenant_name, check_name, status, message, fails,
 		channel_id::text, coalesce(alerted, ''), alerted_at, fail_threshold FROM openwacht.alert_candidates()`)
@@ -827,6 +844,9 @@ func (s *Server) alertRoundR(ctx context.Context) (sent, failed int, err error) 
 	byChannel := map[string][]pending{}
 	var order []string
 	add := func(channel string, p pending) {
+		if critOnly[channel] && critOnlyBlocks(p.status) {
+			return
+		}
 		if _, seen := byChannel[channel]; !seen {
 			order = append(order, channel)
 		}

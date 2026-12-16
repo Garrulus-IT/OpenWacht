@@ -7523,3 +7523,21 @@ td > .kenn-marke:first-child {
     margin-left: 0;
   }
 }
+
+/* Auswahl eines Alarmkanals (1.0.22): Gruppen und Geräte nebeneinander, je mit eigener Rolle */
+.kanal-auswahl-listen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--a3, 0.75rem);
+}
+.kanal-auswahl-liste {
+  max-height: 22rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--linie, currentColor);
+  border-radius: 6px;
+}
+.kanal-auswahl-liste legend {
+  font-weight: 600;
+}

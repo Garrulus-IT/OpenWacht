@@ -622,6 +622,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("DELETE /api/v1/alarm-kanaele/{id}", protected(s.handleChannelDelete))
 	mux.Handle("POST /api/v1/alarm-kanaele/{id}/test", protected(s.handleChannelTest))
 	mux.Handle("PUT /api/v1/alarm-kanaele/{id}/zustellung", protected(s.handleChannelDelivery))
+	mux.Handle("PUT /api/v1/alarm-kanaele/{id}/auswahl", protected(s.handleChannelScope))
 	mux.Handle("GET /api/v1/berichte", protected(s.handleReport))
 	mux.Handle("GET /api/v1/berichte/pdf", protected(s.handleReportPDF))
 	mux.Handle("PUT /api/v1/mandanten/{id}/sla", protected(s.handleSLA))
