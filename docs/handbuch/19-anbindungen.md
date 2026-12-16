@@ -33,7 +33,7 @@ Für alle gilt:
 
 ## Abnahmestand
 
-Was davon an einem echten System lief und was nur gegen eine Attrappe in den Tests (Stand 1.0.21, 05.12.2026). „Nur
+Was davon an einem echten System lief und was nur gegen eine Attrappe in den Tests (Stand 1.0.22, 16.12.2026). „Nur
 gegen eine Attrappe“ heißt: Die Tests der Zentrale sprechen mit einem Nachbau der Schnittstelle, der so antwortet wie
 in der Dokumentation des Herstellers; ein echtes System dieser Art hat OpenWacht noch nicht abgefragt. „Ungeprüft“
 heißt: weder das eine noch das andere vollständig. Rückmeldungen dazu sind willkommen.
@@ -49,7 +49,9 @@ heißt: weder das eine noch das andere vollständig. Rückmeldungen dazu sind wi
 | Hyper-V, Docker (über den Agent) | nur gegen eine Attrappe | Tests des Agents |
 | Active Directory (LDAPS) | nur gegen eine Attrappe | OpenLDAP mit AD-ähnlichem Schema |
 | Anmeldung über OIDC | nur gegen eine Attrappe | Tests der Zentrale |
-| Mail, ntfy, Teams, SMS, Webhook | nur gegen eine Attrappe | Tests der Zentrale; Webhook gegen eine eigene Gegenstelle |
+| Mail | beim Betreiber im Einsatz (16.12.2026) | Alarm-Mails über das eigene Relay |
+| SMS (brevis.one) | Test-SMS an einem echten Gateway (16.12.2026) | Versand per POST und die Meldung bei fehlendem Recht „Zugriff auf die HTTP API“ (HTTP 403); Anruf, Gruppe und Umlaute ungeprüft |
+| ntfy, Teams, Webhook | nur gegen eine Attrappe | Tests der Zentrale; Webhook gegen eine eigene Gegenstelle |
 | SNMP v2c und v3 | gegen Net-SNMP geprüft (1.0.20, 05.12.2026) | v3 auch mit MD5/DES; Werte an Geräten über „OIDs auslesen“, siehe Vorlagensätze |
 | Vorlagensätze | 9 von 104 an Geräten gemessen | LANCOM, HP/Aruba, TP-Link Omada; die übrigen nach den MIBs der Hersteller |
 | Windows-Agent als MSI (Update) | am echten System geprüft (1.0.15, 30.11.2026) | beim Betreiber im Einsatz |

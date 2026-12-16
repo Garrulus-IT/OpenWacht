@@ -62,10 +62,13 @@ nur 100 Mbit/s; bei einem PC oder Access Point deutet es auf ein schlechtes Kabe
 seit wann der Port in seinem Zustand ist, wenn das Gerät den Zeitpunkt des letzten Wechsels meldet.
 
 **Neustart:** Die Laufzeit kommt aus `hrSystemUptime` (Laufzeit des Rechners); nur wenn ein Gerät sie nicht liefert,
-aus `sysUpTime`. Diese zählt nur den SNMP-Dienst und springt auch zurück, wenn nur er neu startet. Gemeldet wird ein
-Neustart (15 Minuten Warnung) nur, wenn das Gerät **davor mindestens 27 Stunden** lief. Geplante nächtliche Neustarts,
-etwa von Citrix-Workern oder Terminalservern, bleiben so still; ob ein geplanter Neustart ausgeblieben ist, prüft der
-Sensor „Neustart verpasst“. Dieselbe Grenze gilt für Proxmox, NetApp, XenServer und FRITZ!Box.
+aus `sysUpTime`. Diese zählt nur den SNMP-Dienst und springt auch zurück, wenn nur er neu startet. Erkannt wird ein
+Neustart nur, wenn das Gerät **davor mindestens 27 Stunden** lief; er steht dann als „Neustart erkannt vor …“ an der
+Abfrage. **Ab 1.0.22 ist ein Neustart kein Alarm mehr** (vorher 15 Minuten Warnung): kein gelber Zustand, keine Mail
+oder SMS. Ob ein geplanter Neustart ausgeblieben ist, prüft weiter der Sensor „Neustart verpasst“. Dieselbe Regel gilt
+für Proxmox, NetApp, XenServer und FRITZ!Box. Auch die Standard-Trap-Regeln für coldStart und warmStart schreiben den
+Trap nur noch ins Trap-Protokoll; vorhandene, unveränderte Standardregeln stellt das Update um (Migration 0084), eigene
+Regeln bleiben, wie sie sind.
 
 ![SNMP-Sensoren eines Switches](bilder/host-sensoren.webp)
 

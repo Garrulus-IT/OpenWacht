@@ -63,11 +63,13 @@ a PC or access point it points to a bad cable. The details also show since when 
 device reports the time of the last change.
 
 **Restart:** The uptime comes from `hrSystemUptime` (uptime of the computer); only if a device does not provide it, from
-`sysUpTime`. The latter only counts the SNMP service and also jumps back when only the service restarts. A restart
-(15 minutes warning) is only reported if the device had been running for **at least 27 hours before**. Planned nightly
-restarts, for example of Citrix workers or terminal servers, therefore stay silent; whether a planned restart was
-missed is checked by the sensor “Neustart verpasst” (restart missed). The same limit applies to Proxmox, NetApp,
-XenServer and FRITZ!Box.
+`sysUpTime`. The latter only counts the SNMP service and also jumps back when only the service restarts. A restart is
+only detected if the device had been running for **at least 27 hours before**; it is then shown as “Neustart erkannt
+vor …” (restart detected … ago) at the source. **From 1.0.22 a restart is no longer an alert** (before: a 15-minute
+warning): no yellow state, no mail or SMS. Whether a planned restart was missed is still checked by the sensor
+“Neustart verpasst” (restart missed). The same rule applies to Proxmox, NetApp, XenServer and FRITZ!Box. The default
+trap rules for coldStart and warmStart now only write the trap to the trap log; the update switches existing,
+unchanged default rules (migration 0084), custom rules stay as they are.
 
 ![SNMP sensors of a switch](../handbuch/bilder/host-sensoren.webp)
 

@@ -4,6 +4,33 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 
 ## Unveröffentlicht
 
+## 1.0.22
+
+- **Alarmkanal: Stufe und Geräte.** Je Kanal lässt sich einstellen, dass er nur kritische Probleme meldet und nur für
+  ausgewählte Gruppen (mit Untergruppen) und Geräte, z. B. SMS nur für die Core-Switches. Eskalationen an so einen Kanal
+  folgen der Auswahl; eine leer gewordene Auswahl meldet nichts statt alles. Neuer Knopf „Stufe und Geräte“ am Kanal,
+  Audit `alarmkanal.auswahl` ([Kapitel 8](handbuch/08-alarme-und-wartung.md#alarmkanäle), Migration 0083).
+- **Netz durchsuchen.** Admins geben unter Hosts einen Bereich an (höchstens /16, nur in den freigegebenen Netzen); die
+  Zentrale pingt jede Adresse und fragt mit einem SNMP-Zugangsprofil Name und Typ ab. Neue Geräte lassen sich mit einem
+  Klick anlegen, mit SNMP-Abfrage oder Ping-Sensor; bekannte Adressen erscheinen nicht. Ergebnisse nur im Speicher,
+  Audit `netz.durchsucht` ([Kapitel 4](handbuch/04-hosts.md#netz-durchsuchen), Migration 0087).
+- **Adresse gehört zum Gerät.** Gerät und Abfrage hatten bisher getrennte Adressen. Jetzt schreibt die Abfrage ihre
+  Adresse ins Gerät, und eine neue Adresse am Gerät zieht Abfrage und Sensoren mit derselben Adresse mit (Zugangsdaten
+  werden neu verschlüsselt; bei Geräten mit Abfrage nur durch Admins). Das Update gleicht vorhandene Geräte an die
+  Adresse ihrer Abfrage an (Migration 0085).
+- **Neustart ohne Alarm.** Ein erkannter Neustart erzeugt keine Warnung und keine Meldung mehr; er steht weiter als
+  „Neustart erkannt vor …“ an der Abfrage. Die Standard-Trap-Regeln für coldStart/warmStart schreiben nur noch ins
+  Trap-Protokoll; unveränderte vorhandene Regeln stellt das Update um (Migration 0084).
+- **Gerät löschen ohne Warten.** Ein Gerät mit großem Verlauf ist sofort weg; der Verlauf fällt danach im Hintergrund
+  in Portionen. Bisher lief das Löschen in derselben Anfrage und brach bei viel Verlauf mit „Die Zentrale ist nicht
+  erreichbar“ ab. Gilt ebenso für Sensoren, Agents und Abfragen; dazu Indizes für das Alarmprotokoll (Migration 0086).
+- **Schneller bei vielen Geräten.** Die großen Listen (Geräte, Sensoren, Checks, Abfragen, Alarme, Dashboard) kommen
+  gzip-komprimiert, bei 250 Geräten mit 2400 Sensoren etwa 260 KB statt 4,8 MB je Aktualisierung der Seite Hosts. Die
+  Seite Hosts ordnet Sensoren und Abfragen einmal je Gerät zu statt für jedes Gerät alle Listen zu durchsuchen.
+  Leistungsprobe `go test -tags leistung -run TestLeistung ./internal/zentrale`.
+- **SMS über brevis.one am echten Gateway geprüft** (Test-SMS, Meldung bei fehlendem API-Recht); Handbuch nennt die
+  Warteschlange des Gateways, wenn eine angenommene SMS nicht ankommt.
+
 ## 1.0.21
 
 Die Fassungen 1.0.15 bis 1.0.20 sind nie als Release erschienen; ihre Änderungen stehen hier mit der Nummer in Klammern.

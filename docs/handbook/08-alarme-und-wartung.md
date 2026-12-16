@@ -247,6 +247,20 @@ channel is disrupted, it catches up without others reporting twice.
 outside, events are collected and sent later); “unbestätigt nach N Minuten an Kanal X” (unacknowledged after N minutes to
 channel X).
 
+**Level and devices** (per channel, from 1.0.22): by default a channel reports warnings and errors of all devices. Under
+“Stufe und Geräte” (level and devices) it can be narrowed, e.g. SMS only for critical problems of the core switches:
+
+- **Level “Nur kritische Probleme” (critical problems only):** warnings (such as a disk 85 % full) and “unbekannt” (unknown) do not go out on this channel.
+  The all-clear for a reported critical problem does; if it only drops to a warning, the channel stays quiet until
+  everything is OK again.
+- **“Nur ausgewählte Gruppen und Geräte” (selected groups and devices only):** a group includes its subgroups and all devices in them, including ones added
+  later. A channel “mit Untermandanten” (with sub-tenants) can also select their groups and devices. If a selected group or device
+  disappears, the channel no longer reports it; if the selection is empty, it reports no devices at all rather than
+  suddenly all of them.
+- **Escalation** to a restricted channel follows its selection. Notices of the central server about itself (e.g. “SMS
+  gateway not reachable”) are not tied to a device and still go to all channels.
+- Admins of the channel may change this; every change is in the audit log (`alarmkanal.auswahl`).
+
 **Batching** (mail and SMS, per channel, on by default): the first event starts one minute; everything that comes in
 during this minute (alerts, all-clears, reminders) then goes out as **one** mail or SMS, worst first. A single event
 comes as a normal mail with graph. If a sensor is OK again within the minute, there is no message (it still appears in
@@ -321,6 +335,10 @@ events of one run come in one SMS: `OpenWacht: 3 Meldungen. KRIT nas-01 - Platte
 | 401 | user or password wrong | re-enter the password on the channel |
 | 403 | the user lacks the right “Zugriff auf die HTTP API” | grant the right on the gateway |
 | 408 | timeout while sending | check mobile network at the gateway |
+
+“Test-SMS gesendet” (test SMS sent) means the gateway accepted the SMS. If it does not arrive, it is usually stuck in the **gateway's
+queue** (shown there under “Nachrichten Status”). Then check mobile service, SIM card (blocked, PIN, credit) and signal
+at the gateway; OpenWacht cannot see that.
 
 If an SMS only reaches part of the recipients, it counts as reported (otherwise the others would get it twice), and the
 channel shows “1 von 3 Empfängern nicht erreicht …” (1 of 3 recipients not reached).

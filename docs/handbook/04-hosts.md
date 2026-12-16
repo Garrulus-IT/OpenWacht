@@ -39,6 +39,29 @@ Further sources in a device’s action menu (admins only): **Proxmox**, **vCente
 described in [chapter 19](19-anbindungen.md). There is one of these polling sources per device. If an agent also runs
 on a Proxmox host, these are two devices (for example `pve-01` with agent and `pve-01 (Proxmox)`).
 
+**Address of a device** (from 1.0.22): the address belongs to the device. A source (SNMP, Proxmox, vCenter, …) writes
+its address into the device when it is created or changed. If the address of the device changes, the source and all
+sensors with the same address follow; sensors with another target keep it. If the device has a source, only an admin
+may change the address (the credentials are re-encrypted for it). On update, every device with a source takes over its
+address (migration 0085).
+
+## Scanning a network
+
+From 1.0.22, admins only: **Hosts → Netz durchsuchen** (scan network). Enter a range (e.g. `10.64.13.0/24`, at most
+`/16`) and optionally an SNMP credential profile ([chapter 6](06-snmp.md)). The central server pings every address (64
+at a time), looks up the DNS name and, with the profile, asks via SNMP for name, description, location and type
+(`sysObjectID`), also for devices that do not answer ping. The list only shows addresses that do not belong to a device
+yet; name and group can be adjusted first. **Zum Monitoring hinzufügen** (add to monitoring) creates one device per
+row: with an SNMP answer with an SNMP source using the profile, otherwise with a ping sensor. Apply template sets
+afterwards as usual.
+
+- Only ranges within the allowed networks of the installation and the tenant are accepted; the central server connects
+  nowhere else. Networks only a collector reaches are not scanned.
+- One scan runs per person. The result stays in the central server’s memory for one hour and never in the database;
+  every scan is in the audit log (`netz.durchsucht`).
+- A `/16` takes a few minutes depending on the network (every silent address waits one second for ping and, with a
+  profile, up to three seconds for SNMP).
+
 ## Editing several devices
 
 **Mehrere bearbeiten** (edit several; from 1.0.12, for operators and admins) shows the devices as tiles to mark, with a

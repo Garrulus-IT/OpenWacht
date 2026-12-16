@@ -33,7 +33,7 @@ For all of them:
 
 ## Acceptance status
 
-What of this ran against a real system and what only against a mock in the tests (as of 1.0.21, 5 December 2026).
+What of this ran against a real system and what only against a mock in the tests (as of 1.0.22, 16 December 2026).
 “Only against a mock” means: the central server’s tests talk to a replica of the interface that answers as the
 manufacturer’s documentation says; OpenWacht has not yet queried a real system of this kind. “Not verified” means:
 neither of the two completely. Feedback is welcome.
@@ -49,7 +49,9 @@ neither of the two completely. Feedback is welcome.
 | Hyper-V, Docker (via the agent) | only against a mock | agent tests |
 | Active Directory (LDAPS) | only against a mock | OpenLDAP with an AD-like schema |
 | Sign-in via OIDC | only against a mock | central server tests |
-| Mail, ntfy, Teams, SMS, webhook | only against a mock | central server tests; webhook against its own receiver |
+| Mail | in use at the operator (16 December 2026) | alert mails via the operator's own relay |
+| SMS (brevis.one) | test SMS through a real gateway (16 December 2026) | sending via POST and the message for a missing "HTTP API access" right (HTTP 403); call, group and umlauts unchecked |
+| ntfy, Teams, webhook | only against a mock | central server tests; webhook against its own receiver |
 | SNMP v2c and v3 | verified against Net-SNMP (1.0.20, 5 Dec 2026) | v3 also with MD5/DES; values on devices via “OIDs auslesen” (read OIDs), see template sets |
 | Template sets | 9 of 104 measured on devices | LANCOM, HP/Aruba, TP-Link Omada; the others from the manufacturers’ MIBs |
 | Windows agent as MSI (update) | verified on a real system (1.0.15, 30 Nov 2026) | in use at the operator |

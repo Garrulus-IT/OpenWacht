@@ -5,6 +5,35 @@ in German with a translation in brackets. Links point to the [English handbook](
 
 ## Unreleased
 
+## 1.0.22
+
+- **Alert channel: level and devices.** Per channel you can set that it reports only critical problems and only for
+  selected groups (with subgroups) and devices, e.g. SMS only for the core switches. Escalations to such a channel
+  follow the selection; a selection that became empty reports nothing rather than everything. New button “Stufe und
+  Geräte” (level and devices) on the channel, audit `alarmkanal.auswahl`
+  ([chapter 8](handbook/08-alarme-und-wartung.md#alert-channels), migration 0083).
+- **Scanning a network.** Under Hosts, admins enter a range (at most /16, only within the allowed networks); the central
+  server pings every address and asks for name and type with an SNMP credential profile. New devices can be created
+  with one click, with an SNMP source or a ping sensor; known addresses do not appear. Results only in memory, audit
+  `netz.durchsucht` ([chapter 4](handbook/04-hosts.md#scanning-a-network), migration 0087).
+- **The address belongs to the device.** Device and source used to have separate addresses. Now the source writes its
+  address into the device, and a new address on the device moves the source and sensors with the same address along
+  (credentials are re-encrypted; for devices with a source only by admins). The update aligns existing devices with the
+  address of their source (migration 0085).
+- **Restart without an alert.** A detected restart no longer raises a warning or a message; it is still shown as
+  “Neustart erkannt vor …” (restart detected … ago) at the source. The default trap rules for coldStart/warmStart only
+  write to the trap log; the update switches unchanged existing rules (migration 0084).
+- **Deleting a device without waiting.** A device with a large history is gone at once; the history is then deleted in
+  the background in batches. Previously deletion ran in the same request and, with a lot of history, aborted with “Die
+  Zentrale ist nicht erreichbar” (central server not reachable). The same applies to sensors, agents and sources; plus
+  indexes for the alert log (migration 0086).
+- **Faster with many devices.** The large lists (devices, sensors, checks, sources, alerts, dashboard) are sent
+  gzip-compressed, with 250 devices and 2400 sensors about 260 KB instead of 4.8 MB per refresh of the Hosts page. The
+  Hosts page assigns sensors and sources once per device instead of searching all lists for every device. Performance
+  probe `go test -tags leistung -run TestLeistung ./internal/zentrale`.
+- **SMS via brevis.one checked against a real gateway** (test SMS, message for a missing API right); the handbook names
+  the gateway’s queue when an accepted SMS does not arrive.
+
 ## 1.0.21
 
 Versions 1.0.15 to 1.0.20 were never published as a release; their changes are listed here with the number in brackets.

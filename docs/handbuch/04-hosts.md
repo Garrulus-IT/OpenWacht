@@ -38,6 +38,28 @@ Weitere Quellen im Aktionsmenü eines Geräts (nur Admins): **Proxmox**, **vCent
 Quelle stehen in [Kapitel 19](19-anbindungen.md). Je Gerät gibt es eine dieser Abfragequellen. Läuft auf einem Proxmox-Host auch
 ein Agent, sind das zwei Geräte (z. B. `pve-01` mit Agent und `pve-01 (Proxmox)`).
 
+**Adresse am Gerät** (ab 1.0.22): Die Adresse gehört zum Gerät. Eine Abfrage (SNMP, Proxmox, vCenter, …) schreibt
+ihre Adresse beim Anlegen und Ändern ins Gerät. Ändert sich die Adresse am Gerät, ziehen die Abfrage und alle Sensoren
+mit derselben Adresse mit; Sensoren mit anderem Ziel behalten es. Hat das Gerät eine Abfrage, darf nur ein Admin die
+Adresse ändern (die Zugangsdaten werden dafür neu verschlüsselt). Beim Update übernimmt jedes Gerät mit Abfrage deren
+Adresse (Migration 0085).
+
+## Netz durchsuchen
+
+Ab 1.0.22, nur für Admins: **Hosts → Netz durchsuchen**. Einen Bereich angeben (z. B. `10.64.13.0/24`, höchstens
+`/16`) und optional ein SNMP-Zugangsprofil ([Kapitel 6](06-snmp.md)). Die Zentrale pingt jede Adresse (64 gleichzeitig),
+fragt den DNS-Namen ab und mit dem Profil per SNMP Name, Beschreibung, Standort und Typ (`sysObjectID`), auch bei
+Geräten, die keinen Ping beantworten. Die Liste zeigt nur Adressen, die noch keinem Gerät gehören; Name und Gruppe
+lassen sich vorher anpassen. **Zum Monitoring hinzufügen** legt je Zeile ein Gerät an: mit SNMP-Antwort mit
+SNMP-Abfrage über das Profil, sonst mit einem Ping-Sensor. Vorlagensätze danach wie gewohnt anwenden.
+
+- Erlaubt sind nur Bereiche in den freigegebenen Netzen der Installation und des Mandanten; die Zentrale verbindet sich
+  nirgends sonst hin. Netze, die nur ein Sammler erreicht, durchsucht sie nicht.
+- Je Person läuft eine Suche. Das Ergebnis liegt eine Stunde im Speicher der Zentrale und nie in der Datenbank; jede
+  Suche steht im Audit-Log (`netz.durchsucht`).
+- Eine `/16` dauert je nach Netz einige Minuten (jede stumme Adresse wartet eine Sekunde auf Ping und mit Profil bis zu
+  drei Sekunden auf SNMP).
+
 ## Mehrere Geräte bearbeiten
 
 **Mehrere bearbeiten** (ab 1.0.12, für Operatoren und Admins) zeigt die Geräte als Kacheln zum Markieren, mit Filter

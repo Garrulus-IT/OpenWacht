@@ -243,6 +243,20 @@ ein Kanal gestört, holt er nach, ohne dass andere doppelt melden.
 **Bereitschaft und Eskalation** (je Kanal): Wochentage und Uhrzeit, zu denen der Kanal meldet (Zeitzone der
 Installation; außerhalb wird gesammelt und nachgeholt); „unbestätigt nach N Minuten an Kanal X“.
 
+**Stufe und Geräte** (je Kanal, ab 1.0.22): Ein Kanal meldet ab Werk Warnungen und Fehler aller Geräte. Unter „Stufe
+und Geräte“ lässt er sich einschränken, z. B. SMS nur bei kritischen Problemen der Core-Switches:
+
+- **Stufe „Nur kritische Probleme“:** Warnungen (etwa Platte zu 85 % voll) und „unbekannt“ gehen nicht über diesen
+  Kanal. Die Entwarnung zu einem gemeldeten kritischen Problem kommt; wird es nur zur Warnung, schweigt der Kanal, bis
+  alles wieder OK ist.
+- **Nur ausgewählte Gruppen und Geräte:** Eine Gruppe schließt ihre Untergruppen und alle Geräte darin ein, auch
+  später hinzugefügte. Bei einem Kanal „mit Untermandanten“ lassen sich auch deren Gruppen und Geräte wählen.
+  Verschwindet eine gewählte Gruppe oder ein Gerät, meldet der Kanal dafür nichts mehr; ist die Auswahl ganz leer,
+  meldet er gar keine Geräte, statt plötzlich alle.
+- Die **Eskalation** an einen eingeschränkten Kanal folgt seiner Auswahl. Hinweise der Zentrale über sich selbst (z. B.
+  „SMS-Gateway nicht erreichbar“) hängen an keinem Gerät und gehen weiter an alle Kanäle.
+- Ändern dürfen das Admins des Kanals; jede Änderung steht im Audit-Log (`alarmkanal.auswahl`).
+
 **Sammeln** (Mail und SMS, je Kanal, ab Werk an): Das erste Ereignis startet eine Minute; alles, was in dieser Minute
 dazukommt (Alarme, Entwarnungen, Erinnerungen), geht danach als **eine** Mail bzw. SMS hinaus, schlimmste zuerst. Ein
 einzelnes Ereignis kommt als normale Mail mit Graph. Ist ein Sensor innerhalb der Minute wieder OK, gibt es keine
@@ -315,6 +329,10 @@ Ereignisse eines Durchlaufs kommen in einer SMS: `OpenWacht: 3 Meldungen. KRIT n
 | 401 | Benutzer oder Passwort falsch | Passwort am Kanal neu eingeben |
 | 403 | Der Benutzer hat nicht das Recht „Zugriff auf die HTTP API“ | Recht auf dem Gateway vergeben |
 | 408 | Zeitüberschreitung beim Versand | Mobilfunk am Gateway prüfen |
+
+„Test-SMS gesendet“ heißt: Das Gateway hat die SMS angenommen. Kommt sie nicht an, liegt sie meist in der
+**Warteschlange des Gateways** (dort unter „Nachrichten Status“). Dann Mobilfunk, SIM-Karte (gesperrt, PIN, Guthaben)
+und Signal am Gateway prüfen; OpenWacht sieht das nicht.
 
 Erreicht eine SMS nur einen Teil der Empfänger, gilt sie als gemeldet (sonst bekämen die anderen sie doppelt), und der
 Kanal zeigt „1 von 3 Empfängern nicht erreicht …“.
