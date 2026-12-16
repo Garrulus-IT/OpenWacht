@@ -28,6 +28,8 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
   gzip-komprimiert, bei 250 Geräten mit 2400 Sensoren etwa 260 KB statt 4,8 MB je Aktualisierung der Seite Hosts. Die
   Seite Hosts ordnet Sensoren und Abfragen einmal je Gerät zu statt für jedes Gerät alle Listen zu durchsuchen.
   Leistungsprobe `go test -tags leistung -run TestLeistung ./internal/zentrale`.
+- **Go 1.27.5.** Behebt sechs Schwachstellen der Standardbibliothek (u. a. `net/http`, `encoding/json`), die
+  `govulncheck` für 1.27.4 meldet.
 - **SMS über brevis.one am echten Gateway geprüft** (Test-SMS, Meldung bei fehlendem API-Recht); Handbuch nennt die
   Warteschlange des Gateways, wenn eine angenommene SMS nicht ankommt.
 

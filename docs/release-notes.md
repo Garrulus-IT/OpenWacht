@@ -31,6 +31,8 @@ in German with a translation in brackets. Links point to the [English handbook](
   gzip-compressed, with 250 devices and 2400 sensors about 260 KB instead of 4.8 MB per refresh of the Hosts page. The
   Hosts page assigns sensors and sources once per device instead of searching all lists for every device. Performance
   probe `go test -tags leistung -run TestLeistung ./internal/zentrale`.
+- **Go 1.27.5.** Fixes six vulnerabilities in the standard library (including `net/http`, `encoding/json`) that
+  `govulncheck` reports for 1.27.4.
 - **SMS via brevis.one checked against a real gateway** (test SMS, message for a missing API right); the handbook names
   the gateway’s queue when an accepted SMS does not arrive.
 
