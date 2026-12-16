@@ -299,6 +299,7 @@ type Server struct {
 	snmp              *snmp.Client
 	snmpProbeLimit    perKeyLimit
 	auslesen          auslesenSpeicher
+	suche             sucheSpeicher // 1.0.22: Netz durchsuchen
 	// Sammler: Abruf der Geräteliste je Agent, Ergebnisse je Quelle
 	collectorListLimit   perKeyLimit
 	collectorResultLimit perKeyLimit
@@ -625,6 +626,9 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /api/v1/alarm-kanaele/{id}/test", protected(s.handleChannelTest))
 	mux.Handle("PUT /api/v1/alarm-kanaele/{id}/zustellung", protected(s.handleChannelDelivery))
 	mux.Handle("PUT /api/v1/alarm-kanaele/{id}/auswahl", protected(s.handleChannelScope))
+	mux.Handle("POST /api/v1/mandanten/{id}/netzsuche", protected(s.handleSucheStart))
+	mux.Handle("GET /api/v1/netzsuche/{auftrag}", compressed(protected(s.handleSucheStand)))
+	mux.Handle("DELETE /api/v1/netzsuche/{auftrag}", protected(s.handleSucheAbbrechen))
 	mux.Handle("GET /api/v1/berichte", protected(s.handleReport))
 	mux.Handle("GET /api/v1/berichte/pdf", protected(s.handleReportPDF))
 	mux.Handle("PUT /api/v1/mandanten/{id}/sla", protected(s.handleSLA))

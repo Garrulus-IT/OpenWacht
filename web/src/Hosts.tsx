@@ -14,6 +14,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { api, type Agent, type AgentToken, type Check, type Geraet, type Gruppe, type Mandant, type Messwerte, type Sammler, type Sensor, type Snmp } from "./api";
 import { GruppeAuswahl, GruppenOrdnen, kinder, nachId, optionen, pfad } from "./Gruppen";
+import { NetzSuche } from "./NetzSuche";
 import { Mehrfach } from "./Mehrfach";
 import { HostVerlauf } from "./Verlauf";
 import { GeraetSensoren, useSparklines } from "./Sparkline";
@@ -158,7 +159,7 @@ export function Hosts({ bereich, geraet, ansicht, onOeffnen, onAnsicht, onKrume,
   const [netze, setNetze] = useState<string[]>([]);
   const [sammler, setSammler] = useState<Sammler[]>([]);
   const [jetzt, setJetzt] = useState(Date.now());
-  const [hinzufuegen, setHinzufuegen] = useState<"" | "host" | "mehrere" | "import">("");
+  const [hinzufuegen, setHinzufuegen] = useState<"" | "host" | "mehrere" | "import" | "suche">("");
   const [ordnen, setOrdnen] = useState(false);
   // mehrere Geräte zusammen bearbeiten (1.0.12)
   const [mehrfach, setMehrfach] = useState(false);
@@ -324,6 +325,11 @@ export function Hosts({ bereich, geraet, ansicht, onOeffnen, onAnsicht, onKrume,
                 Importieren
               </button>
             )}
+            {rolleIn(bereich, mandant.id) === "admin" && (
+              <button className="knopf" onClick={() => setHinzufuegen("suche")}>
+                Netz durchsuchen
+              </button>
+            )}
             {darf && (
               <button className="knopf knopf-haupt" onClick={() => setHinzufuegen("host")}>
                 Host hinzufügen
@@ -345,6 +351,17 @@ export function Hosts({ bereich, geraet, ansicht, onOeffnen, onAnsicht, onKrume,
             setHinzufuegen("");
             void laden();
             if (neu) onOeffnen(neu);
+          }}
+          melden={melden}
+        />
+      )}
+      {hinzufuegen === "suche" && (
+        <NetzSuche
+          mandant={mandant}
+          gruppen={daten?.gruppen ?? []}
+          onSchliessen={(angelegt) => {
+            setHinzufuegen("");
+            if (angelegt) void laden();
           }}
           melden={melden}
         />
