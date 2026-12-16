@@ -755,6 +755,18 @@ async function seiten(page: Page, api: Api, demo: Demo, geheimnis: string) {
   await page.getByRole("button", { name: "Gruppen ordnen" }).click();
   await foto(page, "gruppen");
 
+  // 1.0.22: Netz durchsuchen (nur Ping; die SNMP-Gegenstellen laufen nicht auf Port 161)
+  if (gewollt("netzsuche")) {
+    await gehe(page, "/hosts");
+    await page.getByRole("button", { name: "Netz durchsuchen" }).click();
+    const teil = page.locator("section").filter({ hasText: "Netz durchsuchen" }).last();
+    await teil.getByLabel(/Bereich/).fill("127.0.20.0/28");
+    await teil.getByRole("button", { name: "Suche starten" }).click();
+    await teil.getByText(/fertig/).waitFor({ timeout: 60_000 });
+    await foto(page, "netzsuche", { element: teil });
+    await teil.getByRole("button", { name: "Schließen" }).click();
+  }
+
   // Schnellsuche (1.0.6): Strg+K, Suchbegriff über Geräte und Sensoren
   if (gewollt("schnellsuche")) {
     await gehe(page, "/");
@@ -1023,6 +1035,19 @@ async function sms(page: Page) {
   await zeile.getByRole("button", { name: "Test senden" }).click();
   await zeile.getByText("Test-SMS gesendet").waitFor();
   await foto(page, "alarmkanal-sms-test", { element: zeile });
+  // 1.0.22: Stufe und Geräte. SMS nur kritisch und nur für die erste Gruppe.
+  if (gewollt("alarmkanal-auswahl")) {
+    await zeile.getByRole("button", { name: "Stufe und Geräte" }).click();
+    const form = page.locator("form").filter({ hasText: "Nur kritische Probleme" });
+    await form.getByLabel(/Nur kritische Probleme/).check();
+    await form.getByLabel("Nur ausgewählte Gruppen und Geräte").check();
+    await form.locator(".kanal-auswahl-liste").first().getByRole("checkbox").first().check();
+    await page.setViewportSize({ width: 1280, height: 1600 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await foto(page, "alarmkanal-auswahl", { element: form });
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await form.getByRole("button", { name: "Abbrechen" }).click(); // nur zeigen, die übrigen Bilder bleiben wie bisher
+  }
 }
 
 // 1.0.17: eingebaute Vorlage „Ping mit Verlust“ für den Mandanten anpassen
