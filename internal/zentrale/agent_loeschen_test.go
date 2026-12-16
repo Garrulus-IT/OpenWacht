@@ -5,6 +5,7 @@ package zentrale
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -52,6 +53,10 @@ func TestAgentLoeschen(t *testing.T) {
 
 	if c := count(`SELECT count(*) FROM openwacht.agents WHERE id = $1`); c != 0 {
 		t.Errorf("Agent noch da: %d", c)
+	}
+	// Der Verlauf fällt im Hintergrund (1.0.22).
+	if _, err := vServer.PurgeHistory(ctx, time.Minute); err != nil {
+		t.Fatal(err)
 	}
 	if c := count(`SELECT count(*) FROM openwacht.metrics_host_raw WHERE agent_id = $1`); c != 0 {
 		t.Errorf("Verlauf noch da: %d", c)

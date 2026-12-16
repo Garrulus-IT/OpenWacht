@@ -189,9 +189,12 @@ func TestVerlaufCheck(t *testing.T) {
 	if mine != 5+3 {
 		t.Errorf("Verlaufszeilen mit Mandant Fertigung: %d, erwartet 8", mine)
 	}
-	// Löschen nimmt den Verlauf mit (Fremdschlüssel, obwohl die Anwendung
-	// in den Verlaufstabellen nichts löschen darf).
+	// Löschen nimmt den Verlauf mit, seit 1.0.22 im Hintergrund (die
+	// Anwendung darf in den Verlaufstabellen selbst nichts löschen).
 	expectStatus(t, "löschen", as(t, "v_fw").do("DELETE", "/api/v1/checks/"+id, nil), 204)
+	if _, err := vServer.PurgeHistory(ctx, time.Minute); err != nil {
+		t.Fatal(err)
+	}
 	var left int
 	owner.QueryRow(ctx, `SELECT (SELECT count(*) FROM openwacht.metrics_check_raw WHERE check_id = $1)
 		+ (SELECT count(*) FROM openwacht.check_transitions WHERE check_id = $1)`, id).Scan(&left)

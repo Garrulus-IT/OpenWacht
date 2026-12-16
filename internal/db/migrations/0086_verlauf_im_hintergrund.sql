@@ -48,11 +48,14 @@ CREATE INDEX alarms_agent_id ON openwacht.alarms (agent_id) WHERE agent_id IS NO
 CREATE INDEX alarms_snmp_id ON openwacht.alarms (snmp_id) WHERE snmp_id IS NOT NULL;
 
 CREATE TABLE openwacht.history_purge (
-    kind      text NOT NULL CHECK (kind IN ('agent', 'check', 'snmp')),
-    id        uuid NOT NULL,
-    queued_at timestamptz NOT NULL DEFAULT now(),
+    kind       text NOT NULL CHECK (kind IN ('agent', 'check', 'snmp')),
+    id         uuid NOT NULL,
+    queued_at  timestamptz NOT NULL DEFAULT now(),
+    -- zuletzt ohne Fund geprüft (NULL = noch Verlauf da oder nie geprüft)
+    checked_at timestamptz,
     PRIMARY KEY (kind, id)
 );
+CREATE INDEX history_purge_checked ON openwacht.history_purge (checked_at NULLS FIRST, queued_at);
 -- Nur die Zentrale über die Funktionen unten; die Anwendung sieht nichts.
 REVOKE ALL ON openwacht.history_purge FROM openwacht_app;
 
@@ -61,7 +64,7 @@ CREATE FUNCTION openwacht.history_purge_queue() RETURNS trigger
 BEGIN
     INSERT INTO openwacht.history_purge (kind, id)
     SELECT TG_ARGV[0], o.id FROM old_rows o
-    ON CONFLICT (kind, id) DO UPDATE SET queued_at = now();
+    ON CONFLICT (kind, id) DO UPDATE SET queued_at = now(), checked_at = NULL;
     RETURN NULL;
 END
 $$;
@@ -73,23 +76,27 @@ CREATE TRIGGER checks_history_purge AFTER DELETE ON openwacht.checks
 CREATE TRIGGER snmp_sources_history_purge AFTER DELETE ON openwacht.snmp_sources
     REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION openwacht.history_purge_queue('snmp');
 
--- Ein Schritt: je Eintrag und Tabelle höchstens p_limit Zeilen. Liefert die
--- Zahl gelöschter Zeilen; 0 heißt fertig. Ein Eintrag fällt aus der
--- Warteschlange, wenn ein Schritt bei ihm nichts mehr fand und er älter als
--- p_grace ist.
-CREATE FUNCTION openwacht.history_purge_step(p_limit integer, p_grace interval)
-    RETURNS bigint
+-- Ein Schritt: höchstens 50 Einträge, die noch Verlauf haben oder länger als
+-- p_recheck nicht geprüft wurden; je Eintrag und Tabelle höchstens p_limit
+-- Zeilen. Ein Eintrag ohne Fund bekommt checked_at und kommt erst nach
+-- p_recheck wieder dran; ist er älter als p_grace, fällt er heraus. Liefert
+-- gelöschte Zeilen und bearbeitete Einträge; 0 Einträge heißt: für jetzt fertig.
+CREATE FUNCTION openwacht.history_purge_step(p_limit integer, p_grace interval, p_recheck interval)
+    RETURNS TABLE (deleted bigint, processed integer)
     LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, openwacht AS $$
 DECLARE
     q       record;
     t       text;
     n       bigint;
     found   bigint;
-    total   bigint := 0;
     tables  text[];
     col     text;
 BEGIN
-    FOR q IN SELECT h.kind, h.id, h.queued_at FROM openwacht.history_purge h ORDER BY h.queued_at LIMIT 50 LOOP
+    deleted := 0;
+    processed := 0;
+    FOR q IN SELECT h.kind, h.id, h.queued_at FROM openwacht.history_purge h
+              WHERE h.checked_at IS NULL OR h.checked_at < now() - p_recheck
+              ORDER BY h.checked_at NULLS FIRST, h.queued_at LIMIT 50 LOOP
         CASE q.kind
             WHEN 'check' THEN
                 tables := ARRAY['metrics_check_raw', 'metrics_check_5m', 'metrics_check_1h', 'check_transitions'];
@@ -109,16 +116,21 @@ BEGIN
             GET DIAGNOSTICS n = ROW_COUNT;
             found := found + n;
         END LOOP;
-        total := total + found;
-        IF found = 0 AND q.queued_at < now() - p_grace THEN
-            DELETE FROM openwacht.history_purge h WHERE h.kind = q.kind AND h.id = q.id AND h.queued_at = q.queued_at;
+        deleted := deleted + found;
+        processed := processed + 1;
+        IF found = 0 THEN
+            IF q.queued_at < now() - p_grace THEN
+                DELETE FROM openwacht.history_purge h WHERE h.kind = q.kind AND h.id = q.id AND h.queued_at = q.queued_at;
+            ELSE
+                UPDATE openwacht.history_purge h SET checked_at = clock_timestamp() WHERE h.kind = q.kind AND h.id = q.id;
+            END IF;
         END IF;
     END LOOP;
-    RETURN total;
+    RETURN NEXT;
 END
 $$;
-REVOKE ALL ON FUNCTION openwacht.history_purge_step(integer, interval) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION openwacht.history_purge_step(integer, interval) TO openwacht_app;
+REVOKE ALL ON FUNCTION openwacht.history_purge_step(integer, interval, interval) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION openwacht.history_purge_step(integer, interval, interval) TO openwacht_app;
 
 -- Zahl der wartenden Einträge (Selbstüberwachung, Tests).
 CREATE FUNCTION openwacht.history_purge_pending() RETURNS bigint

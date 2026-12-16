@@ -39,15 +39,16 @@ func TestSucheBereich(t *testing.T) {
 	}
 }
 
-// Ende zu Ende: Suche über die API, SNMP-Gegenstelle auf 127.0.0.1, Rechte,
+// Ende zu Ende: Suche über die API, SNMP-Gegenstelle auf 127.0.0.2, Rechte,
 // bekannte Geräte fallen heraus, Audit.
 func TestNetzsuche(t *testing.T) {
 	if b, _ := os.ReadFile("/proc/sys/net/ipv4/ping_group_range"); strings.HasPrefix(string(b), "1\t0") {
 		t.Log("Ping ohne Root gesperrt: Ping antwortet nicht, SNMP schon")
 	}
 	ctx := context.Background()
-	s, srv := settingsServer(t, Config{CheckNetworks: []netip.Prefix{netip.MustParsePrefix("127.0.0.1/32")}})
-	agent := snmptest.New(t, testCommunity)
+	// 127.0.0.2: Andere Tests legen Geräte mit 127.0.0.1 an.
+	s, srv := settingsServer(t, Config{CheckNetworks: []netip.Prefix{netip.MustParsePrefix("127.0.0.2/32")}})
+	agent := snmptest.NewOn(t, "127.0.0.2:0", testCommunity)
 	old := sucheSNMPPort
 	sucheSNMPPort = int(agent.Port())
 	t.Cleanup(func() { sucheSNMPPort = old })
@@ -67,10 +68,10 @@ func TestNetzsuche(t *testing.T) {
 	fw := loginOn(t, srv, "v_fw")
 	lz := loginOn(t, srv, "v_lz")
 	path := "/api/v1/mandanten/" + ids["Fertigung"] + "/netzsuche"
-	expectStatus(t, "Leser", lz.do("POST", "/api/v1/mandanten/"+ids["Lager Nord"]+"/netzsuche", map[string]any{"bereich": "127.0.0.1"}), 403)
-	expectStatus(t, "fremder Mandant", fw.do("POST", "/api/v1/mandanten/"+ids["Organisation"]+"/netzsuche", map[string]any{"bereich": "127.0.0.1"}), 403)
+	expectStatus(t, "Leser", lz.do("POST", "/api/v1/mandanten/"+ids["Lager Nord"]+"/netzsuche", map[string]any{"bereich": "127.0.0.2"}), 403)
+	expectStatus(t, "fremder Mandant", fw.do("POST", "/api/v1/mandanten/"+ids["Organisation"]+"/netzsuche", map[string]any{"bereich": "127.0.0.2"}), 403)
 	expectStatus(t, "nicht freigegeben", fw.do("POST", path, map[string]any{"bereich": "10.0.0.0/24"}), 400)
-	r := fw.do("POST", path, map[string]any{"bereich": "127.0.0.1", "profil": profile})
+	r := fw.do("POST", path, map[string]any{"bereich": "127.0.0.2", "profil": profile})
 	expectStatus(t, "Suche", r, 202)
 	job := r.body["auftrag"].(string)
 	var st response
@@ -89,7 +90,7 @@ func TestNetzsuche(t *testing.T) {
 		t.Fatalf("Funde: %s", st.raw)
 	}
 	f := funde[0].(map[string]any)
-	if f["adresse"] != "127.0.0.1" || f["snmp"] != true || f["snmp_name"] == "" || f["objekt_id"] == "" {
+	if f["adresse"] != "127.0.0.2" || f["snmp"] != true || f["snmp_name"] == "" || f["objekt_id"] == "" {
 		t.Errorf("Fund: %v", f)
 	}
 	if b, _ := os.ReadFile("/proc/sys/net/ipv4/ping_group_range"); !strings.HasPrefix(string(b), "1\t0") && f["ping"] != true {
@@ -99,7 +100,7 @@ func TestNetzsuche(t *testing.T) {
 
 	// Bekanntes Gerät fällt heraus.
 	var dev string
-	owner.QueryRow(ctx, `INSERT INTO openwacht.devices (tenant_id, name, address) VALUES ($1, 'schon da', '127.0.0.1') RETURNING id::text`,
+	owner.QueryRow(ctx, `INSERT INTO openwacht.devices (tenant_id, name, address) VALUES ($1, 'schon da', '127.0.0.2') RETURNING id::text`,
 		ids["Organisation"]).Scan(&dev)
 	t.Cleanup(func() { owner.Exec(ctx, `DELETE FROM openwacht.devices WHERE id = $1`, dev) })
 	// Organisation sieht v_fw nicht: bleibt in der Liste (keine fremden Geräte verraten)
@@ -108,7 +109,7 @@ func TestNetzsuche(t *testing.T) {
 	}
 	owner.Exec(ctx, `UPDATE openwacht.devices SET address = NULL WHERE id = $1`, dev)
 	var own string
-	owner.QueryRow(ctx, `INSERT INTO openwacht.devices (tenant_id, name, address) VALUES ($1, 'eigenes', '127.0.0.1') RETURNING id::text`,
+	owner.QueryRow(ctx, `INSERT INTO openwacht.devices (tenant_id, name, address) VALUES ($1, 'eigenes', '127.0.0.2') RETURNING id::text`,
 		ids["Fertigung"]).Scan(&own)
 	t.Cleanup(func() { owner.Exec(ctx, `DELETE FROM openwacht.devices WHERE id = $1`, own) })
 	st = fw.do("GET", "/api/v1/netzsuche/"+job, nil)
@@ -117,7 +118,7 @@ func TestNetzsuche(t *testing.T) {
 	}
 	var n int
 	owner.QueryRow(ctx, `SELECT count(*) FROM openwacht.audit_log WHERE action = 'netz.durchsucht' AND tenant_id = $1
-		AND details->>'bereich' = '127.0.0.1/32'`, ids["Fertigung"]).Scan(&n)
+		AND details->>'bereich' = '127.0.0.2/32'`, ids["Fertigung"]).Scan(&n)
 	if n != 1 {
 		t.Errorf("Audit: %d", n)
 	}

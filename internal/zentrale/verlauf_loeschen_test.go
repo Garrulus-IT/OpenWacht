@@ -70,6 +70,16 @@ func TestGeraetLoeschenVerlaufImHintergrund(t *testing.T) {
 		t.Fatalf("Warteschlange: %d, erwartet Sensor und Abfrage", queued)
 	}
 
+	// Viele ältere, leere Einträge in der Nachfrist dürfen den neuen nicht
+	// verdrängen (je Schritt nur 50 Einträge).
+	if _, err := owner.Exec(ctx, `INSERT INTO openwacht.history_purge (kind, id, queued_at)
+		SELECT 'check', gen_random_uuid(), now() - interval '1 hour' FROM generate_series(1, 120)`); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		owner.Exec(ctx, `DELETE FROM openwacht.history_purge WHERE queued_at = (SELECT min(queued_at) FROM openwacht.history_purge)
+			OR queued_at < now() - interval '50 minutes'`)
+	})
 	n, err := vServer.PurgeHistory(ctx, time.Minute)
 	if err != nil {
 		t.Fatal(err)
@@ -82,7 +92,7 @@ func TestGeraetLoeschenVerlaufImHintergrund(t *testing.T) {
 	if queued != 2 {
 		t.Errorf("Warteschlange nach dem Löschen: %d, erwartet 2 (Nachfrist)", queued)
 	}
-	owner.Exec(ctx, `UPDATE openwacht.history_purge SET queued_at = now() - interval '4 hours' WHERE id IN ($1, $2)`, check, src)
+	owner.Exec(ctx, `UPDATE openwacht.history_purge SET queued_at = now() - interval '4 hours', checked_at = NULL WHERE id IN ($1, $2)`, check, src)
 	if _, err := vServer.PurgeHistory(ctx, time.Minute); err != nil {
 		t.Fatal(err)
 	}
