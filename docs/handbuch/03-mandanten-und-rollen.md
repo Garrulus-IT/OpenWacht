@@ -47,7 +47,7 @@ Er muss ein aktives Konto des Hauptmandanten mit Zwei-Faktor-Anmeldung sein. Ver
 Beim Einrichten der Zwei-Faktor-Anmeldung zeigt OpenWacht zehn Wiederherstellungscodes (Form `xxxxx-xxxxx`). Sie
 erscheinen nur einmal; getrennt vom Handy aufbewahren (ausgedruckt oder im Passwort-Manager). Fehlt das Handy, bei der
 Anmeldung „Gerät verloren? Wiederherstellungscode verwenden“ wählen. Jeder Code gilt einmal. Neue Codes (die alten
-verfallen) gibt es unten in der Seitenleiste unter „Wiederherstellungscodes“ mit einem Code aus der App. Gespeichert
+verfallen) gibt es unter **Mein Profil → Sicherheit → Wiederherstellungscodes** mit einem Code aus der App. Gespeichert
 sind nur HMAC-Werte; wer die Datenbank liest, kann die Codes nicht ausprobieren.
 
 Ohne App und ohne Code setzt der Betreiber die Zwei-Faktor-Anmeldung auf der Zentrale zurück (vorher die Identität der
@@ -170,6 +170,26 @@ aus dem AD oder per SSO lehnt der Befehl ab: Deren Passwort ändert man dort.
 
 Hinter einem Reverse Proxy zählt die Adresse aus `X-Forwarded-For` nur, wenn der Proxy mit `-proxy` als
 vertrauenswürdig eingetragen ist; sonst teilen sich alle Benutzer die Adresse des Proxys und damit auch dessen Sperre.
+
+## Mein Profil
+
+![Mein Profil](bilder/profil.webp)
+
+Oben rechts (Name mit Anfangsbuchstaben) und unten in der Seitenleiste öffnet jeder **Mein Profil**. Dort steht alles,
+was nur dich betrifft:
+
+- **Person:** Anzeigename (nur bei lokalen Konten; bei AD und SSO kommt er aus dem Verzeichnis), Funktion, Abteilung,
+  Telefon. Diese drei sehen alle, die dich in OpenWacht sehen, etwa Admins unter *Benutzer und Zugänge*, damit man dich
+  bei einem Alarm erreicht. Bei Anmeldung über AD füllt OpenWacht leere Felder aus dem Verzeichnis (`telephoneNumber`,
+  `mobile`, `title`, `department`); was du einträgst, überschreibt das AD nicht.
+- **Erreichbarkeit für Alarme:** Mobilnummer für SMS-Kanäle (privat, siehe [Kapitel 8](08-alarme-und-wartung.md#sms-über-ein-brevisone-gateway))
+  und ob du Alarm-Mails bekommst.
+- **Meine Alarm-Mails:** eins von fünf Layouts mit Vorschau, oder die Vorgabe deines Mandanten, dazu die Zeitzone der
+  Uhrzeiten in den Mails (siehe [Kapitel 8](08-alarme-und-wartung.md#layout-der-alarm-mails)).
+- **Oberfläche:** Darstellung (wie System, hell, dunkel) sowie Hinweise am Rand und Ton.
+- **Sicherheit:** Wiederherstellungscodes und Passkeys (mit Zwei-Faktor-Anmeldung).
+
+Im Audit steht nur, *welche* Felder sich geändert haben, nie die Werte.
 
 ## Erscheinungsbild
 

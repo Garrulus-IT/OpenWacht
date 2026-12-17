@@ -45,6 +45,7 @@ const regeln: [string, RegExp, Text | null][] = [
   ["POST", /\/alarme\/bestaetigen$/, null], // Sammel: eigener Text (alarmeBestaetigen)
   ["PUT", /\/ich\/profil$/, null], // eigener Text in der Profilseite
   ["PUT", /\/mandanten\/[^/]+\/mail-layout$/, "Layout der Alarm-Mails gespeichert"],
+  ["PUT", /\/alarm-kanaele\/[^/]+\/versand$/, "Erinnerung und Sammelmail gespeichert"],
   ["POST", /\/alarme\/[^/]+\/bestaetigen$/, "Alarm bestätigt"],
   ["POST", /\/agents\/[^/]+\/sperren$/, "Agent gesperrt"],
   ["DELETE", /\/agents\/[^/]+$/, "Agent entfernt"],

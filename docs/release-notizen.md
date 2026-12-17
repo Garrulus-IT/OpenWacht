@@ -4,6 +4,17 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 
 ## Unveröffentlicht
 
+- **Mein Profil.** Oben rechts und unten in der Seitenleiste: Name, Funktion, Abteilung, Telefon, Mobilnummer für SMS,
+  Alarm-Mails an/aus, Layout und Zeitzone der Alarm-Mails, Darstellung, Hinweise und Ton, Wiederherstellungscodes und
+  Passkeys an einer Stelle. Funktion, Abteilung und Telefon stehen in der Benutzerliste; die Mobilnummer bleibt privat.
+  Bei AD-Anmeldung füllt OpenWacht leere Felder aus dem Verzeichnis. Migration 0089
+  ([Kapitel 3](handbuch/03-mandanten-und-rollen.md#mein-profil)).
+- **Fünf Layouts für Alarm-Mails:** Standard, Kompakt, Großer Zustand, Tabelle, Nur Text; Vorgabe je Mandant, Wahl je
+  Benutzer, mit Vorschau ([Kapitel 8](handbuch/08-alarme-und-wartung.md#layout-der-alarm-mails)).
+- **Erinnerung und Sammelmail je Kanal** statt fest 12 Stunden und 10 Ereignisse. Migration 0090.
+- **Übersichtlicher:** Einstellungen mit Suchfeld und Sprungmarken; Aktionen am Gerät oben statt unter den Graphen;
+  unter Alarme → Aktiv stehen Sensoren mit aktivem Alarm nicht mehr doppelt; die Seitenleiste ist unten aufgeräumt.
+
 - **Mehrere Alarme auf einmal bestätigen.** Unter Alarme → Aktiv lassen sich Alarme per Kästchen auswählen, alle oder
   alle eines Geräts, und mit einem Kommentar zusammen bestätigen. Dazu „… Alarme bestätigen“ am Gerät und unter Hosts →
   Mehrere bearbeiten für alle markierten Geräte. Jeder Alarm steht einzeln im Audit-Log; was nicht mehr offen ist oder

@@ -279,6 +279,8 @@ type delivery struct {
 	reports map[string]*alarm.Report
 	rcpts   map[string][]mailRcpt // Mail-Kanal → Empfänger
 	mail    *alarm.SMTPConfig
+	// summaryFrom: eigene Schwelle der Sammelmail je Kanal (1.0.23)
+	summaryFrom map[string]int
 }
 
 // mailRcpt: ein Empfänger mit seinem Layout und seiner Zeitzone (1.0.23).
@@ -295,7 +297,17 @@ type sourceInfo struct {
 // kosten nur Details, nie den Versand.
 func (s *Server) prepareDelivery(ctx context.Context, chs []sendChannel, by map[string][]pending, maint maintenanceSet,
 	now time.Time) *delivery {
-	d := &delivery{now: now, reports: map[string]*alarm.Report{}, rcpts: map[string][]mailRcpt{}, mail: s.mailConfig()}
+	d := &delivery{now: now, reports: map[string]*alarm.Report{}, rcpts: map[string][]mailRcpt{}, mail: s.mailConfig(),
+		summaryFrom: map[string]int{}}
+	if opts, err := loadChannelDelivery(ctx, s.pool); err == nil {
+		for id, o := range opts {
+			if o.summaryFrom != nil {
+				d.summaryFrom[id] = *o.summaryFrom
+			}
+		}
+	} else {
+		slog.Warn("Alarme: Einstellungen der Kanäle nicht lesbar, es gelten die Standards", "fehler", err)
+	}
 	need := map[string]pending{}
 	charts := map[string]bool{}
 	var mailCh []string
@@ -309,7 +321,7 @@ func (s *Server) prepareDelivery(ctx context.Context, chs []sendChannel, by map[
 		for _, p := range by[ch.id] {
 			k := reportKey(p)
 			need[k] = p
-			if ch.kind == kindMail && len(by[ch.id]) < alarm.SummaryLimit {
+			if ch.kind == kindMail && len(by[ch.id]) < d.summaryLimit(ch.id) {
 				charts[k] = true
 			}
 		}
@@ -672,7 +684,7 @@ func (s *Server) deliverMail(ctx context.Context, ch sendChannel, list []pending
 	}
 	reports := d.reportsOf(list)
 	// Sammelnde Kanäle (1.0.1) schicken ab zwei Ereignissen eine Sammelmail.
-	if len(list) >= alarm.SummaryLimit || ch.collect && len(list) > 1 {
+	if len(list) >= d.summaryLimit(ch.id) || ch.collect && len(list) > 1 {
 		if err := send(func(*time.Location) alarm.Mail {
 			return alarm.BuildSummary(ch.tenantName, ch.name, reports, s.alarmsLink())
 		}); err != nil {

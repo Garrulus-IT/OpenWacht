@@ -94,6 +94,9 @@ type channelOut struct {
 	Stufe          string      `json:"stufe"`
 	Eingeschraenkt bool        `json:"eingeschraenkt"`
 	Auswahl        []scopeItem `json:"auswahl"`
+	// Versand (1.0.23): null = Standard der Installation
+	ErinnerungH *int `json:"erinnerung_h"`
+	SammelnAb   *int `json:"sammeln_ab"`
 }
 
 type escalation struct {
@@ -195,7 +198,8 @@ func (s *Server) handleChannelList(w http.ResponseWriter, r *http.Request) {
 		rows, err := tx.Query(ctx, `SELECT id::text, tenant_id::text, name, kind, coalesce(server, ''), coalesce(topic, ''),
 				has_token, include_children, enabled, all_users, last_ok, last_error, last_error_at,
 				active_hours, escalate_after_min, escalate_channel_id::text, monthly_report,
-				sms_user, sms_pin, sms_target, sms_group, sms_ring, sms_watch, collect, min_status, scope_limited
+				sms_user, sms_pin, sms_target, sms_group, sms_ring, sms_watch, collect, min_status, scope_limited,
+				remind_hours, summary_from
 			FROM openwacht.alert_channels WHERE ($1 = '' OR tenant_id = $1::uuid) ORDER BY lower(name)`, filter)
 		if err != nil {
 			return 0, nil, err
@@ -208,7 +212,7 @@ func (s *Server) handleChannelList(w http.ResponseWriter, r *http.Request) {
 				&c.Untermandanten, &c.Aktiv, &c.AlleBenutzer, &c.ZuletztOK, &c.Fehler, &c.FehlerAm,
 				&c.Bereitschaft, &after, &target, &c.Monatsbericht,
 				&c.SMSBenutzer, &c.Fingerabdruck, &c.EmpfaengerArt, &c.Gruppe, &c.Anrufen, &c.Ueberwachen, &c.Sammeln,
-				&c.Stufe, &c.Eingeschraenkt)
+				&c.Stufe, &c.Eingeschraenkt, &c.ErinnerungH, &c.SammelnAb)
 			c.Stufe = map[string]string{alarm.Crit: stufeKritisch}[c.Stufe]
 			if c.Stufe == "" {
 				c.Stufe = stufeAlle
@@ -835,6 +839,17 @@ func (s *Server) alertRoundR(ctx context.Context) (sent, failed int, err error) 
 	if err != nil {
 		return 0, 0, err
 	}
+	// Erinnerung je Kanal (1.0.23); ohne eigenen Wert die der Installation.
+	opts, err := loadChannelDelivery(ctx, tx)
+	if err != nil {
+		return 0, 0, err
+	}
+	remind := func(channel string) time.Duration {
+		if o, ok := opts[channel]; ok && o.remindHours != nil {
+			return time.Duration(*o.remindHours) * time.Hour // 0 = keine
+		}
+		return s.cfg.AlertReminder
+	}
 
 	rows, err := tx.Query(ctx, `SELECT check_id::text, tenant_name, check_name, status, message, fails,
 		channel_id::text, coalesce(alerted, ''), alerted_at, fail_threshold FROM openwacht.alert_candidates()`)
@@ -867,7 +882,7 @@ func (s *Server) alertRoundR(ctx context.Context) (sent, failed int, err error) 
 		if alertedAt != nil {
 			at = *alertedAt
 		}
-		ev := alarm.Decide(p.status, fails, alerted, at, s.threshold(threshold), s.cfg.AlertReminder, now)
+		ev := alarm.Decide(p.status, fails, alerted, at, s.threshold(threshold), remind(channel), now)
 		if ev == alarm.None || ev == alarm.Reminder && acked[alarmKeyCheck(p.checkID)] ||
 			suppressed(ev, maint.check(p.checkID)) {
 			continue
@@ -879,10 +894,10 @@ func (s *Server) alertRoundR(ctx context.Context) (sent, failed int, err error) 
 	if err := rows.Err(); err != nil {
 		return 0, 0, err
 	}
-	if err := s.hostAlerts(ctx, tx, now, acked, maint, add); err != nil {
+	if err := s.hostAlerts(ctx, tx, now, acked, maint, add, remind); err != nil {
 		return 0, 0, err
 	}
-	if err := s.snmpAlerts(ctx, tx, now, acked, maint, add); err != nil {
+	if err := s.snmpAlerts(ctx, tx, now, acked, maint, add, remind); err != nil {
 		return 0, 0, err
 	}
 	// Eskalationen (Etappe 24) beziehen sich auf den Stand vor diesem Durchlauf.
@@ -1011,7 +1026,7 @@ type hostState struct {
 // hostAlerts bewertet die Agents (stumm, Platte, Arbeitsspeicher) je
 // zuständigem Kanal und übergibt fällige Ereignisse an add.
 func (s *Server) hostAlerts(ctx context.Context, tx pgx.Tx, now time.Time, acked map[string]bool, maint maintenanceSet,
-	add func(string, pending)) error {
+	add func(string, pending), remind func(string) time.Duration) error {
 	// Gemeldete Probleme: Agent → Kanal → Gegenstand.
 	prev := map[string]map[string]map[string]hostState{}
 	rows, err := tx.Query(ctx, `SELECT agent_id::text, channel_id::text, subject, alerted, alerted_at
@@ -1076,7 +1091,7 @@ func (s *Server) hostAlerts(ctx context.Context, tx pgx.Tx, now time.Time, acked
 				// Ein Host-Problem steht schon fest, wenn es bewertet wird
 				// (stumm erst nach HostSilentAfter): keine weiteren Fehlschläge abwarten.
 				ev := alarm.Decide(f.Status, s.cfg.AlertThreshold, st.alerted, st.at,
-					s.cfg.AlertThreshold, s.cfg.AlertReminder, now)
+					s.cfg.AlertThreshold, remind(channel), now)
 				if ev == alarm.None || ev == alarm.Reminder && acked[alarmKeyHost(agent, f.Subject)] ||
 					suppressed(ev, maint.agent(agent)) {
 					continue
@@ -1187,7 +1202,7 @@ type snmpState = hostState
 
 // snmpAlerts bewertet die SNMP-Quellen je zuständigem Kanal (wie hostAlerts).
 func (s *Server) snmpAlerts(ctx context.Context, tx pgx.Tx, now time.Time, acked map[string]bool, maint maintenanceSet,
-	add func(string, pending)) error {
+	add func(string, pending), remind func(string) time.Duration) error {
 	prev := map[string]map[string]map[string]snmpState{}
 	rows, err := tx.Query(ctx, `SELECT snmp_id::text, channel_id::text, subject, alerted, alerted_at
 		FROM openwacht.alert_snmp_states()`)
@@ -1246,7 +1261,7 @@ func (s *Server) snmpAlerts(ctx context.Context, tx pgx.Tx, now time.Time, acked
 			for _, f := range alarm.EvaluateSNMP(in, alerted, lim) {
 				st := states[f.Subject]
 				ev := alarm.Decide(f.Status, s.cfg.AlertThreshold, st.alerted, st.at,
-					s.cfg.AlertThreshold, s.cfg.AlertReminder, now)
+					s.cfg.AlertThreshold, remind(channel), now)
 				if ev == alarm.None || ev == alarm.Reminder && acked[alarmKeySNMP(q.id, f.Subject)] ||
 					suppressed(ev, maint.source(q.id)) {
 					continue

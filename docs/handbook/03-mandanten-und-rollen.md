@@ -49,7 +49,8 @@ audit log.
 When setting up two-factor sign-in, OpenWacht shows ten recovery codes (form `xxxxx-xxxxx`). They appear only once;
 keep them separately from the phone (printed or in a password manager). If the phone is missing, choose “Gerät
 verloren? Wiederherstellungscode verwenden” (device lost? use recovery code) at sign-in. Every code is valid once. New
-codes (the old ones expire) are available at the bottom of the sidebar under “Wiederherstellungscodes” with a code from
+codes (the old ones expire) are available under **Mein Profil → Sicherheit → Wiederherstellungscodes** (my profile →
+security) with a code from
 the app. Only HMAC values are stored; whoever reads the database cannot try the codes.
 
 Without app and without code, the operator resets two-factor sign-in on the central server (check the person’s identity
@@ -172,6 +173,26 @@ accounts from AD or via SSO the command refuses: their password is changed there
 
 Behind a reverse proxy the address from `X-Forwarded-For` only counts if the proxy is entered as trusted with `-proxy`;
 otherwise all users share the proxy’s address and therefore its lock.
+
+## My profile
+
+![My profile](../handbuch/bilder/profil.webp)
+
+At the top right (name with initials) and at the bottom of the sidebar everyone opens **Mein Profil** (my profile).
+Everything that only concerns you is there:
+
+- **Person:** display name (only for local accounts; with AD and SSO it comes from the directory), job title, department,
+  phone. These three are visible to everyone who sees you in OpenWacht, for example admins under *Benutzer und
+  Zugänge*, so that you can be reached in case of an alert. When signing in via AD, OpenWacht fills empty fields from the
+  directory (`telephoneNumber`, `mobile`, `title`, `department`); what you enter is not overwritten by AD.
+- **Reachability for alerts:** mobile number for SMS channels (private, see [chapter 8](08-alarme-und-wartung.md)) and
+  whether you receive alert mails.
+- **My alert mails:** one of five layouts with preview, or your tenant's default, plus the time zone of the times in the
+  mails (see [chapter 8](08-alarme-und-wartung.md#layout-of-alert-mails)).
+- **Interface:** appearance (as system, light, dark) and notices at the edge and sound.
+- **Security:** recovery codes and passkeys (with two-factor sign-in).
+
+The audit log only records *which* fields changed, never the values.
 
 ## Appearance
 

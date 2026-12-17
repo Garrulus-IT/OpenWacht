@@ -230,7 +230,8 @@ under Hosts.
 
 ## Appearance
 
-At the bottom left “Darstellung” (appearance): as system, light or dark. The choice applies per browser.
+Under **Mein Profil → Oberfläche → Darstellung** (my profile → interface → appearance): as system, light or dark. The
+choice applies per browser.
 
 ![Hosts, dark](../handbuch/bilder/hosts-dunkel.webp)
 

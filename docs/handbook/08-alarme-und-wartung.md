@@ -49,7 +49,8 @@ error, and an all-clear.
 
 ## Side notices and sound
 
-At the bottom of the sidebar, **Hinweise und Ton** (notices and sound) opens your own settings. They only apply to you, in
+Under **Mein Profil → Oberfläche → Hinweise am Rand und Ton** (my profile → interface → notices and sound) are your own
+settings. They only apply to you, in
 every browser in which you are signed in, and only while OpenWacht is open. Readers can set this for themselves too.
 
 - **Side notices** (on by default): at the bottom right, a short notice appears for a new alert, when an alert gets worse
@@ -298,6 +299,30 @@ immediately, from ten events at once as a combined mail.
 **combined mail** is called for example `KRIT · OpenWacht: 3 Probleme, 1 wieder OK` (worst state first) and lists
 “Probleme” (problems) and “Wieder in Ordnung” (OK again) separately, one line per event.
 
+### Layout of alert mails
+
+Alert mails come in five layouts:
+
+| Layout | Look |
+| --- | --- |
+| Standard | coloured header, all details, graph of the history (as before) |
+| Kompakt (compact) | little space, no graph, details in one line |
+| Großer Zustand (large state) | state large at the top, easy to read on a phone |
+| Tabelle (table) | all details as a framed table, no graph |
+| Nur Text (text only) | plain text without HTML, for simple mail programs |
+
+Admins set the **tenant's default** under *Alarme → Kanäle* at the top at “Layout der Alarm-Mails für …” (with
+preview); without a default of its own the parent tenant's applies, at the top “Standard”. Every user can choose a
+different layout and their own time zone under **Mein Profil**. A mail to several recipients goes out once per layout
+and time zone; “Test senden” sends everyone the test in their layout. Notices of the central server (for example backup
+overdue) stay in the “Standard” layout.
+
+### Reminder and summary mail
+
+Per channel under **Erinnerung und Sammelmail** (reminder and summary mail, admins): reminder for a persisting,
+unacknowledged problem after 1 hour to 1 week or not at all (default: after 12 hours); for mail channels from how many
+events in one round a summary mail comes instead of single mails (2 to 100, default: 10).
+
 ### SMS via a brevis.one gateway
 
 OpenWacht sends SMS via the HTTP API of a brevis.one gateway (for example RX2) in your own network. This also works
@@ -325,7 +350,8 @@ to the HTTP API). OpenWacht rejects the user `admin`. For groups as recipients, 
 
 ![Create SMS channel](../handbuch/bilder/alarmkanal-sms.webp)
 
-**Mobile number for alerts:** everyone enters their own number at the top of the page *Alarme → Kanäle* (voluntary,
+**Mobile number for alerts:** everyone enters their own number under *Mein Profil → Erreichbarkeit für Alarme* (my profile →
+reachability for alerts) (voluntary,
 international like `+49 170 1234567` or `0170 1234567`). Other users and admins only see *whether* a number is stored,
 not which one; the audit only says “gesetzt” (set) or “entfernt” (removed). Whoever no longer wants SMS deletes their
 number. Locked accounts get no SMS.

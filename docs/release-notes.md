@@ -5,6 +5,17 @@ in German with a translation in brackets. Links point to the [English handbook](
 
 ## Unreleased
 
+- **My profile.** At the top right and at the bottom of the sidebar: name, job title, department, phone, mobile number
+  for SMS, alert mails on/off, layout and time zone of alert mails, appearance, notices and sound, recovery codes and
+  passkeys in one place. Job title, department and phone appear in the user list; the mobile number stays private. With
+  AD sign-in, OpenWacht fills empty fields from the directory. Migration 0089
+  ([chapter 3](handbook/03-mandanten-und-rollen.md#my-profile)).
+- **Five layouts for alert mails:** standard, compact, large state, table, text only; default per tenant, choice per user,
+  with preview ([chapter 8](handbook/08-alarme-und-wartung.md#layout-of-alert-mails)).
+- **Reminder and summary mail per channel** instead of a fixed 12 hours and 10 events. Migration 0090.
+- **Clearer:** settings with a search box and jump links; device actions at the top instead of below the graphs; under
+  Alerts → Active, sensors with an active alert are no longer listed twice; the bottom of the sidebar is tidied up.
+
 - **Acknowledge several alerts at once.** Under Alarme → Aktiv (Alerts → Active) alerts can be selected with checkboxes,
   all of them or all of one device, and acknowledged together with one comment. In addition “… Alarme bestätigen”
   (acknowledge alerts) on the device and under Hosts → Mehrere bearbeiten (edit several) for all marked devices. Each

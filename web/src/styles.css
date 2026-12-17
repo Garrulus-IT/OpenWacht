@@ -3776,6 +3776,17 @@ a.nav-punkt:hover {
   padding: var(--a3) var(--a4) var(--a2);
 }
 
+/* Aktionen oben im Kopf der Gerätekarte (1.0.23) */
+.geraet-aktionen-oben {
+  flex: 1 1 100%;
+}
+
+.geraet-aktionen-oben .aktionen {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
 .geraet-karte-titel {
   flex: 1 1 16rem;
   min-width: 0;
@@ -6098,6 +6109,50 @@ td > .kenn-marke:first-child {
 .kopf-suche:hover {
   color: var(--tinte);
 }
+.kopf-person {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--a2);
+  flex: none;
+  min-height: 2.25rem;
+  padding: 0 var(--a2) 0 0;
+  border-radius: 999px;
+  color: var(--tinte);
+  text-decoration: none;
+  font-size: var(--s-1);
+}
+
+.kopf-person:hover,
+.kopf-person[aria-current="page"] {
+  background: var(--marke-hauch);
+}
+
+.kopf-person-zeichen {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--marke-hauch);
+  color: var(--marke-text);
+  box-shadow: inset 0 0 0 1px var(--marke);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.kopf-person-name {
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 52rem) {
+  .kopf-person-name {
+    display: none;
+  }
+}
+
 .kopf-suche + .kopf-rechts {
   margin-left: 0;
 }
@@ -7010,6 +7065,59 @@ td > .kenn-marke:first-child {
   margin-left: auto;
 }
 
+/* Inhalt langer Seiten mit Filter (1.0.23, Einstellungen) */
+.seiteninhalt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--a2) var(--a3);
+  margin-bottom: var(--a4);
+  padding: var(--a3);
+  border: 1px solid var(--linie);
+  border-radius: var(--r-gross);
+  background: var(--flaeche);
+}
+
+.seiteninhalt-filter {
+  flex: 1 1 18rem;
+  max-width: 26rem;
+}
+
+.seiteninhalt-filter input {
+  width: 100%;
+}
+
+.seiteninhalt-liste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--a1) var(--a2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.seiteninhalt-liste a {
+  display: inline-block;
+  padding: 0.15rem var(--a2);
+  border: 1px solid var(--linie-zart);
+  border-radius: 999px;
+  color: var(--marke-text);
+  font-size: var(--s-1);
+  text-decoration: none;
+}
+
+.seiteninhalt-liste a:hover {
+  background: var(--marke-hauch);
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+.einstellungen .panel-titel {
+  scroll-margin-top: 4.5rem;
+}
+
 /* Mein Profil (1.0.23) */
 .profil-raster {
   display: grid;
@@ -7022,6 +7130,10 @@ td > .kenn-marke:first-child {
 .profil-mails,
 .profil-speichern {
   grid-column: 1 / -1;
+}
+
+.profil-mails select {
+  min-width: min(100%, 22rem);
 }
 
 .profil-speichern {

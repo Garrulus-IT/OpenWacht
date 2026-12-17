@@ -6,6 +6,7 @@
 // gesperrt. Netzfreigabe, Alarmziele und Totmann verlangen beim Speichern
 // einen frischen Code aus der Authenticator-App (ohne 2FA: das Passwort).
 
+import { Seiteninhalt } from "./Seiteninhalt";
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { bestaetigungFertig, CodeFeld } from "./Bestaetigung";
 import { AufbewahrungPanel } from "./EinstellungenAufbewahrung";
@@ -306,7 +307,7 @@ export function Einstellungen(props: { ich: Ich; melden: (e: unknown) => void })
       )}
       {!d && !fehler && <p className="klein">Lädt …</p>}
       {d && (
-        <>
+        <Seiteninhalt auswahl=".panel">
           <p className="hinweis klein">
             Gilt für die ganze Installation. Was per Startoption in der Unit steht, gilt und lässt sich hier nicht ändern; nimmst du die
             Option heraus, gilt der Wert von hier (beim ersten Start mit 0.19 übernommen).
@@ -340,7 +341,7 @@ export function Einstellungen(props: { ich: Ich; melden: (e: unknown) => void })
           <AnmeldeDomaenenPanel />
           <MandantenPanel d={d} onGespeichert={laden} />
           <AufbewahrungPanel Panel={Panel} />
-        </>
+        </Seiteninhalt>
       )}
     </section>
   );

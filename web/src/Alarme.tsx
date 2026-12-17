@@ -441,6 +441,7 @@ function KanalZeile(props: {
   const [loeschen, setLoeschen] = useState(false);
   const [zustellung, setZustellung] = useState(false);
   const [auswahl, setAuswahl] = useState(false);
+  const [versand, setVersand] = useState(false);
   const [test, setTest] = useState<{ art: "laeuft" } | { art: "ok" } | { art: "fehler"; text: string } | null>(null);
   const detailId = `kanal-${k.id}`;
 
@@ -611,6 +612,16 @@ function KanalZeile(props: {
               </div>
             )}
             <div>
+              <dt>Erinnerung</dt>
+              <dd>{erinnerungText(k.erinnerung_h)}</dd>
+            </div>
+            {k.typ === "mail" && (
+              <div>
+                <dt>Sammelmail</dt>
+                <dd>ab {k.sammeln_ab ?? 10} Ereignissen{k.sammeln_ab == null ? " (Standard)" : ""}</dd>
+              </div>
+            )}
+            <div>
               <dt>Bereitschaft</dt>
               <dd>{k.bereitschaft ? bereitschaftText(k.bereitschaft) : "immer"}</dd>
             </div>
@@ -661,7 +672,17 @@ function KanalZeile(props: {
               melden={props.melden}
             />
           )}
-          {props.admin && !zustellung && !auswahl && (
+          {versand && (
+            <KanalVersand
+              k={k}
+              onFertig={() => {
+                setVersand(false);
+                props.onGeaendert();
+              }}
+              melden={props.melden}
+            />
+          )}
+          {props.admin && !zustellung && !auswahl && !versand && (
             <div className="aktionen">
               {loeschen ? (
                 <div className="bestaetigung" role="alertdialog" aria-label="Kanal löschen">
@@ -689,6 +710,9 @@ function KanalZeile(props: {
                   <button className="knopf" onClick={() => setAuswahl(true)}>
                     Stufe und Geräte
                   </button>
+                  <button className="knopf" onClick={() => setVersand(true)}>
+                    Erinnerung{k.typ === "mail" ? " und Sammelmail" : ""}
+                  </button>
                   <button className="knopf" onClick={() => aktion(() => api("PUT", `/api/v1/alarm-kanaele/${k.id}`, rumpf(k, !k.aktiv)))}>
                     {k.aktiv ? "Pausieren" : "Fortsetzen"}
                   </button>
@@ -702,6 +726,71 @@ function KanalZeile(props: {
         </div>
       )}
     </li>
+  );
+}
+
+function erinnerungText(h: number | null | undefined) {
+  if (h == null) return "nach 12 Stunden (Standard), solange unbestätigt";
+  if (h === 0) return "keine";
+  return `nach ${h} ${h === 1 ? "Stunde" : "Stunden"}, solange unbestätigt`;
+}
+
+// Erinnerung und Sammelmail je Kanal (1.0.23); leer = Standard.
+function KanalVersand(props: { k: Alarmkanal; onFertig: () => void; melden: (e: unknown) => void }) {
+  const { k } = props;
+  const [erinnerung, setErinnerung] = useState(k.erinnerung_h == null ? "" : String(k.erinnerung_h));
+  const [sammeln, setSammeln] = useState(k.sammeln_ab == null ? "" : String(k.sammeln_ab));
+  const [arbeitet, setArbeitet] = useState(false);
+  const zahl = (v: string) => (v.trim() === "" ? null : Number(v));
+  const speichern = async (e: FormEvent) => {
+    e.preventDefault();
+    setArbeitet(true);
+    try {
+      await api("PUT", `/api/v1/alarm-kanaele/${k.id}/versand`, { erinnerung_h: zahl(erinnerung), sammeln_ab: zahl(sammeln) });
+      props.onFertig();
+    } catch (err) {
+      props.melden(err);
+    } finally {
+      setArbeitet(false);
+    }
+  };
+  return (
+    <form className="formular formular-flach einschub" onSubmit={(e) => void speichern(e)}>
+      <h3 className="einschub-titel formular-voll">Erinnerung{k.typ === "mail" ? " und Sammelmail" : ""}</h3>
+      <label className="feld">
+        <span>Erinnerung bei anhaltendem, unbestätigtem Problem</span>
+        <select value={erinnerung} onChange={(e) => setErinnerung(e.target.value)}>
+          <option value="">Standard (nach 12 Stunden)</option>
+          <option value="0">keine Erinnerung</option>
+          {[1, 2, 4, 6, 8, 12, 24, 48, 72, 168].map((h) => (
+            <option key={h} value={h}>
+              nach {h === 168 ? "1 Woche" : `${h} ${h === 1 ? "Stunde" : "Stunden"}`}
+            </option>
+          ))}
+        </select>
+      </label>
+      {k.typ === "mail" && (
+        <label className="feld">
+          <span>Sammelmail statt einzelner Mails ab</span>
+          <select value={sammeln} onChange={(e) => setSammeln(e.target.value)}>
+            <option value="">Standard (10 Ereignisse)</option>
+            {[2, 3, 5, 10, 20, 50, 100].map((n) => (
+              <option key={n} value={n}>
+                {n} Ereignissen in einem Durchlauf
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <div className="aktionen formular-voll">
+        <button className="knopf knopf-haupt" disabled={arbeitet}>
+          Speichern
+        </button>
+        <button type="button" className="knopf" onClick={props.onFertig}>
+          Abbrechen
+        </button>
+      </div>
+    </form>
   );
 }
 

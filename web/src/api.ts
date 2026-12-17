@@ -413,6 +413,9 @@ export interface Alarmkanal {
   stufe: "alle" | "kritisch";
   eingeschraenkt: boolean;
   auswahl: { art: "gruppe" | "geraet"; id: string; name: string; mandant_id: string }[];
+  // 1.0.23: null = Standard der Installation (Erinnerung 12 h, Sammelmail ab 10)
+  erinnerung_h?: number | null;
+  sammeln_ab?: number | null;
 }
 
 export interface Bereitschaft {

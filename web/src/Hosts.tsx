@@ -803,6 +803,82 @@ function GeraetZeile(props: {
       </span>
     )
   );
+  // Aktionen am Gerät (1.0.23): in der geteilten Ansicht oben im Kopf, damit
+  // sie nicht unter langen Graphen verschwinden; in der Liste unten wie bisher.
+  const aktionen =
+    props.darf && !modus && !bearbeite ? (
+        <div className="aktionen geraet-aktionen">
+          {alarmIds.length > 0 && (
+            <button className="knopf" onClick={() => setModus("alarme")} title="Alle offenen Alarme dieses Geräts auf einmal bestätigen">
+              {alarmIds.length === 1 ? "Alarm bestätigen" : `${alarmIds.length} Alarme bestätigen`}
+            </button>
+          )}
+          {q?.aktiv && (
+            <button
+              className="knopf"
+              onClick={async () => {
+                try {
+                  await api("POST", `/api/v1/snmp/${q.id}/jetzt`);
+                  setTimeout(props.onGeaendert, 2500);
+                } catch (e) {
+                  props.melden(e);
+                }
+              }}
+            >
+              Jetzt abfragen
+            </button>
+          )}
+          <Aktionsmenue
+            name={g.name}
+            gruppen={[
+              [
+                { text: "Sensor hinzufügen", onWahl: () => setModus("check") },
+                ...(!a ? [{ text: "Agent hinzufügen", onWahl: () => setModus("agent") }] : []),
+                ...(!q && props.darfAdmin
+                  ? [
+                      { text: "SNMP einrichten", onWahl: () => setModus("snmp") },
+                      { text: "Proxmox einrichten", onWahl: () => setModus("proxmox") },
+                      { text: "vCenter einrichten", onWahl: () => setModus("vcenter") },
+                      { text: "FRITZ!Box einrichten", onWahl: () => setModus("fritzbox") },
+                      { text: "NetApp einrichten", onWahl: () => setModus("netapp") },
+                      { text: "XenServer einrichten", onWahl: () => setModus("xenserver") },
+                      { text: "Citrix einrichten", onWahl: () => setModus("citrix") },
+                    ]
+                  : []),
+              ],
+              [
+                { text: "Gerät bearbeiten", onWahl: () => setModus("bearbeiten") },
+                { text: "Schwellen …", onWahl: () => setModus("schwellen"), titel: "Schwellen für Platte, RAM, CPU und „stumm nach“" },
+                ...(q && props.darfAdmin ? [{ text: `${quelleName} bearbeiten`, onWahl: () => setModus(quelleModus) }] : []),
+                ...(props.darfAdmin && props.mandanten.some((m) => m.rolle === "admin" && m.id !== g.mandant_id)
+                  ? [{ text: "In anderen Mandanten verschieben …", onWahl: () => setModus("verschieben") }]
+                  : []),
+              ],
+              g.wartung
+                ? [
+                    { text: "Wartung ändern …", onWahl: () => setModus("wartung") },
+                    {
+                      text: "Wartung beenden",
+                      onWahl: async () => {
+                        try {
+                          await api("DELETE", `/api/v1/geraete/${g.id}/wartung`);
+                          props.onGeaendert();
+                        } catch (e) {
+                          props.melden(e);
+                        }
+                      },
+                    },
+                  ]
+                : [{ text: "Wartung …", onWahl: () => setModus("wartung"), titel: "Alarme vorübergehend unterdrücken" }],
+              [
+                ...(q && props.darfAdmin ? [{ text: `${quelleName} entfernen …`, onWahl: () => setModus("entfernen"), gefahr: true }] : []),
+                { text: "Gerät löschen …", onWahl: () => setModus("loeschen"), gefahr: true },
+              ],
+            ]}
+          />
+        </div>
+    ) : null;
+
   const detail = (
     <>
 
@@ -1111,78 +1187,7 @@ function GeraetZeile(props: {
         onSchliessen={() => setModus("")}
       />
 
-      {props.darf && !modus && !bearbeite && (
-        <div className="aktionen geraet-aktionen">
-          {alarmIds.length > 0 && (
-            <button className="knopf" onClick={() => setModus("alarme")} title="Alle offenen Alarme dieses Geräts auf einmal bestätigen">
-              {alarmIds.length === 1 ? "Alarm bestätigen" : `${alarmIds.length} Alarme bestätigen`}
-            </button>
-          )}
-          {q?.aktiv && (
-            <button
-              className="knopf"
-              onClick={async () => {
-                try {
-                  await api("POST", `/api/v1/snmp/${q.id}/jetzt`);
-                  setTimeout(props.onGeaendert, 2500);
-                } catch (e) {
-                  props.melden(e);
-                }
-              }}
-            >
-              Jetzt abfragen
-            </button>
-          )}
-          <Aktionsmenue
-            name={g.name}
-            gruppen={[
-              [
-                { text: "Sensor hinzufügen", onWahl: () => setModus("check") },
-                ...(!a ? [{ text: "Agent hinzufügen", onWahl: () => setModus("agent") }] : []),
-                ...(!q && props.darfAdmin
-                  ? [
-                      { text: "SNMP einrichten", onWahl: () => setModus("snmp") },
-                      { text: "Proxmox einrichten", onWahl: () => setModus("proxmox") },
-                      { text: "vCenter einrichten", onWahl: () => setModus("vcenter") },
-                      { text: "FRITZ!Box einrichten", onWahl: () => setModus("fritzbox") },
-                      { text: "NetApp einrichten", onWahl: () => setModus("netapp") },
-                      { text: "XenServer einrichten", onWahl: () => setModus("xenserver") },
-                      { text: "Citrix einrichten", onWahl: () => setModus("citrix") },
-                    ]
-                  : []),
-              ],
-              [
-                { text: "Gerät bearbeiten", onWahl: () => setModus("bearbeiten") },
-                { text: "Schwellen …", onWahl: () => setModus("schwellen"), titel: "Schwellen für Platte, RAM, CPU und „stumm nach“" },
-                ...(q && props.darfAdmin ? [{ text: `${quelleName} bearbeiten`, onWahl: () => setModus(quelleModus) }] : []),
-                ...(props.darfAdmin && props.mandanten.some((m) => m.rolle === "admin" && m.id !== g.mandant_id)
-                  ? [{ text: "In anderen Mandanten verschieben …", onWahl: () => setModus("verschieben") }]
-                  : []),
-              ],
-              g.wartung
-                ? [
-                    { text: "Wartung ändern …", onWahl: () => setModus("wartung") },
-                    {
-                      text: "Wartung beenden",
-                      onWahl: async () => {
-                        try {
-                          await api("DELETE", `/api/v1/geraete/${g.id}/wartung`);
-                          props.onGeaendert();
-                        } catch (e) {
-                          props.melden(e);
-                        }
-                      },
-                    },
-                  ]
-                : [{ text: "Wartung …", onWahl: () => setModus("wartung"), titel: "Alarme vorübergehend unterdrücken" }],
-              [
-                ...(q && props.darfAdmin ? [{ text: `${quelleName} entfernen …`, onWahl: () => setModus("entfernen"), gefahr: true }] : []),
-                { text: "Gerät löschen …", onWahl: () => setModus("loeschen"), gefahr: true },
-              ],
-            ]}
-          />
-        </div>
-      )}
+      {!props.karte && aktionen}
     </>
   );
 
@@ -1200,6 +1205,7 @@ function GeraetZeile(props: {
           </button>
           <h2 className="geraet-karte-titel">{kopfName}</h2>
           {kopfWerte}
+          {aktionen && <div className="geraet-aktionen-oben">{aktionen}</div>}
         </div>
         <div className="geraet-reiter" role="tablist" aria-label={`Ansichten von ${g.name}`}>
           {reiter.map((r) => (
@@ -1217,7 +1223,7 @@ function GeraetZeile(props: {
           ))}
         </div>
         <div className="host-detail" id={`${detailId}-inhalt`} role="tabpanel" aria-labelledby={`${detailId}-${ansicht}`}>
-          {ansicht === "sensoren" ? (
+          {ansicht === "sensoren" && !modus ? (
             <SensorenReiter
               g={g}
               agent={a}

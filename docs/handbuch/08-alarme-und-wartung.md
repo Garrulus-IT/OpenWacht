@@ -44,7 +44,7 @@ und Fehler und eine Entwarnung.
 
 ## Hinweise am Rand und Ton
 
-Unten in der Leiste öffnet **Hinweise und Ton** die eigenen Einstellungen. Sie gelten nur für dich, in jedem Browser, in
+Unter **Mein Profil → Oberfläche → Hinweise am Rand und Ton** stehen die eigenen Einstellungen. Sie gelten nur für dich, in jedem Browser, in
 dem du angemeldet bist, und nur, solange OpenWacht offen ist. Auch Leser stellen das für sich ein.
 
 - **Hinweise am Rand** (ab Werk an): Unten rechts erscheint ein kurzer Hinweis bei einem neuen Alarm, wenn ein Alarm
@@ -291,6 +291,30 @@ nicht bei jedem Durchlauf; das schont Relays mit einer Grenze je Minute (Exchang
 **Sammelmail** heißt z. B. `KRIT · OpenWacht: 3 Probleme, 1 wieder OK` (schlimmster Zustand vorn) und listet getrennt
 „Probleme“ und „Wieder in Ordnung“, je Ereignis eine Zeile.
 
+### Layout der Alarm-Mails
+
+Alarm-Mails gibt es in fünf Layouts:
+
+| Layout | Aussehen |
+| --- | --- |
+| Standard | farbige Kopfzeile, alle Angaben, Graph des Verlaufs (wie bisher) |
+| Kompakt | wenig Platz, ohne Graph, Angaben in einer Zeile |
+| Großer Zustand | Zustand groß oben, gut lesbar auf dem Handy |
+| Tabelle | alle Angaben als Tabelle mit Rahmen, ohne Graph |
+| Nur Text | reiner Text ohne HTML, für einfache Mailprogramme |
+
+Admins legen unter *Alarme → Kanäle* oben bei „Layout der Alarm-Mails für …“ die **Vorgabe des Mandanten** fest
+(mit Vorschau); ohne eigene Vorgabe gilt die des Obermandanten, ganz oben „Standard“. Jeder Benutzer kann unter
+**Mein Profil** ein anderes Layout und eine eigene Zeitzone wählen. Eine Mail an mehrere Empfänger geht je Layout und
+Zeitzone einmal hinaus; „Test senden“ schickt jedem den Test in seinem Layout. Hinweise der Zentrale (z. B. Sicherung
+überfällig) bleiben im Layout „Standard“.
+
+### Erinnerung und Sammelmail
+
+Je Kanal unter **Erinnerung und Sammelmail** (Admins): Erinnerung bei anhaltendem, unbestätigtem Problem nach 1 Stunde
+bis 1 Woche oder gar nicht (Standard: nach 12 Stunden); bei Mail-Kanälen ab wie vielen Ereignissen in einem Durchlauf
+eine Sammelmail statt einzelner Mails kommt (2 bis 100, Standard: 10).
+
 ### SMS über ein brevis.one-Gateway
 
 OpenWacht schickt SMS über die HTTP API eines brevis.one-Gateways (z. B. RX2) im eigenen Netz. Das geht auch ohne
@@ -316,7 +340,7 @@ unter *Konfiguration → Gruppen*.
 
 ![SMS-Kanal anlegen](bilder/alarmkanal-sms.webp)
 
-**Mobilnummer für Alarme:** Jeder trägt seine Nummer selbst oben auf der Seite *Alarme → Kanäle* ein (freiwillig,
+**Mobilnummer für Alarme:** Jeder trägt seine Nummer selbst unter *Mein Profil → Erreichbarkeit für Alarme* ein (freiwillig,
 international wie `+49 170 1234567` oder `0170 1234567`). Andere Benutzer und Admins sehen nur, *ob* eine Nummer
 hinterlegt ist, nicht welche; im Audit steht nur „gesetzt“ oder „entfernt“. Wer keine SMS mehr will, löscht seine
 Nummer. Gesperrte Konten bekommen keine SMS.

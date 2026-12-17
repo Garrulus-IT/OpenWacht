@@ -469,17 +469,23 @@ func TestAlarmVersand(t *testing.T) {
 		t.Errorf("Fehler nach Erfolg: %v", *lastErr)
 	}
 
-	// Erinnerung nach 12 h, Warnungen nie.
+	// Erinnerung nach 12 h, Warnungen nie. Kanal b: eigene Erinnerung nach
+	// 1 h (1.0.23); danach ohne Erinnerung.
+	owner.Exec(ctx, `UPDATE openwacht.alert_channels SET remind_hours = 1 WHERE id = $1`, chB)
 	record(cB, "crit", "keine Antwort")
 	record(cB, "crit", "keine Antwort")
 	expect("neuer Fehler", round("9"), map[string]string{"a": "Alarm B: 1 Problem", "b": "Alarm B: 1 Problem"})
+	s.now = func() time.Time { return time.Now().Add(2 * time.Hour) }
+	expect("Erinnerung nach 1 h nur an b", round("9b"), map[string]string{"b": "Alarm B: 1 Problem"})
+	owner.Exec(ctx, `UPDATE openwacht.alert_channels SET remind_hours = 0 WHERE id = $1`, chB)
 	s.now = func() time.Time { return time.Now().Add(13 * time.Hour) }
 	got = round("10")
-	expect("Erinnerung", got, map[string]string{"a": "Alarm B: 1 Problem", "b": "Alarm B: 1 Problem"})
-	if m := got["b"]; len(m) == 1 && !strings.HasSuffix(m[0].Message, "(Erinnerung)") {
+	expect("Erinnerung", got, map[string]string{"a": "Alarm B: 1 Problem"})
+	if m := got["a"]; len(m) == 1 && !strings.HasSuffix(m[0].Message, "(Erinnerung)") {
 		t.Errorf("Erinnerung: %q", m[0].Message)
 	}
 	s.now = time.Now
+	owner.Exec(ctx, `UPDATE openwacht.alert_channels SET remind_hours = NULL WHERE id = $1`, chB)
 
 	// Neuer Kanal erfährt den aktuellen Stand; neues Topic ebenso.
 	channel(tb, "B neu", "b3", false, "")

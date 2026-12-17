@@ -205,3 +205,46 @@ func TestGroupRcpts(t *testing.T) {
 		t.Errorf("Gruppen: %+v", g)
 	}
 }
+
+// Erinnerung und Sammelmail je Kanal (1.0.23): nur Admins, Grenzen geprüft.
+func TestKanalVersand(t *testing.T) {
+	verwaltungSetup(t)
+	ctx := context.Background()
+	var ch string
+	if err := owner.QueryRow(ctx, `INSERT INTO openwacht.alert_channels (tenant_id, name, kind, all_users)
+		VALUES ($1, 'Versandtest', 'mail', true) RETURNING id::text`, ids["Fertigung"]).Scan(&ch); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { owner.Exec(ctx, `DELETE FROM openwacht.alert_channels WHERE id = $1`, ch) })
+	path := "/api/v1/alarm-kanaele/" + ch + "/versand"
+	for name, body := range map[string]map[string]any{
+		"Erinnerung zu groß": {"erinnerung_h": 169}, "Erinnerung negativ": {"erinnerung_h": -1},
+		"Sammeln 1": {"sammeln_ab": 1}, "Sammeln 101": {"sammeln_ab": 101},
+	} {
+		expectStatus(t, name, as(t, "v_fw").do("PUT", path, body), 400)
+	}
+	expectStatus(t, "Leser", as(t, "v_lz").do("PUT", path, map[string]any{"erinnerung_h": 2}), 404)
+	expectStatus(t, "fremder Admin", as(t, "v_oa").do("PUT", path, map[string]any{"erinnerung_h": 2}), 404)
+	expectStatus(t, "Admin", as(t, "v_fw").do("PUT", path, map[string]any{"erinnerung_h": 0, "sammeln_ab": 3}), 200)
+	var rem, sum *int
+	owner.QueryRow(ctx, `SELECT remind_hours, summary_from FROM openwacht.alert_channels WHERE id = $1`, ch).Scan(&rem, &sum)
+	if rem == nil || *rem != 0 || sum == nil || *sum != 3 {
+		t.Errorf("gespeichert: %v %v", rem, sum)
+	}
+	r := as(t, "v_fw").do("GET", "/api/v1/alarm-kanaele?mandant="+ids["Fertigung"], nil)
+	found := false
+	for _, x := range r.body["kanaele"].([]any) {
+		k := x.(map[string]any)
+		if k["id"] == ch {
+			found = k["erinnerung_h"] == 0.0 && k["sammeln_ab"] == 3.0
+		}
+	}
+	if !found {
+		t.Error("Werte nicht in der Liste der Kanäle")
+	}
+	expectStatus(t, "Standard", as(t, "v_fw").do("PUT", path, map[string]any{}), 200)
+	owner.QueryRow(ctx, `SELECT remind_hours, summary_from FROM openwacht.alert_channels WHERE id = $1`, ch).Scan(&rem, &sum)
+	if rem != nil || sum != nil {
+		t.Errorf("Standard: %v %v", rem, sum)
+	}
+}

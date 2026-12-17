@@ -118,6 +118,12 @@ function linkKlick(e: React.MouseEvent, fn: () => void) {
   fn();
 }
 
+// initialen: bis zu zwei Anfangsbuchstaben für das Zeichen der Person.
+function initialen(name: string) {
+  const teile = name.trim().split(/[\s._@-]+/).filter(Boolean);
+  return ((teile[0]?.[0] ?? "?") + (teile.length > 1 ? (teile[teile.length - 1]?.[0] ?? "") : "")).toUpperCase();
+}
+
 export function Oberflaeche({ ich, onAbmelden, onAbgelaufen, thema, onThema }: Props) {
   const { ort, gehe } = useOrt();
   const [mandanten, setMandanten] = useState<Mandant[] | null>(null);
@@ -353,6 +359,21 @@ export function Oberflaeche({ ich, onAbmelden, onAbgelaufen, thema, onThema }: P
               <kbd className="kopf-suche-taste">Strg K</kbd>
             </button>
             <div className="kopf-rechts" ref={setKopfZiel} />
+            {/* Mein Profil oben rechts (1.0.23), immer sichtbar */}
+            <a
+              className="kopf-person"
+              href={adresse({ ...ort, reiter: "profil", geraet: "" })}
+              aria-current={ort.reiter === "profil" ? "page" : undefined}
+              title={`${ich.anzeigename} – Mein Profil`}
+              onClick={(e) => linkKlick(e, () => wechseln({ reiter: "profil" }))}
+            >
+              <span className="kopf-person-zeichen" aria-hidden="true">
+                {initialen(ich.anzeigename)}
+              </span>
+              <span className="kopf-person-name">{ich.anzeigename}</span>
+              {ich.zwei_faktor_aktiv && ich.wiederherstellungscodes_offen <= 2 && <span className="leiste-hinweis">!</span>}
+              <span className="sr-only">, Mein Profil</span>
+            </a>
           </header>
           {suche && mandanten && (
             <Schnellsuche mandanten={mandanten} betreiber={ich.betreiber} onZu={() => setSuche(false)} gehe={wechseln} />

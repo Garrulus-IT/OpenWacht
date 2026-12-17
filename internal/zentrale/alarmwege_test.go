@@ -451,6 +451,39 @@ func TestAlarmwegeVersand(t *testing.T) {
 	if got := hooks.take(); len(got["/hook"]) != 1 || json.Unmarshal(got["/hook"][0].body, &p2) != nil || len(p2.Events) != alarm.SummaryLimit {
 		t.Errorf("Webhook bei vielen Ereignissen: %d", len(p2.Events))
 	}
+
+	// 1.0.23: Sammelmail ab 2 am Kanal, Layout „Nur Text“ des Empfängers.
+	for _, id := range many {
+		record(id, "ok", "")
+	}
+	round("alle wieder OK")
+	if _, err := owner.Exec(ctx, `UPDATE openwacht.alert_channels SET summary_from = 2 WHERE id = $1`, mailCh); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := owner.Exec(ctx, `UPDATE openwacht.users SET mail_layout = 'text' WHERE id = $1`, uid); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range many[:2] {
+		record(id, "crit", "zu")
+		record(id, "crit", "zu")
+	}
+	n = len(smtp.Messages())
+	round("Sammelmail ab 2")
+	msgs = smtp.Messages()
+	if len(msgs) != n+1 || !strings.Contains(msgs[n].Data, "Probleme (2)") || strings.Contains(msgs[n].Data, "text/html") {
+		t.Errorf("Sammelmail ab 2 im Layout Nur Text: %d neue", len(msgs)-n)
+	}
+	// Layout „Großer Zustand“ als Vorgabe des Mandanten, wenn der Benutzer keins wählt.
+	owner.Exec(ctx, `UPDATE openwacht.users SET mail_layout = NULL WHERE id = $1`, uid)
+	owner.Exec(ctx, `UPDATE openwacht.tenants SET mail_layout = 'status' WHERE id = $1`, tid)
+	owner.Exec(ctx, `UPDATE openwacht.alert_channels SET summary_from = NULL WHERE id = $1`, mailCh)
+	record(many[0], "ok", "")
+	n = len(smtp.Messages())
+	round("Entwarnung im Layout des Mandanten")
+	msgs = smtp.Messages()
+	if len(msgs) != n+1 || !strings.Contains(msgs[n].Data, "Wieder OK") {
+		t.Errorf("Layout des Mandanten nicht verwendet: %d neue", len(msgs)-n)
+	}
 }
 
 // SMTP-Einstellung: nur Betreiber, mit Code, Passwort nie lesbar und an

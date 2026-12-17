@@ -157,6 +157,8 @@ let browser: Browser;
 const geschrieben: string[] = [];
 
 function gewollt(name: string): boolean {
+  // Prüfbilder („pruef-…“) nur, wenn ausdrücklich genannt
+  if (name.startsWith("pruef-")) return NUR.includes(name) || NUR.includes("pruef-seiten") && name !== "pruef-wartung";
   return NUR.length === 0 || NUR.includes(name);
 }
 
@@ -812,6 +814,20 @@ async function seiten(page: Page, api: Api, demo: Demo, geheimnis: string) {
 
   if (gewollt("topologie") || gewollt("topologie-dunkel") || gewollt("topologie-handy") || gewollt("topologie-ruhig")) await topologie(page, api, demo, geheimnis);
   if (gewollt("zertifikate")) await zertifikate(page, api, demo);
+  // Prüfbilder ganzer Seiten beim Entwickeln (BILDER_NUR=pruef-seiten)
+  if (gewollt("pruef-seiten")) {
+    for (const [name, pfad] of [
+      ["dashboard", "/"],
+      ["hosts", `/hosts?geraet=${srv}`],
+      ["alarme", "/alarme"],
+      ["kanaele", "/alarme/kanaele"],
+      ["einstellungen", "/einstellungen"],
+      ["benutzer", "/benutzer"],
+    ] as const) {
+      await gehe(page, pfad);
+      await foto(page, `pruef-${name}`, { ganz: true });
+    }
+  }
   // 1.0.23: Mein Profil, mit Layout „Großer Zustand“ in der Vorschau
   if (gewollt("profil")) {
     await gehe(page, "/profil");
@@ -820,7 +836,14 @@ async function seiten(page: Page, api: Api, demo: Demo, geheimnis: string) {
     await page.getByLabel("Telefon").fill("+49 30 1234-567");
     await page.getByRole("radio", { name: /Großer Zustand/ }).check();
     await page.frameLocator(".mail-vorschau iframe").getByText("Kritisch", { exact: true }).waitFor();
-    await foto(page, "profil", { ganz: true });
+    // Hinweise am Rand ausblenden; ganzseitige Fotos zeigen kein iframe,
+    // darum ein hohes Fenster statt „ganz“
+    await page.evaluate(() => document.querySelectorAll<HTMLElement>(".rand-hinweise").forEach((e) => (e.style.display = "none")));
+    await page.setViewportSize({ width: 1280, height: 1500 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await foto(page, "profil");
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await foto(page, "pruef-vorschau", { element: page.locator(".mail-vorschau") });
   }
   if (gewollt("hinweise-ton")) {
     await gehe(page, "/profil");
@@ -1057,12 +1080,14 @@ async function citrix(page: Page, demo: Demo) {
 // SMS-Kanal (brevis.one) anlegen: eigene Mobilnummer, Gateway aus den
 // Alarmzielen, Fingerabdruck holen, Empfänger, Test-SMS an die Attrappe.
 async function sms(page: Page) {
-  await gehe(page, "/alarme/kanaele");
-  const mobil = page.locator("form.meine-mobilnummer");
-  await mobil.getByRole("textbox").fill("+49 170 1234567"); // erfundene Nummer
-  await mobil.getByRole("button", { name: "Speichern" }).click();
-  await mobil.getByText("Gespeichert.").waitFor();
+  // Mobilnummer im eigenen Profil (seit 1.0.23 nicht mehr unter Kanäle)
+  await gehe(page, "/profil");
+  const mobil = page.locator(".panel").filter({ hasText: "Erreichbarkeit für Alarme" });
+  await mobil.getByLabel("Mobilnummer").fill("+49 170 1234567"); // erfundene Nummer
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await page.getByText("Ungespeicherte Änderungen").waitFor({ state: "detached" });
   await foto(page, "alarm-mobilnummer", { element: mobil });
+  await gehe(page, "/alarme/kanaele");
   await page.getByRole("button", { name: "Kanal anlegen" }).click();
   const form = page.locator("form").filter({ hasText: "Alarmkanal anlegen" });
   await form.getByLabel("SMS (brevis.one)").check();

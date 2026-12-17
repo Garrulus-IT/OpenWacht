@@ -224,7 +224,7 @@ unter Hosts siehst.
 
 ## Darstellung
 
-Unten links „Darstellung“: wie System, hell oder dunkel. Die Wahl gilt je Browser.
+Unter **Mein Profil → Oberfläche → Darstellung**: wie System, hell oder dunkel. Die Wahl gilt je Browser.
 
 ![Hosts, dunkel](bilder/hosts-dunkel.webp)
 

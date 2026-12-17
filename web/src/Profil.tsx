@@ -135,11 +135,11 @@ export function ProfilSeite(props: {
       </div>
 
       <form className="profil-raster" onSubmit={speichern}>
-        <div className="abschnitt">
-          <div className="abschnitt-kopf">
-            <h2>Person</h2>
+        <section className="panel" aria-labelledby="profil-person">
+          <div className="panel-kopf">
+            <h2 className="panel-titel" id="profil-person">Person</h2>
           </div>
-          <div className="formular formular-flach">
+          <div className="panel-inhalt formular formular-flach">
             <label className="feld">
               <span>Anzeigename</span>
               <input {...feld("anzeigename")} maxLength={100} disabled={!p.anzeigename_aenderbar} autoComplete="name" />
@@ -163,13 +163,13 @@ export function ProfilSeite(props: {
               {p.quelle === "ldap" && " Leere Felder füllt OpenWacht bei der Anmeldung aus dem AD; was du einträgst, bleibt."}
             </p>
           </div>
-        </div>
+        </section>
 
-        <div className="abschnitt">
-          <div className="abschnitt-kopf">
-            <h2>Erreichbarkeit für Alarme</h2>
+        <section className="panel" aria-labelledby="profil-erreichbarkeit">
+          <div className="panel-kopf">
+            <h2 className="panel-titel" id="profil-erreichbarkeit">Erreichbarkeit für Alarme</h2>
           </div>
-          <div className="formular formular-flach">
+          <div className="panel-inhalt formular formular-flach">
             <label className="feld">
               <span>Mobilnummer</span>
               <input {...feld("mobil")} type="tel" inputMode="tel" maxLength={30} placeholder="+49 170 1234567" autoComplete="tel" />
@@ -193,13 +193,13 @@ export function ProfilSeite(props: {
               <span>Alarm-Mails an mich senden (alle Mail-Kanäle, in denen ich Empfänger bin)</span>
             </label>
           </div>
-        </div>
+        </section>
 
-        <div className="abschnitt profil-mails">
-          <div className="abschnitt-kopf">
-            <h2>Meine Alarm-Mails</h2>
+        <section className="panel profil-mails" aria-labelledby="profil-meine">
+          <div className="panel-kopf">
+            <h2 className="panel-titel" id="profil-meine">Meine Alarm-Mails</h2>
           </div>
-          <div className="formular formular-flach">
+          <div className="panel-inhalt formular formular-flach">
             <fieldset className="formular-voll layout-wahl">
               <legend>Layout</legend>
               <LayoutKarte
@@ -233,7 +233,7 @@ export function ProfilSeite(props: {
               </select>
             </label>
           </div>
-        </div>
+        </section>
 
         <div className="profil-speichern">
           <button className="knopf knopf-haupt" disabled={!geaendert || arbeitet}>
@@ -244,11 +244,11 @@ export function ProfilSeite(props: {
       </form>
 
       <div className="profil-raster">
-        <div className="abschnitt">
-          <div className="abschnitt-kopf">
-            <h2>Oberfläche</h2>
+        <section className="panel" aria-labelledby="profil-oberflaeche">
+          <div className="panel-kopf">
+            <h2 className="panel-titel" id="profil-oberflaeche">Oberfläche</h2>
           </div>
-          <div className="formular formular-flach">
+          <div className="panel-inhalt formular formular-flach">
             <label className="feld">
               <span>Darstellung</span>
               <select value={props.thema} onChange={(e) => props.onThema(e.target.value as Thema)}>
@@ -264,13 +264,13 @@ export function ProfilSeite(props: {
               </button>
             </div>
           </div>
-        </div>
+        </section>
 
-        <div className="abschnitt">
-          <div className="abschnitt-kopf">
-            <h2>Sicherheit</h2>
+        <section className="panel" aria-labelledby="profil-sicherheit">
+          <div className="panel-kopf">
+            <h2 className="panel-titel" id="profil-sicherheit">Sicherheit</h2>
           </div>
-          <div className="formular formular-flach">
+          <div className="panel-inhalt formular formular-flach">
             {ich.zwei_faktor_aktiv ? (
               <>
                 <div className="feld">
@@ -294,7 +294,7 @@ export function ProfilSeite(props: {
               <p className="klein formular-voll">Die Zwei-Faktor-Anmeldung ist für dieses Konto nicht eingerichtet.</p>
             )}
           </div>
-        </div>
+        </section>
       </div>
     </section>
   );

@@ -188,9 +188,15 @@ function AlarmeDaten({ bereich, unter, melden, gehe }: Props) {
         Date.parse(b.beginn) - Date.parse(a.beginn),
     );
   const gestoert = d.kanaele.filter((k) => k.aktiv && k.letzter_fehler);
-  const sichtbar = d.sensoren
+  const alleProbleme = d.sensoren
     .filter((s) => (filter === "probleme" ? !["ok", "pause", "wartung"].includes(gruppe(s)) : gruppe(s) === filter))
     .sort((a, b) => rang[gruppe(a)] - rang[gruppe(b)] || sensorTitel(a).localeCompare(sensorTitel(b), "de"));
+  // 1.0.23: Bei „nur Probleme“ nicht doppelt zeigen, was oben schon als
+  // aktiver Alarm steht; nur Probleme ohne Alarm (z. B. noch unter der Zahl
+  // der Fehlschläge oder hinter einem ausgefallenen Gerät).
+  const mitAlarm = (s: (typeof d.sensoren)[number]) => !!s.alarm && !s.alarm.ende;
+  const sichtbar = filter === "probleme" ? alleProbleme.filter((s) => !mitAlarm(s)) : alleProbleme;
+  const obenSchon = alleProbleme.length - sichtbar.length;
   const protokoll = d.alarme.slice(0, protokollAlle ? 500 : 15);
 
   const hinweise = <Hinweise d={d.hinweise} jetzt={d.jetzt} drin={(m) => bereich.ids.has(m)} />;
@@ -332,7 +338,9 @@ function AlarmeDaten({ bereich, unter, melden, gehe }: Props) {
       <div className="abschnitt-kopf">
         <h2 className="abschnitt">Sensoren</h2>
         <p className="klein" aria-live="polite">
-          {filter === "probleme" ? "alle, die nicht OK sind" : `nur ${gruppen.find((g) => g.id === filter)!.text} · `}
+          {filter === "probleme"
+            ? `nicht OK, ohne aktiven Alarm${obenSchon > 0 ? ` (${obenSchon} weitere stehen oben unter Aktive Alarme)` : ""}`
+            : `nur ${gruppen.find((g) => g.id === filter)!.text} · `}
           {filter !== "probleme" && (
             <button className="knopf-text" onClick={() => setFilter("probleme")}>
               nur Probleme zeigen
@@ -341,7 +349,13 @@ function AlarmeDaten({ bereich, unter, melden, gehe }: Props) {
         </p>
       </div>
       {sichtbar.length === 0 ? (
-        <p className="leer">{filter === "probleme" ? "Alle Sensoren sind OK." : "Keine Sensoren in diesem Zustand."}</p>
+        <p className="leer">
+          {filter === "probleme"
+            ? obenSchon > 0
+              ? "Keine weiteren Probleme ohne Alarm."
+              : "Alle Sensoren sind OK."
+            : "Keine Sensoren in diesem Zustand."}
+        </p>
       ) : (
         <ul className="sensor-liste">
           {sichtbar.map((s) => (

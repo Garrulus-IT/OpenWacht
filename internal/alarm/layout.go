@@ -158,7 +158,7 @@ func PreviewMail(layout string, now time.Time, loc *time.Location) Mail {
 	since := now.Add(-14 * time.Minute)
 	r := Report{Item: Item{Event: Problem, Status: Crit, Tenant: "Beispiel GmbH", Check: "srv-app01 · Festplatte C:",
 		Message: "93 % belegt (Schwelle 90 %)"}, Device: "srv-app01", Sensor: "Festplatte C:", Since: &since,
-		Others: []Other{{Name: "Dienst Spooler", Status: Warn}}, Link: "https://openwacht.beispiel.example/hosts"}
+		Others: []Other{{Name: "Dienst Spooler", Status: Warn, Since: now.Add(-2 * time.Hour)}}, Link: "https://openwacht.beispiel.example/hosts"}
 	m := BuildMail("Beispiel GmbH", "Bereitschaft IT", r, now, loc)
 	m.Images = nil
 	if layout == "standard" {

@@ -632,6 +632,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /api/v1/alarm-kanaele/{id}/test", protected(s.handleChannelTest))
 	mux.Handle("PUT /api/v1/alarm-kanaele/{id}/zustellung", protected(s.handleChannelDelivery))
 	mux.Handle("PUT /api/v1/alarm-kanaele/{id}/auswahl", protected(s.handleChannelScope))
+	mux.Handle("PUT /api/v1/alarm-kanaele/{id}/versand", protected(s.handleChannelSendOptions))
 	mux.Handle("POST /api/v1/mandanten/{id}/netzsuche", protected(s.handleSucheStart))
 	mux.Handle("GET /api/v1/netzsuche/{auftrag}", compressed(protected(s.handleSucheStand)))
 	mux.Handle("DELETE /api/v1/netzsuche/{auftrag}", protected(s.handleSucheAbbrechen))
