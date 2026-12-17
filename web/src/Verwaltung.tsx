@@ -526,6 +526,17 @@ function BenutzerZeile(props: { b: Benutzer; ich: Ich; mandant: Mandant; admin: 
       <td>
         <div className="name">{b.anzeigename}</div>
         <div className="klein">{b.email}</div>
+        {(b.funktion || b.abteilung || b.telefon) && (
+          <div className="klein benutzer-kontakt">
+            {[b.funktion, b.abteilung].filter(Boolean).join(", ")}
+            {b.telefon && (
+              <>
+                {b.funktion || b.abteilung ? " · " : ""}
+                <a href={`tel:${b.telefon.replace(/[^0-9+]/g, "")}`}>{b.telefon}</a>
+              </>
+            )}
+          </div>
+        )}
       </td>
       <td>
         {admin && !selbst && !b.verzeichnis ? (

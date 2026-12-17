@@ -320,6 +320,10 @@ type userOut struct {
 	ZweiFaktorAktiv bool       `json:"zwei_faktor_aktiv"`
 	Verzeichnis     bool       `json:"verzeichnis"` // Konto aus dem AD: Rechte und Passwort kommen von dort
 	Rollen          []roleOut  `json:"rollen"`
+	// Aus dem eigenen Profil (1.0.23), wie ein Telefonbuch; die Mobilnummer nicht
+	Telefon   *string `json:"telefon"`
+	Funktion  *string `json:"funktion"`
+	Abteilung *string `json:"abteilung"`
 }
 
 func (s *Server) handleUserList(w http.ResponseWriter, r *http.Request) {
@@ -330,7 +334,8 @@ func (s *Server) handleUserList(w http.ResponseWriter, r *http.Request) {
 	}
 	s.handle(w, r, "benutzer", func(ctx context.Context, tx pgx.Tx) (int, any, error) {
 		rows, err := tx.Query(ctx, `SELECT u.id::text, u.tenant_id::text, u.email, u.display_name, u.disabled, u.totp_enabled, u.directory_id IS NOT NULL,
-			       CASE WHEN u.disabled AND NOT u.platform_operator THEN u.disabled_at + interval '90 days' END
+			       CASE WHEN u.disabled AND NOT u.platform_operator THEN u.disabled_at + interval '90 days' END,
+			       u.phone, u.job_title, u.department
 			FROM openwacht.users u
 			WHERE u.tenant_id IN (SELECT openwacht.visible_tenants())
 			  AND u.auth_source <> 'token' -- API-Tokens stehen unter Verwaltung › API-Tokens
@@ -341,7 +346,8 @@ func (s *Server) handleUserList(w http.ResponseWriter, r *http.Request) {
 		}
 		users, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (userOut, error) {
 			var u userOut
-			err := row.Scan(&u.ID, &u.MandantID, &u.Email, &u.Anzeigename, &u.Deaktiviert, &u.ZweiFaktorAktiv, &u.Verzeichnis, &u.LoeschtAm)
+			err := row.Scan(&u.ID, &u.MandantID, &u.Email, &u.Anzeigename, &u.Deaktiviert, &u.ZweiFaktorAktiv, &u.Verzeichnis, &u.LoeschtAm,
+				&u.Telefon, &u.Funktion, &u.Abteilung)
 			u.Rollen = []roleOut{}
 			return u, err
 		})

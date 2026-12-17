@@ -131,6 +131,10 @@ export interface Benutzer {
   // aus dem AD (Etappe 22a)
   verzeichnis: boolean;
   rollen: { mandant_id: string; rolle: Rolle }[];
+  // aus dem eigenen Profil (1.0.23); die Mobilnummer steht hier nie
+  telefon?: string | null;
+  funktion?: string | null;
+  abteilung?: string | null;
 }
 
 export const rollenName: Record<Rolle, string> = {

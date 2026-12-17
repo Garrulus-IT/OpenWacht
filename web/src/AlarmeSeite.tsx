@@ -123,7 +123,7 @@ export function AlarmeSeite({ bereich, unter, melden, gehe }: Props) {
         ))}
       </div>
       {unter === "kanaele" ? (
-        <Alarme bereich={bereich} melden={melden} />
+        <Alarme bereich={bereich} melden={melden} zumProfil={() => gehe({ reiter: "profil" })} />
       ) : (
         <AlarmeDaten bereich={bereich} unter={unter} melden={melden} gehe={gehe} />
       )}

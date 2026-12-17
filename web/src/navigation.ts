@@ -19,7 +19,7 @@ import { useCallback, useEffect, useState } from "react";
 import { mitBasis, ohneBasis } from "./basis";
 
 export type Reiter =
-  "dashboard" | "hosts" | "topologie" | "zertifikate" | "alarme" | "berichte" | "vorlagen" | "snmpprofile" | "anzeigen" | "wartung" | "mandanten" | "zugaenge" | "agents" | "erscheinungsbild" | "einstellungen";
+  "dashboard" | "hosts" | "topologie" | "zertifikate" | "alarme" | "berichte" | "vorlagen" | "snmpprofile" | "anzeigen" | "wartung" | "mandanten" | "zugaenge" | "agents" | "erscheinungsbild" | "einstellungen" | "profil";
 // Reiter innerhalb der Seiten „Benutzer und Zugänge“ und „Agents“ (seit 1.0.16;
 // bis dahin alle unter „Benutzer und Mandanten“, Downloads als eigene Seite).
 export type VerwaltungsReiter = "mandanten" | "benutzer" | "api" | "anmeldung" | "tokens" | "updates" | "downloads";
@@ -54,6 +54,7 @@ export const seitenPfad: Record<Reiter, string> = {
   agents: "/agents",
   erscheinungsbild: "/erscheinungsbild",
   einstellungen: "/einstellungen",
+  profil: "/profil",
 };
 
 export const seitenTitel: Record<Reiter, string> = {
@@ -72,6 +73,7 @@ export const seitenTitel: Record<Reiter, string> = {
   agents: "Agents",
   erscheinungsbild: "Erscheinungsbild",
   einstellungen: "Einstellungen",
+  profil: "Mein Profil",
 };
 
 // Gruppen der Seitenleiste (Entwurf B). „bald“ markiert Punkte, die erst mit

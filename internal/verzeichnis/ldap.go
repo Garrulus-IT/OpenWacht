@@ -50,6 +50,9 @@ type User struct {
 	Mail     string
 	Disabled bool     // userAccountControl ACCOUNTDISABLE
 	Groups   []string // DNs der Gruppen aus groups, in denen er Mitglied ist
+	// Für das Profil (1.0.23): füllen nur leere Felder, der Benutzer kann sie
+	// selbst überschreiben.
+	Phone, Mobile, Title, Department string
 }
 
 // Fehler, die die Anmeldung unterscheiden muss.
@@ -175,7 +178,8 @@ func (c Config) Test(ctx context.Context) error {
 	return nil
 }
 
-var userAttrs = []string{"objectGUID", "userPrincipalName", "sAMAccountName", "displayName", "cn", "mail", "userAccountControl"}
+var userAttrs = []string{"objectGUID", "userPrincipalName", "sAMAccountName", "displayName", "cn", "mail", "userAccountControl",
+	"telephoneNumber", "mobile", "title", "department"}
 
 // SplitLogin trennt „name@domain“ bzw. „DOMAIN\name“.
 func SplitLogin(login string) (name, domain, netbios string) {
@@ -213,7 +217,9 @@ func userFilter(name, domain string) string {
 }
 
 func toUser(e *ldap.Entry) User {
-	u := User{DN: e.DN, UPN: e.GetAttributeValue("userPrincipalName"), Mail: e.GetAttributeValue("mail")}
+	u := User{DN: e.DN, UPN: e.GetAttributeValue("userPrincipalName"), Mail: e.GetAttributeValue("mail"),
+		Phone: e.GetAttributeValue("telephoneNumber"), Mobile: e.GetAttributeValue("mobile"),
+		Title: e.GetAttributeValue("title"), Department: e.GetAttributeValue("department")}
 	if g := e.GetRawAttributeValue("objectGUID"); len(g) > 0 {
 		u.ID = hex.EncodeToString(g)
 	} else {

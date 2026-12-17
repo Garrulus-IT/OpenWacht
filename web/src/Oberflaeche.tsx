@@ -21,6 +21,7 @@ import { Berichte } from "./Berichte";
 import { Einstellungen } from "./Einstellungen";
 import { WartungSeite } from "./WartungSeite";
 import { PasskeyDialog, WiederherstellungsDialog } from "./ZweiFaktor";
+import { ProfilSeite } from "./Profil";
 import { Schnellsuche } from "./Schnellsuche";
 import { RandHinweise, TON_VORGABE, TonDialog } from "./Ton";
 import { Topologie } from "./Topologie";
@@ -89,6 +90,8 @@ const symbolPfad: Record<NavPunkt["id"], string> = {
   // Pinsel über einer Fläche: Erscheinungsbild (Farben, Logo)
   erscheinungsbild: "M3 21h18M5 17h8l-4-4zM13 13l7-7-2-2-7 7",
   einstellungen: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1",
+  // Person: Mein Profil (1.0.23)
+  profil: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0",
 };
 
 export function Symbol({ pfad }: { pfad: string }) {
@@ -273,34 +276,24 @@ export function Oberflaeche({ ich, onAbmelden, onAbgelaufen, thema, onThema }: P
           </nav>
           <div className="leiste-fuss">
             <MarkenFusszeile />
-            <div className="leiste-person" title={ich.email}>
-              <Symbol pfad="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" />
-              <span className="nav-text">{ich.anzeigename}</span>
-            </div>
-            <label className="leiste-feld leiste-thema">
-              <span className="leiste-feld-text">Darstellung</span>
-              <select value={thema} onChange={(e) => onThema(e.target.value as Thema)}>
-                <option value="system">wie System</option>
-                <option value="hell">Hell</option>
-                <option value="dunkel">Dunkel</option>
-              </select>
-            </label>
-            {ich.zwei_faktor_aktiv && (
-              <button
-                className={ich.wiederherstellungscodes_offen <= 2 ? "knopf-text leiste-codes warnung-text" : "knopf-text leiste-codes"}
-                onClick={() => setCodesDialog(true)}
-              >
-                Wiederherstellungscodes ({ich.wiederherstellungscodes_offen} offen)
-              </button>
-            )}
-            {ich.zwei_faktor_aktiv && (
-              <button className="knopf-text leiste-codes" onClick={() => setPasskeyDialog(true)}>
-                Passkeys
-              </button>
-            )}
-            <button className="knopf-text leiste-codes" onClick={() => setTonDialog(true)}>
-              Hinweise und Ton
-            </button>
+            <a
+              className={`nav-punkt leiste-person${ort.reiter === "profil" ? " aktiv" : ""}`}
+              href={adresse({ ...ort, reiter: "profil", geraet: "" })}
+              aria-current={ort.reiter === "profil" ? "page" : undefined}
+              title={`${ich.email} – Mein Profil`}
+              onClick={(e) => linkKlick(e, () => wechseln({ reiter: "profil" }))}
+            >
+              <Symbol pfad={symbolPfad.profil} />
+              <span className="nav-text">
+                {ich.anzeigename}
+                <span className="leiste-person-unter">Mein Profil</span>
+              </span>
+              {ich.zwei_faktor_aktiv && ich.wiederherstellungscodes_offen <= 2 && (
+                <span className="leiste-hinweis" title="Nur noch wenige Wiederherstellungscodes">
+                  !
+                </span>
+              )}
+            </a>
             {tonDialog && <TonDialog wert={hinweiseTon} onGespeichert={setHinweiseTon} onZu={() => setTonDialog(false)} />}
             {passkeyDialog && <PasskeyDialog onZu={() => setPasskeyDialog(false)} />}
             {codesDialog && (
@@ -414,6 +407,17 @@ export function Oberflaeche({ ich, onAbmelden, onAbgelaufen, thema, onThema }: P
               <WartungSeite key={bereich.mandant.id} bereich={bereich} melden={melden} />
             ) : ort.reiter === "erscheinungsbild" ? (
               <ErscheinungsbildSeite ich={ich} bereich={bereich} />
+            ) : ort.reiter === "profil" ? (
+              <ProfilSeite
+                ich={ich}
+                thema={thema}
+                onThema={onThema}
+                onTon={() => setTonDialog(true)}
+                onPasskeys={() => setPasskeyDialog(true)}
+                onCodes={() => setCodesDialog(true)}
+                onGeaendert={onAbgelaufen}
+                melden={melden}
+              />
             ) : ort.reiter === "anzeigen" ? (
               <Wandanzeigen key={bereich.mandant.id} mandant={bereich.mandant} bereich={bereich} melden={melden} />
             ) : (

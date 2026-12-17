@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { layoutName, mailLayouts, MailVorschau } from "./Profil";
 import { api, type Bereitschaft, type Alarmkanal, type Alarmregeln, type KanalArt, type Mandant } from "./api";
 import { vor } from "./zeit";
 import { mandantName, rolleIn, type Bereich } from "./bereich";
@@ -36,9 +37,11 @@ function ziel(k: Alarmkanal): string {
 interface Props {
   bereich: Bereich;
   melden: (e: unknown) => void;
+  // zu „Mein Profil“ (1.0.23): Alarm-Mails, Mobilnummer und Layout stehen dort
+  zumProfil: () => void;
 }
 
-export function Alarme({ bereich, melden }: Props) {
+export function Alarme({ bereich, melden, zumProfil }: Props) {
   const mandant = bereich.mandant;
   // Kanäle enthalten Zugangsdaten: pflegen dürfen nur Admins.
   const admin = rolleIn(bereich, mandant.id) === "admin";
@@ -90,8 +93,8 @@ export function Alarme({ bereich, melden }: Props) {
         )}
       </div>
 
-      <MeineMails melden={melden} />
-      <MeineMobilnummer melden={melden} />
+      <MeineErreichbarkeit melden={melden} zumProfil={zumProfil} />
+      {admin && <MailLayoutVorgabe mandant={mandant} melden={melden} />}
 
       {geheimnis && (
         <div className="meldung meldung-erfolg geheimnis" role="status">
@@ -162,85 +165,75 @@ export function Alarme({ bereich, melden }: Props) {
   );
 }
 
-// Alarm-Mails für sich selbst an- oder abbestellen.
-function MeineMails({ melden }: { melden: (e: unknown) => void }) {
-  const [an, setAn] = useState<boolean | null>(null);
+// Eigene Erreichbarkeit kurz zusammengefasst (1.0.23); ändern im Profil.
+function MeineErreichbarkeit({ melden, zumProfil }: { melden: (e: unknown) => void; zumProfil: () => void }) {
+  const [p, setP] = useState<{ mobil: string | null; mail_layout: string | null; mail_layout_vorgabe: string } | null>(null);
+  const [mails, setMails] = useState<boolean | null>(null);
   useEffect(() => {
+    api<{ mobil: string | null; mail_layout: string | null; mail_layout_vorgabe: string }>("GET", "/api/v1/ich/profil")
+      .then(setP)
+      .catch(melden);
     api<{ alarm_mails: boolean }>("GET", "/api/v1/ich")
-      .then((r) => setAn(r.alarm_mails))
+      .then((r) => setMails(r.alarm_mails))
       .catch(melden);
   }, [melden]);
-  if (an === null) return null;
+  if (!p || mails === null) return null;
   return (
-    <label className="haken meine-mails">
-      <input
-        type="checkbox"
-        checked={an}
-        onChange={async (e) => {
-          const neu = e.target.checked;
-          try {
-            await api("PUT", "/api/v1/ich/alarm-mails", { an: neu });
-            setAn(neu);
-          } catch (err) {
-            melden(err);
-          }
-        }}
-      />
-      <span>Alarm-Mails an mich senden (gilt für alle Mail-Kanäle, in denen ich Empfänger bin)</span>
-    </label>
+    <p className="meine-erreichbarkeit klein">
+      <span>
+        Für dich: Alarm-Mails <strong>{mails ? "an" : "aus"}</strong>
+        {mails && <> im Layout „{layoutName(p.mail_layout ?? p.mail_layout_vorgabe)}“</>} · Mobilnummer für SMS{" "}
+        <strong>{p.mobil ? "hinterlegt" : "keine"}</strong>
+      </span>
+      <button type="button" className="knopf-text" onClick={zumProfil}>
+        In „Mein Profil“ ändern
+      </button>
+    </p>
   );
 }
 
-// Mobilnummer für Alarme (0.43.0): freiwillig, nur für SMS-Kanäle, an denen
-// man Empfänger ist. Andere sehen nur, ob eine Nummer hinterlegt ist.
-function MeineMobilnummer({ melden }: { melden: (e: unknown) => void }) {
-  const [nummer, setNummer] = useState<string | null>(null);
-  const [eingabe, setEingabe] = useState("");
-  const [stand, setStand] = useState("");
+// Vorgabe des Layouts der Alarm-Mails für den Mandanten (1.0.23, Admins).
+function MailLayoutVorgabe({ mandant, melden }: { mandant: Bereich["mandant"]; melden: (e: unknown) => void }) {
+  const [d, setD] = useState<{ layout: string | null; wirksam: string } | null>(null);
+  const [vorschau, setVorschau] = useState(false);
+  const pfad = `/api/v1/mandanten/${mandant.id}/mail-layout`;
   useEffect(() => {
-    api<{ nummer: string | null }>("GET", "/api/v1/ich/alarm-mobilnummer")
-      .then((r) => {
-        setNummer(r.nummer ?? "");
-        setEingabe(r.nummer ?? "");
-      })
-      .catch(melden);
-  }, [melden]);
-  if (nummer === null) return null;
-  const speichern = async (e: FormEvent) => {
-    e.preventDefault();
-    setStand("");
-    try {
-      const r = await api<{ nummer: string | null }>("PUT", "/api/v1/ich/alarm-mobilnummer", { nummer: eingabe.trim() });
-      setNummer(r.nummer ?? "");
-      setEingabe(r.nummer ?? "");
-      setStand(r.nummer ? "Gespeichert." : "Entfernt.");
-    } catch (err) {
-      setStand(err instanceof Error ? err.message : String(err));
-    }
-  };
+    api<{ layout: string | null; wirksam: string }>("GET", pfad).then(setD).catch(melden);
+  }, [pfad, melden]);
+  if (!d) return null;
   return (
-    <form className="meine-mobilnummer" onSubmit={speichern}>
-      <label className="feld">
-        <span>Mobilnummer für Alarme (freiwillig, nur für SMS-Kanäle, in denen ich Empfänger bin)</span>
-        <input
-          type="tel"
-          autoComplete="tel"
-          inputMode="tel"
-          maxLength={30}
-          value={eingabe}
-          placeholder="+49 170 1234567"
-          onChange={(e) => setEingabe(e.target.value)}
-        />
-      </label>
-      <button className="knopf" disabled={eingabe.trim() === nummer}>
-        {eingabe.trim() === "" && nummer ? "Entfernen" : "Speichern"}
-      </button>
-      {stand && (
-        <span className="klein" role="status">
-          {stand}
-        </span>
-      )}
-    </form>
+    <details className="erweitert mail-layout-vorgabe">
+      <summary>
+        Layout der Alarm-Mails für {mandant.name}: <strong>{layoutName(d.wirksam)}</strong>
+        {d.layout === null && " (geerbt)"}
+      </summary>
+      <div className="formular formular-flach">
+        <label className="feld">
+          <span>Vorgabe für alle in diesem Mandanten; jeder kann im Profil ein anderes wählen</span>
+          <select
+            value={d.layout ?? ""}
+            onChange={async (e) => {
+              try {
+                setD(await api<{ layout: string | null; wirksam: string }>("PUT", pfad, { layout: e.target.value }));
+              } catch (err) {
+                melden(err);
+              }
+            }}
+          >
+            <option value="">wie der Obermandant</option>
+            {mailLayouts.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.name} – {l.beschreibung}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button type="button" className="knopf" onClick={() => setVorschau(!vorschau)}>
+          {vorschau ? "Vorschau zu" : "Vorschau"}
+        </button>
+        {vorschau && <MailVorschau layout={d.wirksam} melden={melden} />}
+      </div>
+    </details>
   );
 }
 

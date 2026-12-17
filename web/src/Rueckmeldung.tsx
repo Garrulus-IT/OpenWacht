@@ -43,6 +43,8 @@ const regeln: [string, RegExp, Text | null][] = [
   ["DELETE", /\/geraete\/[^/]+\/(snmp|proxmox|vcenter|netapp|xenserver|citrix|fritzbox)$/, "Abfrage entfernt"],
   ["PUT", /\/geraete\/[^/]+\/schwellen$/, "Schwellen gespeichert"],
   ["POST", /\/alarme\/bestaetigen$/, null], // Sammel: eigener Text (alarmeBestaetigen)
+  ["PUT", /\/ich\/profil$/, null], // eigener Text in der Profilseite
+  ["PUT", /\/mandanten\/[^/]+\/mail-layout$/, "Layout der Alarm-Mails gespeichert"],
   ["POST", /\/alarme\/[^/]+\/bestaetigen$/, "Alarm bestätigt"],
   ["POST", /\/agents\/[^/]+\/sperren$/, "Agent gesperrt"],
   ["DELETE", /\/agents\/[^/]+$/, "Agent entfernt"],

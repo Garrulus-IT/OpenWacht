@@ -277,8 +277,13 @@ func reportKey(p pending) string {
 type delivery struct {
 	now     time.Time
 	reports map[string]*alarm.Report
-	rcpts   map[string][]string // Mail-Kanal → Adressen
+	rcpts   map[string][]mailRcpt // Mail-Kanal → Empfänger
 	mail    *alarm.SMTPConfig
+}
+
+// mailRcpt: ein Empfänger mit seinem Layout und seiner Zeitzone (1.0.23).
+type mailRcpt struct {
+	email, layout, zone string
 }
 
 type sourceInfo struct {
@@ -290,7 +295,7 @@ type sourceInfo struct {
 // kosten nur Details, nie den Versand.
 func (s *Server) prepareDelivery(ctx context.Context, chs []sendChannel, by map[string][]pending, maint maintenanceSet,
 	now time.Time) *delivery {
-	d := &delivery{now: now, reports: map[string]*alarm.Report{}, rcpts: map[string][]string{}, mail: s.mailConfig()}
+	d := &delivery{now: now, reports: map[string]*alarm.Report{}, rcpts: map[string][]mailRcpt{}, mail: s.mailConfig()}
 	need := map[string]pending{}
 	charts := map[string]bool{}
 	var mailCh []string
@@ -313,11 +318,13 @@ func (s *Server) prepareDelivery(ctx context.Context, chs []sendChannel, by map[
 		return d
 	}
 	if len(mailCh) > 0 {
-		if rows, err := s.pool.Query(ctx, `SELECT channel_id::text, email FROM openwacht.alert_mail_recipients($1::uuid[])`, mailCh); err == nil {
+		if rows, err := s.pool.Query(ctx, `SELECT channel_id::text, email, layout, coalesce(time_zone, '')
+			FROM openwacht.alert_mail_recipients_layout($1::uuid[])`, mailCh); err == nil {
 			for rows.Next() {
-				var ch, email string
-				if rows.Scan(&ch, &email) == nil {
-					d.rcpts[ch] = append(d.rcpts[ch], email)
+				var ch string
+				var r mailRcpt
+				if rows.Scan(&ch, &r.email, &r.layout, &r.zone) == nil {
+					d.rcpts[ch] = append(d.rcpts[ch], r)
 				}
 			}
 			rows.Close()
@@ -632,29 +639,90 @@ func (s *Server) deliverMail(ctx context.Context, ch sendChannel, list []pending
 		return list, nil
 	}
 	markName, markFarbe := s.brandMailName(ctx, ch.tenantID)
-	send := func(m alarm.Mail) error {
-		rej, err := s.mailer.Send(ctx, *d.mail, rcpts, m.MitMarke(markName, markFarbe))
-		if len(rej) > 0 {
-			slog.Warn("Alarme: Relay hat Empfänger abgelehnt", "kanal", ch.id, "abgelehnt", len(rej))
+	// Je Layout und Zeitzone eine Gruppe von Empfängern (1.0.23): Jede
+	// Gruppe bekommt dieselbe Mail in ihrer Gestalt. Scheitert eine Gruppe,
+	// nachdem eine andere sie schon bekommen hat, gilt das Ereignis als
+	// zugestellt, damit niemand die Mail doppelt bekommt; der Fehler steht im
+	// Protokoll. Scheitern alle, kommt es wie bisher zum neuen Versuch.
+	groups := groupRcpts(rcpts)
+	send := func(build func(loc *time.Location) alarm.Mail) error {
+		var firstErr error
+		ok := 0
+		for _, g := range groups {
+			m := build(s.zoneOr(g.zone)).InLayout(g.layout).MitMarke(markName, markFarbe)
+			rej, err := s.mailer.Send(ctx, *d.mail, g.emails, m)
+			if len(rej) > 0 {
+				slog.Warn("Alarme: Relay hat Empfänger abgelehnt", "kanal", ch.id, "abgelehnt", len(rej))
+			}
+			if err != nil {
+				if firstErr == nil {
+					firstErr = err
+				}
+				if ok > 0 {
+					slog.Warn("Alarme: Mail an einen Teil der Empfänger gescheitert", "kanal", ch.id, "layout", g.layout, "fehler", err)
+				}
+				continue
+			}
+			ok++
 		}
-		return err
+		if ok > 0 {
+			return nil
+		}
+		return firstErr
 	}
 	reports := d.reportsOf(list)
 	// Sammelnde Kanäle (1.0.1) schicken ab zwei Ereignissen eine Sammelmail.
 	if len(list) >= alarm.SummaryLimit || ch.collect && len(list) > 1 {
-		if err := send(alarm.BuildSummary(ch.tenantName, ch.name, reports, s.alarmsLink())); err != nil {
+		if err := send(func(*time.Location) alarm.Mail {
+			return alarm.BuildSummary(ch.tenantName, ch.name, reports, s.alarmsLink())
+		}); err != nil {
 			return nil, err
 		}
 		return list, nil
 	}
 	var done []pending
 	for i, p := range list {
-		if err := send(alarm.BuildMail(ch.tenantName, ch.name, reports[i], d.now, s.mailZone())); err != nil {
+		if err := send(func(loc *time.Location) alarm.Mail {
+			return alarm.BuildMail(ch.tenantName, ch.name, reports[i], d.now, loc)
+		}); err != nil {
 			return done, err
 		}
 		done = append(done, p)
 	}
 	return done, nil
+}
+
+type rcptGroup struct {
+	layout, zone string
+	emails       []string
+}
+
+// groupRcpts fasst Empfänger mit gleichem Layout und gleicher Zeitzone
+// zusammen, in fester Reihenfolge.
+func groupRcpts(rs []mailRcpt) []rcptGroup {
+	var out []rcptGroup
+	idx := map[[2]string]int{}
+	for _, r := range rs {
+		k := [2]string{r.layout, r.zone}
+		i, ok := idx[k]
+		if !ok {
+			i = len(out)
+			idx[k] = i
+			out = append(out, rcptGroup{layout: r.layout, zone: r.zone})
+		}
+		out[i].emails = append(out[i].emails, r.email)
+	}
+	return out
+}
+
+// zoneOr: Zeitzone eines Empfängers, sonst die der Installation.
+func (s *Server) zoneOr(name string) *time.Location {
+	if name != "" {
+		if l, err := time.LoadLocation(name); err == nil {
+			return l
+		}
+	}
+	return s.mailZone()
 }
 
 // sendTest: „Test senden“ je Art.
@@ -673,15 +741,16 @@ func (s *Server) sendTest(ctx context.Context, ch sendChannel) error {
 		if c == nil {
 			return errNoMail
 		}
-		var rcpts []string
-		rows, err := s.pool.Query(ctx, `SELECT email FROM openwacht.alert_mail_recipients(ARRAY[$1::uuid])`, ch.id)
+		var rcpts []mailRcpt
+		rows, err := s.pool.Query(ctx, `SELECT email, layout, coalesce(time_zone, '')
+			FROM openwacht.alert_mail_recipients_layout(ARRAY[$1::uuid])`, ch.id)
 		if err != nil {
 			return err
 		}
 		for rows.Next() {
-			var e string
-			if rows.Scan(&e) == nil {
-				rcpts = append(rcpts, e)
+			var r mailRcpt
+			if rows.Scan(&r.email, &r.layout, &r.zone) == nil {
+				rcpts = append(rcpts, r)
 			}
 		}
 		rows.Close()
@@ -689,8 +758,13 @@ func (s *Server) sendTest(ctx context.Context, ch sendChannel) error {
 			return errors.New("Der Kanal hat keine Empfänger (oder alle haben Alarm-Mails abbestellt)")
 		}
 		markName, markFarbe := s.brandMailName(ctx, ch.tenantID)
-		_, err = s.mailer.Send(ctx, *c, rcpts, alarm.TestMail(ch.tenantName, ch.name).MitMarke(markName, markFarbe))
-		return err
+		// Test je Layout, damit jeder sieht, wie seine Alarm-Mails aussehen
+		for _, g := range groupRcpts(rcpts) {
+			if _, err := s.mailer.Send(ctx, *c, g.emails, alarm.TestMail(ch.tenantName, ch.name).InLayout(g.layout).MitMarke(markName, markFarbe)); err != nil {
+				return err
+			}
+		}
+		return nil
 	}
 	return fmt.Errorf("unbekannte Kanalart %q", ch.kind)
 }

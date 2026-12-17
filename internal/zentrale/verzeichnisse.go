@@ -166,7 +166,20 @@ func (s *Server) directoryLogin(ctx context.Context, login, password string) (st
 	if id == nil || u.Disabled {
 		return "", nil
 	}
+	s.fillProfile(ctx, d.ID, *id, u)
 	return *id, nil
+}
+
+// fillProfile: leere Felder des Profils aus dem Verzeichnis (1.0.23). Ein
+// Fehler kostet nur die Vorbelegung, nie die Anmeldung.
+func (s *Server) fillProfile(ctx context.Context, dirID, userID string, u verzeichnis.User) {
+	if u.Phone == "" && u.Mobile == "" && u.Title == "" && u.Department == "" {
+		return
+	}
+	if _, err := s.pool.Exec(ctx, `SELECT openwacht.directory_profile_fill($1, $2, $3, $4, $5, $6)`,
+		dirID, userID, u.Phone, u.Mobile, u.Title, u.Department); err != nil {
+		slog.Warn("Verzeichnis: Profil nicht vorbelegt", "fehler", err)
+	}
 }
 
 // SyncDirectories gleicht alle Konten aller Anbindungen mit dem Verzeichnis
@@ -237,6 +250,8 @@ func (s *Server) syncDirectory(ctx context.Context, d dirRow) error {
 		if _, err := s.pool.Exec(ctx, `SELECT openwacht.directory_user_sync($1, $2, $3, $4, $5, $6)`,
 			d.ID, u.ID, email, u.Name, u.Groups, !u.Disabled); err != nil {
 			slog.Warn("Verzeichnis-Abgleich: Konto", "konto", a.email, "fehler", err)
+		} else {
+			s.fillProfile(ctx, d.ID, a.id, u)
 		}
 	}
 	return nil

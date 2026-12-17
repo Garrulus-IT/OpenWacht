@@ -2879,6 +2879,35 @@ a.nav-punkt:hover {
   font-weight: 400;
 }
 
+/* Name als Link zu „Mein Profil“ (1.0.23) */
+.leiste-person .nav-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.leiste-person-unter {
+  color: var(--leise);
+  font-size: var(--s-1);
+  font-weight: 400;
+}
+
+.leiste-hinweis {
+  margin-left: auto;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  background: var(--text-warn);
+  color: var(--flaeche);
+  font-size: var(--s-1);
+  font-weight: 700;
+}
+
 .leiste-abmelden {
   align-self: flex-start;
 }
@@ -4217,21 +4246,19 @@ a.nav-punkt:hover {
 }
 
 /* Etappe 20a: Alarmwege */
-.meine-mails {
-  margin: 0 0 var(--a3);
-}
-/* 0.43.0: eigene Mobilnummer für SMS-Alarme */
-.meine-mobilnummer {
+/* Eigene Erreichbarkeit über den Alarmkanälen (1.0.23; ändern in „Mein Profil“) */
+.meine-erreichbarkeit {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--a2) var(--a3);
+  align-items: baseline;
+  gap: var(--a1) var(--a3);
+  margin: 0 0 var(--a3);
+}
+
+.mail-layout-vorgabe {
   margin: 0 0 var(--a4);
 }
-.meine-mobilnummer .feld {
-  flex: 1 1 18rem;
-  margin: 0;
-}
+
 /* Eingabe mit Knopf daneben (Fingerabdruck holen) */
 .zeile-knopf {
   display: flex;
@@ -6981,6 +7008,102 @@ td > .kenn-marke:first-child {
   gap: var(--a2);
   align-items: center;
   margin-left: auto;
+}
+
+/* Mein Profil (1.0.23) */
+.profil-raster {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: var(--a4);
+  align-items: start;
+  margin-bottom: var(--a4);
+}
+
+.profil-mails,
+.profil-speichern {
+  grid-column: 1 / -1;
+}
+
+.profil-speichern {
+  display: flex;
+  align-items: center;
+  gap: var(--a3);
+}
+
+.layout-wahl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: var(--a2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.layout-wahl legend {
+  margin-bottom: var(--a2);
+  font-weight: 700;
+  font-size: var(--s-1);
+}
+
+.layout-karte {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 var(--a2);
+  align-items: start;
+  padding: var(--a2) var(--a3);
+  border: 1px solid var(--linie);
+  border-radius: var(--r-gross);
+  background: var(--flaeche);
+  cursor: pointer;
+}
+
+.layout-karte input {
+  grid-row: span 2;
+  min-height: 0;
+  width: 1rem;
+  height: 1rem;
+  margin: 0.2rem 0 0;
+  accent-color: var(--marke);
+}
+
+.layout-karte .layout-name {
+  font-weight: 700;
+}
+
+.layout-karte.layout-gewaehlt {
+  border-color: var(--marke);
+  background: var(--marke-hauch);
+  box-shadow: inset 0 0 0 1px var(--marke);
+}
+
+.mail-vorschau {
+  margin: 0;
+}
+
+.mail-vorschau iframe {
+  display: block;
+  width: 100%;
+  height: 26rem;
+  border: 1px solid var(--linie);
+  border-radius: var(--r-gross);
+  background: #eef2f6;
+}
+
+.mail-vorschau-text {
+  max-height: 26rem;
+  overflow: auto;
+  margin: 0;
+  padding: var(--a3);
+  border: 1px solid var(--linie);
+  border-radius: var(--r-gross);
+  background: var(--zart);
+  font-size: var(--s-1);
+  white-space: pre-wrap;
+}
+
+.knopf-warn {
+  border-color: var(--text-warn);
+  color: var(--text-warn);
 }
 
 /* Auswahl in Listen (1.0.23) */

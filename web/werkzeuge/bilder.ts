@@ -812,9 +812,19 @@ async function seiten(page: Page, api: Api, demo: Demo, geheimnis: string) {
 
   if (gewollt("topologie") || gewollt("topologie-dunkel") || gewollt("topologie-handy") || gewollt("topologie-ruhig")) await topologie(page, api, demo, geheimnis);
   if (gewollt("zertifikate")) await zertifikate(page, api, demo);
+  // 1.0.23: Mein Profil, mit Layout „Großer Zustand“ in der Vorschau
+  if (gewollt("profil")) {
+    await gehe(page, "/profil");
+    await page.getByLabel("Funktion").fill("Netzwerkadministration");
+    await page.getByLabel("Abteilung").fill("IT-Betrieb");
+    await page.getByLabel("Telefon").fill("+49 30 1234-567");
+    await page.getByRole("radio", { name: /Großer Zustand/ }).check();
+    await page.frameLocator(".mail-vorschau iframe").getByText("Kritisch", { exact: true }).waitFor();
+    await foto(page, "profil", { ganz: true });
+  }
   if (gewollt("hinweise-ton")) {
-    await gehe(page, "/alarme");
-    await page.getByRole("button", { name: "Hinweise und Ton" }).click();
+    await gehe(page, "/profil");
+    await page.getByRole("button", { name: "Einstellen …" }).click();
     await foto(page, "hinweise-ton", { element: page.locator("dialog.dialog") });
     await page.keyboard.press("Escape");
   }

@@ -355,6 +355,9 @@ func BuildMIME(from string, m Mail, now time.Time) ([]byte, error) {
 
 	alt := func(w *multipart.Writer) error {
 		for _, part := range []struct{ typ, body string }{{"text/plain", m.Text}, {"text/html", m.HTML}} {
+			if part.typ == "text/html" && m.HTML == "" {
+				continue // Layout „Nur Text“ (1.0.23)
+			}
 			pw, err := w.CreatePart(textproto.MIMEHeader{
 				"Content-Type":              {part.typ + "; charset=utf-8"},
 				"Content-Transfer-Encoding": {"quoted-printable"}})

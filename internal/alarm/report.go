@@ -239,6 +239,8 @@ type Mail struct {
 	Attachments []MailAttachment
 	// Absender: angezeigter Name im From (1.0.18, Erscheinungsbild); leer: OpenWacht.
 	Absender string
+	// parts: Inhalt ohne Gestaltung, für InLayout (1.0.23)
+	parts *mailParts
 }
 
 // linkFarbe: Farbe des Links „In OpenWacht öffnen“ in der Familie.
@@ -358,6 +360,8 @@ func BuildMail(channelTenant, channel string, r Report, now time.Time, loc *time
 	if r.Event == Recovered {
 		color = stateColor[OK]
 	}
+	m.parts = &mailParts{Subject: m.Subject, Color: color, State: stateWord(r.Status, r.Event), Head: m.Subject,
+		Blocks: []mailBlock{b}, Foot: ft}
 	m.HTML = renderMail(m.Subject, color, m.Subject, []mailBlock{b}, ft)
 	return m
 }
@@ -480,7 +484,8 @@ func BuildSummary(channelTenant, channel string, rs []Report, link string) Mail 
 	}
 	ft := foot(channelTenant, channel)
 	txt.WriteString("\n-- \n" + ft + "\n")
-	return Mail{Subject: subject, Text: txt.String(), HTML: renderMail(subject, stateColor[worst], subject, blocks, ft)}
+	return Mail{Subject: subject, Text: txt.String(), HTML: renderMail(subject, stateColor[worst], subject, blocks, ft),
+		parts: &mailParts{Subject: subject, Color: stateColor[worst], State: stateWord(worst, Problem), Head: subject, Blocks: blocks, Foot: ft}}
 }
 
 // TestMail: „Test senden“ für einen Mail-Kanal bzw. die SMTP-Einstellung.
@@ -488,8 +493,10 @@ func TestMail(channelTenant, channel string) Mail {
 	subject := Clean("OpenWacht "+Clean(channelTenant, 100)+": Testnachricht", 200)
 	body := "Der Alarmkanal „" + Clean(channel, 100) + "“ funktioniert."
 	ft := foot(channelTenant, channel)
+	blocks := []mailBlock{{Title: body}}
 	return Mail{Subject: subject, Text: body + "\n\n-- \n" + ft + "\n",
-		HTML: renderMail(subject, stateColor[OK], subject, []mailBlock{{Title: body}}, ft)}
+		HTML:  renderMail(subject, stateColor[OK], subject, blocks, ft),
+		parts: &mailParts{Subject: subject, Color: stateColor[OK], State: "Test", Head: subject, Blocks: blocks, Foot: ft}}
 }
 
 // --- Teams -------------------------------------------------------------------------
