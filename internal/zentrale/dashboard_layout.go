@@ -254,7 +254,21 @@ func (s *Server) handleLayoutGet(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// layoutPerToken: Das Layout gehört zur Oberfläche eines Benutzers. Ein
+// API-Token (technisches Konto) ändert es nicht, auch ein Leser-Token
+// nicht (Befund H1 der Funktionsprüfung 1.0.20); lesen darf es.
+func layoutPerToken(w http.ResponseWriter, r *http.Request) bool {
+	if sessionFrom(r.Context()).APIToken {
+		writeError(w, http.StatusForbidden, "Mit einem API-Token nicht möglich.")
+		return true
+	}
+	return false
+}
+
 func (s *Server) handleLayoutPut(w http.ResponseWriter, r *http.Request) {
+	if layoutPerToken(w, r) {
+		return
+	}
 	var in layoutIn
 	if !readJSONMax(w, r, &in, maxIDListe) {
 		return
@@ -317,6 +331,9 @@ func (s *Server) handleLayoutPut(w http.ResponseWriter, r *http.Request) {
 
 // handleLayoutDelete stellt das Standard-Layout wieder her.
 func (s *Server) handleLayoutDelete(w http.ResponseWriter, r *http.Request) {
+	if layoutPerToken(w, r) {
+		return
+	}
 	s.handle(w, r, "dashboard-layout zurücksetzen", func(ctx context.Context, tx pgx.Tx) (int, any, error) {
 		if _, err := tx.Exec(ctx, `DELETE FROM openwacht.dashboard_layouts WHERE user_id = openwacht.current_user_id()`); err != nil {
 			return 0, nil, err

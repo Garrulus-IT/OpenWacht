@@ -43,6 +43,11 @@ Alarme der gelöschten Sensoren gehen verloren; das Audit-Log nennt Satz, Zahl u
 
 ![Satz vom Gerät entfernen](bilder/host-sensoren-loeschen.webp)
 
+**Mehrere Sensoren auf einmal:** Hat ein Gerät mehr als einen Check oder eigenen Sensor, steht in der Übersicht unter
+„Checks und eigene Sensoren“ vor jedem ein Kästchen, darüber „alle auswählen“. Für die markierten bietet die Leiste unten
+**Jetzt prüfen**, **Pausieren**, **Fortsetzen** und **Löschen …** (mit Rückfrage). Jede Aktion läuft je Sensor mit
+deinen Rechten; was scheitert, steht danach mit Grund da.
+
 **Verlauf des Messwerts (ab 1.0.16):** Ist der Messwert eines Sensors eine Zahl mit Einheit (z. B. „47 °C“,
 „1500 RPM“, „31,6 %“, eine Dauer wie „3 Std. 14 Min.“), zeigt der Verlauf des Sensors einen Graphen „Messwert“ mit
 Mittel, Minimum und Maximum je Schritt, über 1 Stunde bis 30 Tage wie die übrigen Verläufe. Das gilt für alle Arten,

@@ -27,7 +27,23 @@ export function istRechner(system: { beschreibung: string; objekt_id: string } |
   return oid.startsWith("1.3.6.1.4.1.8072.3.2.") && /^Linux /.test(text);
 }
 
+// istManagement: Management-Controller eines Servers (iDRAC, iLO, IPMI/BMC).
+// Sie melden über die IF-MIB dieselbe Schnittstellentabelle wie ein Switch,
+// haben aber meist nur den einen Management-Port; die Tabelle steht deshalb
+// eingeklappt da (1.0.23). Erkannt an der sysObjectID von Dell
+// (1.3.6.1.4.1.674.10892.5, iDRAC) oder an der Beschreibung. Die Muster für
+// HPE iLO, Supermicro und Lenovo sind an keinem Gerät gemessen (ungeprüft);
+// trifft keins zu, bleibt es bei der offenen Tabelle wie bisher.
+export function istManagement(system: { beschreibung: string; objekt_id: string } | undefined) {
+  if (!system) return false;
+  const oid = system.objekt_id.replace(/^\./, "");
+  if (oid === "1.3.6.1.4.1.674.10892.5" || oid.startsWith("1.3.6.1.4.1.674.10892.5.")) return true;
+  return /\b(iDRAC|Remote Access Controller|Integrated Lights-Out|iLO \d|XClarity Controller|Baseboard Management Controller|IPMI)\b/i.test(
+    system.beschreibung,
+  );
+}
+
 // istSwitch: genug physische Ports und kein Rechner.
 export function istSwitch(system: { beschreibung: string; objekt_id: string } | undefined, ifs: SnmpSchnittstelle[]) {
-  return !istRechner(system) && physischePorts(ifs).length >= switchAbPorts;
+  return !istRechner(system) && !istManagement(system) && physischePorts(ifs).length >= switchAbPorts;
 }

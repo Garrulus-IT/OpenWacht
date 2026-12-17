@@ -79,6 +79,9 @@ filter by name, address or group and “alle” (all). The bar at the bottom act
   With **“Nur dort, wo er gerade kritisch ist”** (only where it is critical right now) the sensors stay on devices where
   they fit. “Prüfen” (check) first states the number, then it is deleted (with history and state, in the audit log as
   `check.name_geloescht`).
+- **Alarme bestätigen …** (acknowledge alerts): all open, unacknowledged alerts of the marked devices at once, with one
+  comment (see [chapter 8](08-alarme-und-wartung.md#acknowledging-several-alerts-at-once)). The button states the
+  number.
 
 Each action runs per device with your rights. Whatever fails is listed afterwards with the reason; the rest is done.
 

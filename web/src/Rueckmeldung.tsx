@@ -42,6 +42,7 @@ const regeln: [string, RegExp, Text | null][] = [
   ["PUT", /\/geraete\/[^/]+\/(snmp|proxmox|vcenter|netapp|xenserver|citrix|fritzbox)$/, "Abfrage gespeichert"],
   ["DELETE", /\/geraete\/[^/]+\/(snmp|proxmox|vcenter|netapp|xenserver|citrix|fritzbox)$/, "Abfrage entfernt"],
   ["PUT", /\/geraete\/[^/]+\/schwellen$/, "Schwellen gespeichert"],
+  ["POST", /\/alarme\/bestaetigen$/, null], // Sammel: eigener Text (alarmeBestaetigen)
   ["POST", /\/alarme\/[^/]+\/bestaetigen$/, "Alarm bestätigt"],
   ["POST", /\/agents\/[^/]+\/sperren$/, "Agent gesperrt"],
   ["DELETE", /\/agents\/[^/]+$/, "Agent entfernt"],

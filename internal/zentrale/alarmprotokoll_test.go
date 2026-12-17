@@ -180,6 +180,58 @@ func TestAlarmprotokoll(t *testing.T) {
 		t.Errorf("nach Verschlimmerung: %+v", w)
 	}
 
+	// Gerät am Alarm (1.0.23): Name und ID des Geräts der Quelle.
+	funk := alarmeVon(t, "v_fw")["Testgerät · P-Funk"]
+	var funkDev string
+	owner.QueryRow(ctx, `SELECT device_id::text FROM openwacht.checks WHERE id = $1`, cFW).Scan(&funkDev)
+	if funk["geraet_id"] != funkDev || funk["geraet"] != "Testgerät" {
+		t.Errorf("Gerät am Alarm: %v %v, erwartet %s", funk["geraet_id"], funk["geraet"], funkDev)
+	}
+
+	// Sammelbestätigung (1.0.23): zählt, statt an einem Alarm zu scheitern.
+	ackAll := func(user string, comment string, alarmIDs ...string) response {
+		return as(t, user).do("POST", "/api/v1/alarme/bestaetigen", map[string]any{"ids": alarmIDs, "kommentar": comment})
+	}
+	zert := alarmeVon(t, "v_fw")["Testgerät · P-Zertifikat"]["id"].(string)
+	fremd, _ := newUUID()
+	expectStatus(t, "Sammel leer", ackAll("v_fw", ""), 400)
+	expectStatus(t, "Sammel ungültige ID", ackAll("v_fw", "", "x"), 400)
+	expectStatus(t, "Sammel zu langer Kommentar", ackAll("v_fw", strings.Repeat("x", 301), funk["id"].(string)), 400)
+	many := make([]string, maxAckBatch+1)
+	for i := range many {
+		many[i], _ = newUUID()
+	}
+	expectStatus(t, "Sammel zu viele", ackAll("v_fw", "", many...), 400)
+	// Leser: sieht den Pumpenalarm (schon bestätigt), die anderen nicht.
+	r = ackAll("v_lz", "", funk["id"].(string), zert, id)
+	expectStatus(t, "Sammel Leser", r, 200)
+	if r.body["bestaetigt"] != 0.0 || r.body["schon_bestaetigt"] != 1.0 || r.body["unbekannt"] != 2.0 {
+		t.Errorf("Sammel Leser: %+v", r.body)
+	}
+	// Organisation sieht nichts davon.
+	r = ackAll("v_oa", "", funk["id"].(string), zert)
+	if expectStatus(t, "Sammel Geschwister", r, 200); r.body["bestaetigt"] != 0.0 || r.body["unbekannt"] != 2.0 {
+		t.Errorf("Sammel Geschwister: %+v", r.body)
+	}
+	r = ackAll("v_fw", "Funk\tund Zertifikat", funk["id"].(string), zert, id, fremd, funk["id"].(string))
+	expectStatus(t, "Sammel Fertigung", r, 200)
+	if r.body["bestaetigt"] != 2.0 || r.body["schon_bestaetigt"] != 1.0 || r.body["unbekannt"] != 1.0 ||
+		r.body["beendet"] != 0.0 || r.body["ohne_recht"] != 0.0 {
+		t.Errorf("Sammel Fertigung: %+v", r.body)
+	}
+	for _, name := range []string{"Testgerät · P-Funk", "Testgerät · P-Zertifikat"} {
+		x := alarmeVon(t, "v_fw")[name]
+		if x["bestaetigt_von"] != "v_fw" || x["kommentar"] != "Funk und Zertifikat" {
+			t.Errorf("nach Sammelbestätigung %s: %+v", name, x)
+		}
+		owner.QueryRow(ctx, `SELECT count(*) FROM openwacht.audit_log WHERE action = 'alarm.bestaetigt'
+			AND details->>'id' = $1 AND (details->>'sammel')::bool`, x["id"]).Scan(&n)
+		if n != 1 {
+			t.Errorf("Audit %s: %d Einträge, erwartet 1", name, n)
+		}
+	}
+	expectStatus(t, "Sammel nochmal", ackAll("v_fw", "", zert), 200)
+
 	// Erholung beendet den Alarm; beendete lassen sich nicht bestätigen.
 	record(cLZ, "ok", "erreichbar")
 	if m := round("7"); len(m) != 1 || !strings.Contains(m[0].Title, "wieder OK") {

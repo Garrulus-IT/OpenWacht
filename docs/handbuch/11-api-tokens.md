@@ -13,7 +13,8 @@ curl -H "Authorization: Bearer owt1.…" https://openwacht.beispiel.example/api/
 ```
 
 - Ein Token sieht und darf, was seine Rolle im Mandanten und darunter erlaubt, nie Admin-Rechte.
-- Nicht möglich: Sitzungen, Zwei-Faktor, Verwaltung und Einstellungen.
+- Nicht möglich: Sitzungen, Zwei-Faktor, Verwaltung und Einstellungen. Das Dashboard-Layout kann ein Token lesen,
+  aber nicht ändern oder zurücksetzen.
 - Höchstens 300 Anfragen je Minute und Token. Anlegen und Widerrufen stehen im Audit. „Zuletzt benutzt“ zeigt, ob ein
   Token noch gebraucht wird; „Widerrufen“ sperrt es sofort.
 - Widerrufene und abgelaufene Tokens nimmt **„Entfernen“** endgültig aus der Liste (ab 1.0.16; das Konto des Tokens geht

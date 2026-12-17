@@ -400,3 +400,44 @@ func TestRegisterError(t *testing.T) {
 		}
 	}
 }
+
+// Befund N2 (1.0.20): Ein bei der Registrierung gewählter Name bleibt auch
+// nach der ersten Meldung stehen, statt vom Systemnamen überschrieben zu werden.
+func TestFesterName(t *testing.T) {
+	z := startZentrale(t, 30*24*time.Hour)
+	ctx := context.Background()
+	dir := filepath.Join(t.TempDir(), "agent")
+	id, err := Register(ctx, dir, z.url, z.token(t, 1), "kasse-3", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := KeepHostname(dir, "<boese>"); err == nil {
+		t.Error("ungültiger Name angenommen")
+	}
+	if err := KeepHostname(dir, "kasse-3"); err != nil {
+		t.Fatal(err)
+	}
+	r, err := NewRunner(dir, fakeCollect) // meldet „testhost“ als Systemnamen
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := r.Report(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var host, snap string
+	if err := z.owner.QueryRow(ctx, `SELECT hostname, snapshot->>'hostname' FROM openwacht.agents WHERE id = $1`, id).
+		Scan(&host, &snap); err != nil || host != "kasse-3" || snap != "kasse-3" {
+		t.Errorf("Name nach der Meldung: %q / %q (%v), erwartet kasse-3", host, snap, err)
+	}
+	// Neu registrieren ohne festen Namen: wieder der Systemname.
+	if _, err := Register(ctx, dir, z.url, z.token(t, 1), "testhost", true); err != nil {
+		t.Fatal(err)
+	}
+	r, err = NewRunner(dir, fakeCollect)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.cfg.Hostname != "" {
+		t.Errorf("fester Name nach neuer Registrierung: %q", r.cfg.Hostname)
+	}
+}

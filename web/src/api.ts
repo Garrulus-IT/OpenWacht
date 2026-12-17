@@ -443,6 +443,9 @@ export interface Alarm {
   bestaetigt_von: string | null;
   kommentar: string | null;
   kennfarbe?: Kennfarbe;
+  // Gerät der Quelle (1.0.23); fehlt bei gelöschter Quelle
+  geraet_id: string | null;
+  geraet: string | null;
 }
 
 export interface Sensor {

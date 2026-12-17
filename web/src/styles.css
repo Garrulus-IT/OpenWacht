@@ -3722,11 +3722,16 @@ a.nav-punkt:hover {
   display: none;
 }
 
+/* Zweite Zeile in der schmalen Liste: bis zu zwei Zeilen, dann gekürzt; der
+   ganze Text steht im Tooltip (Befund N3 der Funktionsprüfung 1.0.20: eine
+   Zeile schnitt schon „1 von 4 Schnittst…“ ab). */
 .hosts-geteilt .hosts-liste .host-kopf .klein {
-  display: block;
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
 }
 
 .host-aktiv > .host-kopf {
@@ -4483,15 +4488,24 @@ a.nav-punkt:hover {
   }
 }
 
-.assistent .feld-check {
+/* Kästchen mit Text daneben, überall (1.0.23; vorher nur im Assistenten,
+   im Formular „Bereitschaft und Eskalation“ stand das Kästchen über dem Text). */
+.feld-check,
+.formular .feld-check {
   display: flex;
+  flex-direction: row;
   align-items: flex-start;
   gap: var(--a2);
+  cursor: pointer;
 }
 
-.assistent .feld-check input {
+.feld-check input {
+  flex: none;
+  width: 1.05rem;
+  height: 1.05rem;
   min-height: 0;
-  margin-top: var(--a1);
+  margin: var(--a1) 0 0;
+  accent-color: var(--marke);
 }
 
 a.knopf {
@@ -6969,6 +6983,94 @@ td > .kenn-marke:first-child {
   margin-left: auto;
 }
 
+/* Auswahl in Listen (1.0.23) */
+.auswahl-kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--a2) var(--a4);
+  margin-bottom: var(--a2);
+}
+
+.auswahl-kopf select {
+  max-width: 18rem;
+}
+
+.auswahl-kaestchen,
+.auswahl-alle input {
+  flex: none;
+  width: 1.05rem;
+  height: 1.05rem;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--marke);
+  cursor: pointer;
+}
+
+/* gleiche Einrückung für Zeilen ohne Kästchen (schon bestätigt) */
+.auswahl-platz {
+  flex: none;
+  width: 1.05rem;
+}
+
+.alarm.alarm-markiert,
+tr.zeile-markiert > td {
+  background: var(--marke-hauch);
+}
+
+.auswahl-spalte {
+  width: 2.25rem;
+}
+
+.check-zeile-auswahl {
+  display: flex;
+  align-items: center;
+}
+
+.check-zeile-auswahl > .auswahl-kaestchen {
+  margin-left: var(--a4);
+}
+
+.check-zeile-auswahl > .host-kopf {
+  flex: 1;
+  min-width: 0;
+}
+
+.checks-kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--a2) var(--a4);
+}
+
+.auswahl-leiste {
+  margin-top: var(--a3);
+}
+
+.auswahl-leiste .auswahl-aufheben {
+  margin-left: auto;
+}
+
+.sammel-bestaetigen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--a2);
+  align-items: center;
+}
+
+.auswahl-leiste .sammel-bestaetigen {
+  flex: 1 1 26rem;
+}
+
+.sammel-bestaetigen input {
+  flex: 1 1 14rem;
+  min-width: 10rem;
+}
+
+.alarm-mit-geraet {
+  font-size: var(--s-1);
+}
+
 /* Durchsicht der Gestaltung (1.0.12) */
 .hash-klein {
   font-size: var(--s-1);
@@ -7348,6 +7450,21 @@ td > .kenn-marke:first-child {
 
 .plan-ohne {
   margin-top: var(--a3);
+}
+
+/* Texte im Band liegen über den Linien (Befund N3 der Funktionsprüfung
+   1.0.20: eine Linie zwischen zwei Mandanten lief durch den Text). Der
+   Hintergrund deckt die Linie nur hinter dem Text ab. */
+.plan-band-name,
+.plan-band-knopf,
+.plan-ohne > summary,
+.plan-ohne-liste,
+.plan-dahinter {
+  position: relative;
+  z-index: 1;
+  width: fit-content;
+  max-width: 100%;
+  background: var(--zart);
 }
 
 .plan-ohne-liste,

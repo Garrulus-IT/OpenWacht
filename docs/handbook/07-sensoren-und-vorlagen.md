@@ -37,6 +37,12 @@ immediately. Own templates and own template sets carry the value and pass it on 
 sich nicht”, not reporting) and SNMP devices (“antwortet nicht”, not answering) have their own rule: they only count as
 silent after three missed reports or polls.
 
+**Several sensors at once:** if a device has more than one check or own sensor, each has a checkbox in the overview under
+“Checks und eigene Sensoren” (checks and own sensors), with “alle auswählen” (select all) above. For the marked ones the
+bar at the bottom offers **Jetzt prüfen** (check now), **Pausieren** (pause), **Fortsetzen** (resume) and **Löschen …**
+(delete, with confirmation). Each action runs per sensor with your rights; whatever fails is listed afterwards with the
+reason.
+
 **Deleting** directly in the tab “Sensoren”: under the name “Löschen” (delete), with confirmation. Above the table, for
 each template or template set from which sensors originate, there is “Von diesem Gerät entfernen” (remove from this
 device): this deletes all sensors of this origin on the device at once (for example a set applied by mistake), other

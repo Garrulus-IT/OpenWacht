@@ -34,11 +34,13 @@ import { WartungHinweis, WartungMarke, WartungSteuerung } from "./Wartung";
 import { Aktionsmenue } from "./Aktionsmenue";
 import { GeraetLoeschen } from "./GeraetLoeschen";
 import { GeraetSchwellen } from "./Schwellen";
-import { anzeige, CheckFormular, CheckZeile, rang as checkRang, type Anzeige } from "./Checks";
+import { anzeige, CheckFormular, CheckZeile, ChecksAuswahl, rang as checkRang, type Anzeige } from "./Checks";
+import { AlleKaestchen, useAuswahl } from "./Auswahl";
 import { bytes, vor } from "./zeit";
 import { laufzeit, Pegel, prozent, zahl } from "./Pegel";
 import type { GeraetReiter } from "./navigation";
 import { kennfarbeVon, kennStil, type Kennfarbe } from "./kennfarbe";
+import { AlarmeDesGeraets, offenUnbestaetigt } from "./AlarmeSeite";
 
 // --- Darstellungshilfen -------------------------------------------------------
 
@@ -415,7 +417,7 @@ export function Hosts({ bereich, geraet, ansicht, onOeffnen, onAnsicht, onKrume,
         )
       ) : mehrfach ? (
         <Mehrfach
-          geraete={sichten.map((s) => ({ g: s.g, signal: `signal-${s.stand === "leer" ? "pause" : s.stand}` }))}
+          geraete={sichten.map((s) => ({ g: s.g, signal: `signal-${s.stand === "leer" ? "pause" : s.stand}`, alarme: offeneAlarmIds(s.sensoren) }))}
           gruppen={daten.gruppen}
           bereich={bereich}
           onGeaendert={laden}
@@ -622,6 +624,14 @@ function HostBaum(props: {
 
 // aelterAls: Ist die Version v älter als die der Zentrale? Nur bei sauberen
 // Versionen (1.2.3), sonst kein Hinweis.
+// offeneAlarmIds: IDs der offenen, noch nicht bestätigten Alarme an den
+// Sensoren eines Geräts, jede nur einmal.
+export function offeneAlarmIds(sensoren: Sensor[]): string[] {
+  const ids = new Set<string>();
+  for (const x of sensoren) if (x.alarm && offenUnbestaetigt(x.alarm)) ids.add(x.alarm.id);
+  return [...ids];
+}
+
 export function aelterAls(v: string | undefined, zentrale: string | undefined) {
   const teile = (x?: string) => (x && /^\d+\.\d+\.\d+$/.test(x) ? x.split(".").map(Number) : null);
   const a = teile(v);
@@ -665,8 +675,10 @@ function GeraetZeile(props: {
   const platte = m ? vollstePlatte(m) : null;
   const detailId = `geraet-${g.id}`;
   const [modus, setModus] = useState<
-    "" | "bearbeiten" | "check" | "agent" | "snmp" | "proxmox" | "vcenter" | "fritzbox" | "netapp" | "xenserver" | "citrix" | "loeschen" | "wartung" | "schwellen" | "entfernen" | "verschieben"
+    "" | "bearbeiten" | "check" | "agent" | "snmp" | "proxmox" | "vcenter" | "fritzbox" | "netapp" | "xenserver" | "citrix" | "loeschen" | "wartung" | "schwellen" | "entfernen" | "verschieben" | "alarme"
   >("");
+  // offene, noch nicht bestätigte Alarme des Geräts (1.0.23)
+  const alarmIds = offeneAlarmIds(s.sensoren);
   const q = s.snmp;
   const istVc = q?.version === "vcenter";
   const istPve = q?.version === "pve" || istVc;
@@ -694,6 +706,9 @@ function GeraetZeile(props: {
   const geschwister = props.alle.map((x) => x.g).filter((x) => x.mandant_id === g.mandant_id);
 
   const checks = s.checks.slice().sort((x, y) => checkRang[anzeige(x)] - checkRang[anzeige(y)] || x.name.localeCompare(y.name, "de"));
+  // Auswahl mehrerer Sensoren (1.0.23), nur mit Recht und ab zwei Sensoren
+  const checkAuswahl = useAuswahl(props.darf ? checks.map((c) => c.id) : []);
+  const mitCheckAuswahl = props.darf && checks.length > 1;
   const art = [
     // Das Alter steht bei veralteten Werten rechts in der Kopfzeile, nicht doppelt.
     a && z ? `Agent${m?.agent ? ` ${m.agent}${aelterAls(m.agent, props.zentraleVersion) ? " (älter)" : ""}` : ""} ${zustandText[z]}${a.zuletzt_gesehen && z !== "online" && !mAlt ? `, zuletzt ${vor(a.zuletzt_gesehen, jetzt)}` : ""}` : "",
@@ -714,7 +729,7 @@ function GeraetZeile(props: {
       />
       <span>
         <span className="name">{g.name}</span>
-        <span className="klein">
+        <span className="klein" title={art.join(" · ")}>
           {props.mandant && <span className="mandant-marke">{props.mandant}</span>}
           {art.join(" · ")}
           {a?.abgelehnt && <span className="text-warn"> · Meldung abgelehnt: {a.abgelehnt.grund}</span>}
@@ -980,7 +995,10 @@ function GeraetZeile(props: {
 
       {(checks.length > 0 || modus === "check" || bearbeite) && (
         <div className="geraet-checks">
-          <h3 className="klein-titel">Checks und eigene Sensoren</h3>
+          <div className="checks-kopf">
+            <h3 className="klein-titel">Checks und eigene Sensoren</h3>
+            {mitCheckAuswahl && <AlleKaestchen auswahl={checkAuswahl} ids={checks.map((c) => c.id)} />}
+          </div>
           {(modus === "check" || bearbeite) && (
             <CheckFormular
               geraet={g}
@@ -1016,10 +1034,12 @@ function GeraetZeile(props: {
                   }}
                   onGeaendert={props.onGeaendert}
                   melden={props.melden}
+                  auswahl={mitCheckAuswahl ? checkAuswahl : undefined}
                 />
               ))}
             </ul>
           )}
+          {mitCheckAuswahl && <ChecksAuswahl auswahl={checkAuswahl} checks={checks} onGeaendert={props.onGeaendert} melden={props.melden} />}
         </div>
       )}
 
@@ -1070,6 +1090,17 @@ function GeraetZeile(props: {
         />
       )}
       {modus === "schwellen" && <GeraetSchwellen geraetId={g.id} name={g.name} onFertig={() => setModus("")} melden={props.melden} />}
+      {modus === "alarme" && alarmIds.length > 0 && (
+        <AlarmeDesGeraets
+          name={g.name}
+          ids={alarmIds}
+          onFertig={(geaendert) => {
+            setModus("");
+            if (geaendert) props.onGeaendert();
+          }}
+          melden={props.melden}
+        />
+      )}
       <WartungSteuerung
         pfad={`/api/v1/geraete/${g.id}`}
         name={g.name}
@@ -1082,6 +1113,11 @@ function GeraetZeile(props: {
 
       {props.darf && !modus && !bearbeite && (
         <div className="aktionen geraet-aktionen">
+          {alarmIds.length > 0 && (
+            <button className="knopf" onClick={() => setModus("alarme")} title="Alle offenen Alarme dieses Geräts auf einmal bestätigen">
+              {alarmIds.length === 1 ? "Alarm bestätigen" : `${alarmIds.length} Alarme bestätigen`}
+            </button>
+          )}
           {q?.aktiv && (
             <button
               className="knopf"

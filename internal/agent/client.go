@@ -49,6 +49,10 @@ const (
 type config struct {
 	Zentrale string `json:"zentrale"`
 	AgentID  string `json:"agent_id"`
+	// Hostname: fester Name aus „registrieren -hostname“ (1.0.23); leer
+	// heißt Name des Systems. Vorher galt -hostname nur bis zur ersten
+	// Meldung (Befund N2 der Funktionsprüfung 1.0.20).
+	Hostname string `json:"hostname,omitempty"`
 }
 
 var ErrAlreadyRegistered = errors.New("dieser Rechner ist bereits registriert (Verzeichnis enthält agent.json); mit -neu ersetzen")
@@ -238,6 +242,28 @@ func Register(ctx context.Context, dir, zentrale, token, hostname string, replac
 		}
 	}
 	return resp.AgentID, nil
+}
+
+// KeepHostname hält den bei der Registrierung gewählten Namen fest, damit
+// der Agent ihn auch in seinen Meldungen nennt, statt des Systemnamens.
+// Aufgerufen nur, wenn der Name ausdrücklich angegeben wurde (-hostname
+// oder OPENWACHT_HOSTNAME); ein laufender Agent liest ihn beim nächsten Start.
+func KeepHostname(dir, hostname string) error {
+	if err := agentproto.ValidHostname(hostname); err != nil {
+		return fmt.Errorf("Hostname %q ist ungültig: %w", hostname, err)
+	}
+	path := filepath.Join(dir, fileConfig)
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	var cfg config
+	if err := json.Unmarshal(b, &cfg); err != nil {
+		return err
+	}
+	cfg.Hostname = hostname
+	out, _ := json.MarshalIndent(cfg, "", "  ")
+	return writeFileAtomic(path, out, 0o644)
 }
 
 // Runner meldet regelmäßig Messwerte und erneuert das Zertifikat.
@@ -471,6 +497,9 @@ func (r *Runner) Report(ctx context.Context) (time.Duration, int, error) {
 	snap, err := r.collect()
 	if err != nil {
 		return 0, 0, fmt.Errorf("Messwerte: %w", err)
+	}
+	if r.cfg.Hostname != "" {
+		snap.Hostname = r.cfg.Hostname
 	}
 	// Die Freigabe als Sammler meldet der Agent mit, damit die Zentrale ihn
 	// zur Auswahl anbietet; ohne Freigabe holt er keine Geräteliste ab.

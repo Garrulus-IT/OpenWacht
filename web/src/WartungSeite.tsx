@@ -5,10 +5,13 @@
 // Gerät, einen Sensor oder eine Gruppe mit Untergruppen. Läuft ein Fenster,
 // legt die Zentrale die Wartung selbst an; sie erscheint dann oben unter
 // „Laufend“ und überall sonst wie eine Wartung von Hand.
+// 1.0.23: mehrere laufende Wartungen auswählen und zusammen beenden.
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { api } from "./api";
 import { darfPflegen, mandantName, type Bereich } from "./bereich";
+import { AlleKaestchen, AuswahlLeiste, useAuswahl, ZeilenKaestchen } from "./Auswahl";
+import { bestaetigen as rueckmelden, stumm } from "./Rueckmeldung";
 
 type ZielArt = "geraet" | "sensor" | "gruppe";
 type Wiederholung = "einmalig" | "woechentlich" | "monatlich";
@@ -91,6 +94,9 @@ export function WartungSeite({ bereich, melden }: { bereich: Bereich; melden: (e
   const [d, setD] = useState<Antwort | null>(null);
   const [formular, setFormular] = useState<Fenster | "neu" | null>(null);
   const darf = darfPflegen(bereich, bereich.mandant.id);
+  const beendbar = (d?.laufend ?? []).filter((l) => darfPflegen(bereich, l.mandant_id));
+  const auswahl = useAuswahl(beendbar.map((l) => l.id));
+  const [beendet, setBeendet] = useState(false);
 
   const laden = useCallback(async () => {
     try {
@@ -123,6 +129,31 @@ export function WartungSeite({ bereich, melden }: { bereich: Bereich; melden: (e
     }
   };
 
+  const beenden = (l: Laufend) => api("DELETE", l.check_id ? `/api/v1/checks/${l.check_id}/wartung` : `/api/v1/geraete/${l.geraet_id}/wartung`);
+  // Ausgewählte beenden: je Eintrag ein Aufruf, Fehler sammeln statt abbrechen.
+  const auswahlBeenden = async () => {
+    setBeendet(true);
+    const ziele = beendbar.filter((l) => auswahl.hat(l.id));
+    let ok = 0;
+    const fehler: string[] = [];
+    await stumm(async () => {
+      for (const l of ziele) {
+        try {
+          await beenden(l);
+          ok++;
+        } catch (e) {
+          fehler.push(`${l.sensor ? `${l.geraet} · ${l.sensor}` : l.geraet}: ${e instanceof Error ? e.message : String(e)}`);
+        }
+      }
+    });
+    setBeendet(false);
+    if (ok > 0) rueckmelden(ok === 1 ? "1 Wartung beendet" : `${ok} Wartungen beendet`);
+    if (fehler.length > 0) melden(new Error(`Nicht beendet: ${fehler.join("; ")}`));
+    auswahl.leeren();
+    await laden();
+  };
+  const mitAuswahl = beendbar.length > 1;
+
   return (
     <section className="ansicht wartung-seite" aria-labelledby="wartung-titel">
       <h1 id="wartung-titel" className="sr-only">
@@ -143,6 +174,11 @@ export function WartungSeite({ bereich, melden }: { bereich: Bereich; melden: (e
             <table className="tabelle wartung-tabelle">
               <thead>
                 <tr>
+                  {mitAuswahl && (
+                    <th className="auswahl-spalte">
+                      <AlleKaestchen auswahl={auswahl} ids={beendbar.map((l) => l.id)} text="" />
+                    </th>
+                  )}
                   <th>Ziel</th>
                   <th>Bis</th>
                   <th>Grund</th>
@@ -154,7 +190,14 @@ export function WartungSeite({ bereich, melden }: { bereich: Bereich; melden: (e
               </thead>
               <tbody>
                 {d.laufend.map((l) => (
-                  <tr key={l.id}>
+                  <tr key={l.id} className={auswahl.hat(l.id) ? "zeile-markiert" : undefined}>
+                    {mitAuswahl && (
+                      <td className="auswahl-spalte">
+                        {darfPflegen(bereich, l.mandant_id) && (
+                          <ZeilenKaestchen auswahl={auswahl} id={l.id} name={l.sensor ? `${l.geraet} · ${l.sensor}` : l.geraet} />
+                        )}
+                      </td>
+                    )}
                     <td data-titel="Ziel">
                       {l.sensor ? `${l.geraet} · ${l.sensor}` : l.geraet}
                       {bereich.mehrere && <span className="mandant-marke">{mandantName(bereich, l.mandant_id)}</span>}
@@ -166,11 +209,7 @@ export function WartungSeite({ bereich, melden }: { bereich: Bereich; melden: (e
                       {darfPflegen(bereich, l.mandant_id) && (
                         <button
                           className="knopf knopf-klein"
-                          onClick={() =>
-                            aktion(() =>
-                              api("DELETE", l.check_id ? `/api/v1/checks/${l.check_id}/wartung` : `/api/v1/geraete/${l.geraet_id}/wartung`),
-                            )
-                          }
+                          onClick={() => aktion(() => beenden(l))}
                         >
                           Beenden
                         </button>
@@ -181,6 +220,11 @@ export function WartungSeite({ bereich, melden }: { bereich: Bereich; melden: (e
               </tbody>
             </table>
           )}
+          <AuswahlLeiste auswahl={auswahl} wort={["Wartung", "Wartungen"]}>
+            <button className="knopf knopf-haupt" disabled={beendet} onClick={() => void auswahlBeenden()}>
+              {auswahl.ids.length === 1 ? "Beenden" : `${auswahl.ids.length} beenden`}
+            </button>
+          </AuswahlLeiste>
           <p className="hinweis klein">
             In der Wartung laufen Messungen weiter; es gehen keine neuen Alarme und keine Erinnerungen hinaus, Entwarnungen schon. Eine
             vorzeitig beendete Wartung aus einem Fenster beginnt erst beim nächsten Termin wieder.

@@ -636,6 +636,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /api/v1/mandanten/{id}/alarm-kanaele/sms-fingerabdruck", protected(s.handleSMSFingerprint))
 	mux.Handle("GET /api/v1/alarme", compressed(protected(s.handleAlarmList)))
 	mux.Handle("POST /api/v1/alarme/{id}/bestaetigen", protected(s.handleAlarmAck))
+	mux.Handle("POST /api/v1/alarme/bestaetigen", protected(s.handleAlarmAckBatch))
 	mux.Handle("GET /api/v1/sensoren", compressed(protected(s.handleSensors)))
 	mux.Handle("GET /api/v1/prognose/platten", protected(s.handleDiskForecast))
 	mux.Handle("GET /api/v1/dashboard/verlauf", compressed(protected(s.handleDashboardHistory)))

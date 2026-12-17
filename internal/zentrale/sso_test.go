@@ -381,6 +381,12 @@ func TestAPITokens(t *testing.T) {
 		map[string]any{"name": "tok-it", "adresse": "192.0.2.12"}); r.status != 403 && r.status != 404 {
 		t.Errorf("Operator im Eltern-Mandanten: %d", r.status)
 	}
+	// Dashboard-Layout: lesen ja, ändern nein, auch nicht als Leser (H1)
+	expectStatus(t, "Layout per Leser-Token lesen", bearer(t, srv, leser, "GET", "/api/v1/dashboard/layout", nil), 200)
+	expectStatus(t, "Layout per Leser-Token löschen", bearer(t, srv, leser, "DELETE", "/api/v1/dashboard/layout", nil), 403)
+	expectStatus(t, "Layout per Operator-Token löschen", bearer(t, srv, op, "DELETE", "/api/v1/dashboard/layout", nil), 403)
+	expectStatus(t, "Layout per Operator-Token speichern", bearer(t, srv, op, "PUT", "/api/v1/dashboard/layout",
+		map[string]any{"widgets": []any{}, "seiten": []any{}}), 403)
 	// Keine Sitzung, keine Verwaltung, kein Betrieb
 	expectStatus(t, "ich per Token", bearer(t, srv, leser, "GET", "/api/v1/ich", nil), 403)
 	expectStatus(t, "Einstellungen per Token", bearer(t, srv, op, "GET", "/api/v1/einstellungen", nil), 403)

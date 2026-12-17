@@ -284,9 +284,9 @@ var herstellerSaetze = []vorlagenSatz{
 		{"TP-Link: PoE-Ports im Fehler", "snmp_oid", `{"oid":"1.3.6.1.2.1.105.1.1.1.6","zusammenfassung":"anzahl_gleich","vergleichswert":4,"warnung_ueber":0}`, "pethPsePortDetectionStatus 4 = fault", 300},
 		{"TP-Link: PoE-Reserve", "snmp_oid", `{"oid":"1.3.6.1.4.1.11863.6.56.1.1.1.4.0","faktor":0.1,"einheit":"W","warnung_unter":30,"kritisch_unter":10,"fehlt_ok":true}`, "tpSystemPowerRemain in 0,1 W: noch verfügbare PoE-Leistung", 300},
 	})),
-	// 1.0.20: Omada-Modelle (Philipp, 04.12.2026). sysObjectID an je einem Gerät gemessen
-	// (Bericht OIDs TP-Link Omada); die privaten Werte stammen aus TPLINK-SYSMONITOR-MIB und
-	// TPLINK-POWER-OVER-ETHERNET-MIB, ungemessen, weil das Lesen vor 11863 abbrach.
+	// 1.0.20: Omada-Modelle. sysObjectID an je einem Gerät gemessen; die privaten Werte
+	// stammen aus TPLINK-SYSMONITOR-MIB und TPLINK-POWER-OVER-ETHERNET-MIB, ungemessen,
+	// weil das Lesen vor 11863 abbrach.
 	mitHersteller("TP-Link", newSetModelle("satz-tplink-sx3016f", "TP-Link Omada SX3016F", "Omada-Aggregations-Switch SX3016F (16 × 10G SFP+, ohne PoE), sysObjectID 11863.5.354 gemessen. CPU und Speicher aus TPLINK-SYSMONITOR-MIB, ungemessen. 10G-Ports melden ifSpeed als Höchstwert; die Geschwindigkeit kommt aus ifHighSpeed.", []string{"1.3.6.1.4.1.11863.5.354"}, tplinkOmadaSwitch(false))),
 	mitHersteller("TP-Link", newSetModelle("satz-tplink-sg3428xpp-m2", "TP-Link Omada SG3428XPP-M2", "Omada-Switch SG3428XPP-M2 (24 × 2,5G PoE++, 4 × 10G SFP+), sysObjectID 11863.5.402 gemessen. CPU, Speicher und PoE aus den TP-Link-MIBs, ungemessen; Schwellen sind eine Vorbelegung.", []string{"1.3.6.1.4.1.11863.5.402"}, tplinkOmadaSwitch(true))),
 	mitHersteller("TP-Link", newSetModelle("satz-tplink-sg3210xhp-m2", "TP-Link Omada SG3210XHP-M2", "Omada-Switch SG3210XHP-M2 (8 × 2,5G PoE+, 2 × 10G SFP+), sysObjectID 11863.5.398 gemessen. CPU, Speicher und PoE aus den TP-Link-MIBs, ungemessen; Schwellen sind eine Vorbelegung.", []string{"1.3.6.1.4.1.11863.5.398"}, tplinkOmadaSwitch(true))),
@@ -334,8 +334,8 @@ var herstellerSaetze = []vorlagenSatz{
 		{"LCOS: VPN-Tunnel", "snmp_oid", `{"oid":"1.3.6.1.4.1.2356.11.1.26.4.0"}`, "lcsStatusVpnTunnel: aufgebaute VPN-Tunnel (nur Anzeige; Untergrenze selbst setzen)", 300},
 		{"LCOS: Firmware", "snmp_oid", `{"oid":"1.3.6.1.4.1.2356.11.1.47.9.0","text_zeigen":true}`, "lcsStatusHardwareInfoSwVersion (nur Anzeige)", 3600},
 	})),
-	// 1.0.20: LANCOM-Router mit VDSL/G.fast und Mobilfunk (Philipp, 04.12.2026: 1803VA,
-	// 1926VAG, 1936VAG, auch mit 4G/5G). Ältere Geräte führen den DSL-Status unter
+	// 1.0.20: LANCOM-Router mit VDSL/G.fast und Mobilfunk (1803VA, 1926VAG, 1936VAG,
+	// auch mit 4G/5G). Ältere Geräte führen den DSL-Status unter
 	// Status/VDSL (2356.11.1.75), neuere unter Status/xDSL/VDSL2 (2356.11.1.99.3); deshalb
 	// beide, „fehlt: OK“. Zuordnung über den Modellnamen in der Systembeschreibung.
 	mitHersteller("LANCOM", newSetModelle("satz-lancom-dsl", "LANCOM VDSL-Router (1803VA, 1926VAG, 1936VAG)", "LANCOM-Router mit VDSL/G.fast: Leitung synchron (Showtime) und Datenrate. Zusammen mit „LANCOM Router/Gateways (LCOS)“ anwenden. Ältere Firmware meldet die Leitung unter Status/VDSL, neuere unter Status/xDSL; was fehlt, bleibt ohne Alarm. OIDs aus der MIB des Herstellers, an keinem Gerät gemessen.", []string{"1803VA", "1926VAG", "1936VAG"}, []satzEintrag{

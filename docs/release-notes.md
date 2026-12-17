@@ -5,6 +5,25 @@ in German with a translation in brackets. Links point to the [English handbook](
 
 ## Unreleased
 
+- **Acknowledge several alerts at once.** Under Alarme → Aktiv (Alerts → Active) alerts can be selected with checkboxes,
+  all of them or all of one device, and acknowledged together with one comment. In addition “… Alarme bestätigen”
+  (acknowledge alerts) on the device and under Hosts → Mehrere bearbeiten (edit several) for all marked devices. Each
+  alert is recorded separately in the audit log; alerts that are no longer open or for which the right is missing are
+  skipped and counted. New call `POST /api/v1/alarme/bestaetigen`; alerts name their device (`geraet_id`, `geraet`)
+  ([chapter 8](handbook/08-alarme-und-wartung.md#acknowledging-several-alerts-at-once)).
+- **Selection for sensors and maintenance as well.** Checks and own sensors of a device can be marked and together
+  checked now, paused, resumed or deleted; running maintenances ended together.
+- **Checkbox next to its text.** In the form “Bereitschaft und Eskalation” (on-call and escalation) and elsewhere the
+  checkbox stood above its text.
+- **Agent: `-hostname` sticks.** A name of its own chosen with `registrieren -hostname` only applied until the first
+  report; afterwards the agent list showed the system's name. Now it stays as long as it differs from the system's name.
+- **API token and dashboard layout.** An API token can only read the layout, not change or reset it (until now a reader
+  token could reset it).
+- **Management controllers.** For iDRAC (recognised by the sysObjectID) and devices describing themselves as iLO,
+  XClarity or BMC, the interface table is collapsed; they do not count as a switch.
+- **Layer plan and host list.** Lines between tenants no longer run through texts; in the narrow host list the second
+  line has room for two lines and the full text in the tooltip.
+
 ## 1.0.22
 
 - **Alert channel: level and devices.** Per channel you can set that it reports only critical problems and only for

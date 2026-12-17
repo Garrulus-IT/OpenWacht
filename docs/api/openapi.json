@@ -2093,6 +2093,21 @@
               "string",
               "null"
             ]
+          },
+          "geraet_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Gerät der Quelle (ab 1.0.23); null, wenn die Quelle gelöscht ist"
+          },
+          "geraet": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Name des Geräts der Quelle (ab 1.0.23)"
           }
         },
         "required": [

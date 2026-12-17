@@ -6,6 +6,7 @@
 // den Rechten des Benutzers; was scheitert, steht danach mit Grund da.
 // 1.0.16: „Sensor entfernen“ löscht einen Sensor nach Namen an allen
 // markierten Geräten, wahlweise nur dort, wo er kritisch ist.
+// 1.0.23: „Alarme bestätigen“ für alle offenen Alarme der markierten Geräte.
 
 import { useMemo, useState, type FormEvent } from "react";
 import { api, type Check, type Geraet, type Gruppe } from "./api";
@@ -13,11 +14,14 @@ import { useQuelle } from "./quelle";
 import { darfPflegen, mandantName, type Bereich } from "./bereich";
 import { bestaetigen, stumm } from "./Rueckmeldung";
 import { AnwendenAuf } from "./SensorVorlagen";
+import { SammelBestaetigen } from "./AlarmeSeite";
 
 export interface MehrfachGeraet {
   g: Geraet;
   // Klasse des Zustandssignals, z. B. „signal-crit“
   signal: string;
+  // offene, unbestätigte Alarme des Geräts (1.0.23)
+  alarme?: string[];
 }
 
 const dauern: [number, string][] = [
@@ -30,7 +34,7 @@ const dauern: [number, string][] = [
   [4320, "3 Tage"],
 ];
 
-type Aktion = "" | "vorlage" | "wartung" | "gruppe" | "sensor";
+type Aktion = "" | "vorlage" | "wartung" | "gruppe" | "sensor" | "alarme";
 type Fehlschlag = { name: string; grund: string };
 
 export function Mehrfach(props: {
@@ -72,6 +76,8 @@ export function Mehrfach(props: {
     })
     .sort((a, b) => a.g.name.localeCompare(b.g.name, "de"));
   const markiert = pflegbar.filter((x) => wahl.has(x.g.id)).map((x) => x.g);
+  const mitAlarm = pflegbar.filter((x) => wahl.has(x.g.id) && (x.alarme?.length ?? 0) > 0);
+  const alarmeDerWahl = mitAlarm.flatMap((x) => x.alarme ?? []);
   const mandanteDerWahl = new Set(markiert.map((g) => g.mandant_id));
   const alleSichtbarenMarkiert = sichtbar.length > 0 && sichtbar.every((x) => wahl.has(x.g.id));
 
@@ -279,6 +285,30 @@ export function Mehrfach(props: {
         />
       )}
 
+      {aktion === "alarme" && alarmeDerWahl.length > 0 && (
+        <div className="einschub">
+          <div className="formular formular-flach">
+            <h3 className="einschub-titel">
+              {alarmeDerWahl.length === 1 ? "1 offenen Alarm" : `${alarmeDerWahl.length} offene Alarme`} von {geraeteText(mitAlarm.length)} bestätigen
+            </h3>
+            <p className="klein formular-voll">Danach keine Erinnerungen mehr; Entwarnung und Verschlimmerung werden weiter gemeldet.</p>
+            <div className="aktionen formular-voll">
+              <SammelBestaetigen
+                ids={alarmeDerWahl}
+                onFertig={() => {
+                  setAktion("");
+                  props.onGeaendert();
+                }}
+                melden={props.melden}
+              />
+              <button type="button" className="knopf" onClick={() => setAktion("")}>
+                Abbrechen
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {fehlschlaege.length > 0 && (
         <div className="meldung meldung-fehler" role="alert">
           <p>Nicht bei allen Geräten geklappt:</p>
@@ -308,6 +338,14 @@ export function Mehrfach(props: {
         </button>
         <button className="knopf" disabled={markiert.length === 0 || arbeitet} onClick={() => setAktion("sensor")}>
           Sensor entfernen …
+        </button>
+        <button
+          className="knopf"
+          disabled={alarmeDerWahl.length === 0 || arbeitet}
+          onClick={() => setAktion("alarme")}
+          title="Alle offenen Alarme der markierten Geräte bestätigen"
+        >
+          {alarmeDerWahl.length > 0 ? `Alarme bestätigen (${alarmeDerWahl.length}) …` : "Alarme bestätigen …"}
         </button>
         <span className="mehrfach-rechts">
           {markiert.length > 0 && (

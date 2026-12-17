@@ -8,6 +8,26 @@
 optional comment) and all sensors that are not OK. Acknowledged alerts no longer send reminders but stay open until the
 problem is gone.
 
+### Acknowledging several alerts at once
+
+![Two alerts selected](../handbuch/bilder/alarme-auswahl.webp)
+
+If there is more than one unacknowledged alert, each has a checkbox. Above the list, **“alle … unbestätigten
+auswählen”** (select all unacknowledged) marks everything, **“Alle eines Geräts”** (all of one device) all alerts of the
+chosen device. A bar then appears at the bottom with the number, one comment for all and **“… bestätigen”**
+(acknowledge). Other ways:
+
+- In the form of a single alert: **“auch die anderen … Alarme von <device> bestätigen”** (also acknowledge the other
+  alerts of the device) when the device has several.
+- On the device (Hosts): the button **“… Alarme bestätigen”** next to “Jetzt abfragen” acknowledges all open alerts of
+  the device.
+- **Hosts → Mehrere bearbeiten → Alarme bestätigen …** for all open alerts of the marked devices, for example all
+  devices of a group (see [chapter 4](04-hosts.md#editing-several-devices)).
+
+The same rights apply as for acknowledging a single alert; each alert is recorded separately in the audit log
+(`alarm.bestaetigt`, with `sammel`). Alerts that have meanwhile been acknowledged or ended, or for which the right is
+missing, are skipped and counted in the message afterwards. At most 1000 alerts at once.
+
 **Alarme → Protokoll** (Alerts → Log): all alerts of the last 30 days with duration and who acknowledged.
 
 ![Alert log](../handbuch/bilder/alarme-protokoll.webp)
@@ -383,6 +403,9 @@ suitable for a load balancer or an external monitor in addition to the dead man�
 **Maintenance for a host or sensor:** action menu “Wartung ändern …” (change maintenance), duration 30 minutes to 7 days,
 optionally with a reason. Measurements continue, alerts and reminders stay off. If the problem persists after the end, an
 alert comes immediately.
+
+Under **Einrichten → Wartung** (Setup → Maintenance) several running maintenances can be selected with checkboxes and
+ended with one click.
 
 **Maintenance windows** (Einrichten → Wartung, Setup → Maintenance; operators and admins): once, weekly or monthly (for
 example “zweiter Dienstag”, second Tuesday), for devices, sensors or groups with subgroups.

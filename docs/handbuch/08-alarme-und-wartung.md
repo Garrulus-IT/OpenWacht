@@ -7,6 +7,23 @@
 **Alarme → Aktiv** zeigt offene Alarme mit „Bestätigen“ (Operatoren und Admins, mit optionalem Kommentar) und alle
 Sensoren, die nicht OK sind. Bestätigte Alarme erinnern nicht mehr, bleiben aber offen, bis das Problem weg ist.
 
+### Mehrere Alarme auf einmal bestätigen
+
+![Zwei Alarme ausgewählt](bilder/alarme-auswahl.webp)
+
+Gibt es mehr als einen unbestätigten Alarm, steht vor jedem ein Kästchen. Darüber markiert **„alle … unbestätigten
+auswählen“** alles, **„Alle eines Geräts“** alle Alarme des gewählten Geräts. Unten erscheint dann eine Leiste mit der
+Zahl, einem Kommentar für alle und **„… bestätigen“**. Weitere Wege:
+
+- Im Formular eines einzelnen Alarms: **„auch die anderen … Alarme von <Gerät> bestätigen“**, wenn das Gerät mehrere hat.
+- Am Gerät (Hosts): der Knopf **„… Alarme bestätigen“** neben „Jetzt abfragen“ bestätigt alle offenen Alarme des Geräts.
+- **Hosts → Mehrere bearbeiten → Alarme bestätigen …** für alle offenen Alarme der markierten Geräte, z. B. aller Geräte
+  einer Gruppe (siehe [Kapitel 4](04-hosts.md#mehrere-geräte-bearbeiten)).
+
+Es gelten dieselben Rechte wie beim einzelnen Bestätigen; jeder Alarm steht einzeln im Audit-Log (`alarm.bestaetigt`, mit
+`sammel`). Was inzwischen bestätigt oder beendet ist oder wofür das Recht fehlt, wird übersprungen und in der Meldung
+danach gezählt. Höchstens 1000 Alarme auf einmal.
+
 **Alarme → Protokoll:** alle Alarme der letzten 30 Tage mit Dauer und wer bestätigt hat.
 
 ![Alarmprotokoll](bilder/alarme-protokoll.webp)
@@ -375,6 +392,9 @@ Das eignet sich für einen Load Balancer oder einen externen Monitor zusätzlich
 **Wartung für einen Host oder Sensor:** Aktionsmenü „Wartung ändern …“, Dauer 30 Minuten bis 7 Tage, optional mit
 Grund. Messungen laufen weiter, Alarme und Erinnerungen bleiben aus. Besteht das Problem nach dem Ende, kommt sofort
 ein Alarm.
+
+Unter **Einrichten → Wartung** lassen sich mehrere laufende Wartungen per Kästchen auswählen und mit einem Klick
+beenden.
 
 **Wartungsfenster** (Einrichten → Wartung, Operatoren und Admins): einmalig, wöchentlich oder monatlich (z. B. „zweiter
 Dienstag“), für Geräte, Sensoren oder Gruppen mit Untergruppen.

@@ -14,6 +14,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"sort"
@@ -278,17 +279,35 @@ type alarmOut struct {
 	Kommentar     *string    `json:"kommentar"`
 	// Kennfarbe des Sensors bzw. der Trap-Regel (0.99.2), sonst nicht gesetzt
 	Kennfarbe *kennfarbeRef `json:"kennfarbe,omitempty"`
+	// Gerät der Quelle (1.0.23), fehlt bei gelöschter Quelle; für
+	// „alle Alarme dieses Geräts bestätigen“ und die Auswahl in Listen
+	GeraetID *string `json:"geraet_id"`
+	Geraet   *string `json:"geraet"`
 }
 
-const alarmColumns = `id::text, tenant_id::text, check_id::text, agent_id::text, snmp_id::text, subject, name, status, worst, message,
-	started_at, changed_at, ended_at, ack_at, ack_by_name, ack_comment,
-	openwacht.kennfarbe_json(openwacht.kennfarbe_of(check_id, agent_id, snmp_id, subject))`
+// alarmDeviceID: Gerät der Quelle eines Alarms (Check, Agent oder
+// SNMP-Quelle), leer bei gelöschter Quelle oder Hinweisen der Zentrale.
+const alarmDeviceID = `coalesce(
+	(SELECT c.device_id FROM openwacht.checks c WHERE c.id = alarms.check_id),
+	(SELECT g.device_id FROM openwacht.agents g WHERE g.id = alarms.agent_id),
+	(SELECT q.device_id FROM openwacht.snmp_sources q WHERE q.id = alarms.snmp_id))`
+
+// alarmColumns: Spalten für scanAlarm, für SELECT … FROM openwacht.alarms und
+// für UPDATE openwacht.alarms … RETURNING (darum mit Tabellennamen).
+// Das Gerät (1.0.23) steht unter RLS nur da, wo der Benutzer es sieht.
+const alarmColumns = `alarms.id::text, alarms.tenant_id::text, alarms.check_id::text, alarms.agent_id::text, alarms.snmp_id::text,
+	alarms.subject, alarms.name, alarms.status, alarms.worst, alarms.message,
+	alarms.started_at, alarms.changed_at, alarms.ended_at, alarms.ack_at, alarms.ack_by_name, alarms.ack_comment,
+	openwacht.kennfarbe_json(openwacht.kennfarbe_of(alarms.check_id, alarms.agent_id, alarms.snmp_id, alarms.subject)),
+	(SELECT d.id::text FROM openwacht.devices d WHERE d.id = ` + alarmDeviceID + `) AS geraet_id,
+	(SELECT d.name FROM openwacht.devices d WHERE d.id = ` + alarmDeviceID + `) AS geraet`
 
 func scanAlarm(row pgx.CollectableRow) (alarmOut, error) {
 	var a alarmOut
 	var kenn []byte
 	err := row.Scan(&a.ID, &a.MandantID, &a.CheckID, &a.AgentID, &a.SNMPID, &a.Gegenstand, &a.Name, &a.Status, &a.Schlimmster,
-		&a.Meldung, &a.Beginn, &a.Geaendert, &a.Ende, &a.BestaetigtAm, &a.BestaetigtVon, &a.Kommentar, &kenn)
+		&a.Meldung, &a.Beginn, &a.Geaendert, &a.Ende, &a.BestaetigtAm, &a.BestaetigtVon, &a.Kommentar, &kenn,
+		&a.GeraetID, &a.Geraet)
 	a.Kennfarbe = parseKennfarbeRef(kenn)
 	return a, err
 }
@@ -339,14 +358,8 @@ func (s *Server) handleAlarmAck(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &in) {
 		return
 	}
-	comment := strings.Join(strings.Fields(strings.Map(func(r rune) rune {
-		if r < 0x20 || r == 0x7f {
-			return ' '
-		}
-		return r
-	}, in.Kommentar)), " ")
-	if utf8.RuneCountInString(comment) > 300 {
-		writeError(w, http.StatusBadRequest, "Der Kommentar darf höchstens 300 Zeichen lang sein.")
+	comment, ok := ackComment(w, in.Kommentar)
+	if !ok {
 		return
 	}
 	s.handle(w, r, "alarm bestätigen", func(ctx context.Context, tx pgx.Tx) (int, any, error) {
@@ -378,6 +391,112 @@ func (s *Server) handleAlarmAck(w http.ResponseWriter, r *http.Request) {
 			return 0, nil, err
 		}
 		return http.StatusOK, a, nil
+	})
+}
+
+// ackComment macht aus dem Kommentar einer Bestätigung eine Zeile ohne
+// Steuerzeichen und prüft die Länge (höchstens 300 Zeichen).
+func ackComment(w http.ResponseWriter, raw string) (string, bool) {
+	comment := strings.Join(strings.Fields(strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f {
+			return ' '
+		}
+		return r
+	}, raw)), " ")
+	if utf8.RuneCountInString(comment) > 300 {
+		writeError(w, http.StatusBadRequest, "Der Kommentar darf höchstens 300 Zeichen lang sein.")
+		return "", false
+	}
+	return comment, true
+}
+
+// maxAckBatch: so viele Alarme bestätigt eine Sammelbestätigung höchstens.
+const maxAckBatch = 1000
+
+// handleAlarmAckBatch bestätigt mehrere offene Alarme auf einmal (1.0.23),
+// z. B. alle eines Geräts oder eine Auswahl aus der Liste. Jeder Alarm wird
+// wie beim einzelnen Bestätigen behandelt: Rechte über RLS (Admins und
+// Operatoren), ein Eintrag im Audit-Protokoll je Alarm. Was nicht geht
+// (schon bestätigt, schon beendet, kein Recht, nicht sichtbar), wird nur
+// gezählt, damit eine Auswahl nicht an einem einzelnen Alarm scheitert.
+func (s *Server) handleAlarmAckBatch(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		IDs       []string `json:"ids"`
+		Kommentar string   `json:"kommentar"`
+	}
+	// 1000 IDs mit Anführungszeichen und Komma: rund 40 KB
+	if !readJSONMax(w, r, &in, 64<<10) {
+		return
+	}
+	if len(in.IDs) == 0 {
+		writeError(w, http.StatusBadRequest, "Keine Alarme ausgewählt.")
+		return
+	}
+	if len(in.IDs) > maxAckBatch {
+		writeError(w, http.StatusBadRequest, fmt.Sprintf("Höchstens %d Alarme auf einmal.", maxAckBatch))
+		return
+	}
+	seen := make(map[string]bool, len(in.IDs))
+	ids := make([]string, 0, len(in.IDs))
+	for _, id := range in.IDs {
+		if !uuidPattern.MatchString(id) {
+			writeError(w, http.StatusBadRequest, "Ungültige ID.")
+			return
+		}
+		if !seen[id] {
+			seen[id] = true
+			ids = append(ids, id)
+		}
+	}
+	comment, ok := ackComment(w, in.Kommentar)
+	if !ok {
+		return
+	}
+	s.handle(w, r, "alarme bestätigen", func(ctx context.Context, tx pgx.Tx) (int, any, error) {
+		// Was der Benutzer sieht, mit Zustand vor dem Bestätigen.
+		var visible, ended, acked int
+		if err := tx.QueryRow(ctx, `SELECT count(*), count(*) FILTER (WHERE ended_at IS NOT NULL),
+			count(*) FILTER (WHERE ended_at IS NULL AND ack_at IS NOT NULL)
+			FROM openwacht.alarms WHERE id = ANY($1::uuid[])`, ids).Scan(&visible, &ended, &acked); err != nil {
+			return 0, nil, err
+		}
+		rows, err := tx.Query(ctx, `UPDATE openwacht.alarms SET ack_at = now(), ack_comment = nullif($2, '')
+			WHERE id = ANY($1::uuid[]) AND ended_at IS NULL AND ack_at IS NULL
+			RETURNING id::text, tenant_id::text, name`, ids, comment)
+		if err != nil {
+			return 0, nil, err
+		}
+		type done struct{ id, tenant, name string }
+		var list []done
+		for rows.Next() {
+			var d done
+			if err := rows.Scan(&d.id, &d.tenant, &d.name); err != nil {
+				rows.Close()
+				return 0, nil, err
+			}
+			list = append(list, d)
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return 0, nil, err
+		}
+		for _, d := range list {
+			if err := audit(ctx, tx, &d.tenant, "alarm.bestaetigt", map[string]any{
+				"id": d.id, "name": d.name, "kommentar": comment, "sammel": true}); err != nil {
+				return 0, nil, err
+			}
+		}
+		noRight := max(visible-ended-acked-len(list), 0)
+		if len(list) == 0 && noRight > 0 {
+			return 0, nil, &apiError{http.StatusForbidden, "Bestätigen dürfen nur Admins und Operatoren."}
+		}
+		return http.StatusOK, map[string]int{
+			"bestaetigt":       len(list),
+			"schon_bestaetigt": acked,
+			"beendet":          ended,
+			"ohne_recht":       noRight,
+			"unbekannt":        len(ids) - visible,
+		}, nil
 	})
 }
 

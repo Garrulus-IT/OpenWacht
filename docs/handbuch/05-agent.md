@@ -195,6 +195,10 @@ Unblock-File 'C:\Program Files\OpenWacht\openwacht-agent.exe'
 Start-Service openwacht-agent
 ```
 
+Mit `-hostname <Name>` erscheint der Rechner unter einem eigenen Namen. Weicht er vom Namen des Systems ab, bleibt er
+fest, auch in allen späteren Meldungen; ohne `-hostname` (oder mit dem Systemnamen) folgt der Agent dem Namen des Systems,
+auch nach einer Umbenennung. Ein laufender Agent übernimmt den Namen beim nächsten Start.
+
 ### Von der Zentrale laden
 
 **Agents → Downloads (ab 1.0.14, bis 1.0.15 eigene Seite):** Alle Agents (Windows, Linux, macOS, FreeBSD), die MSI, die Desktop-App und die

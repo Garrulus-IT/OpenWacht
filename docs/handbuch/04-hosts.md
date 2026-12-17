@@ -75,6 +75,8 @@ nach Name, Adresse oder Gruppe und „alle“. Die Leiste unten wirkt auf alle m
   „LANCOM: Lüfter“. Die Liste schlägt die Namen der Sensoren an den markierten Geräten vor, mit der Zahl der kritischen.
   Mit **„Nur dort, wo er gerade kritisch ist“** bleiben die Sensoren an Geräten, an denen er passt. „Prüfen“ nennt erst
   die Zahl, dann wird gelöscht (mit Verlauf und Zustand, im Audit-Log als `check.name_geloescht`).
+- **Alarme bestätigen …:** alle offenen, unbestätigten Alarme der markierten Geräte auf einmal, mit einem Kommentar
+  (siehe [Kapitel 8](08-alarme-und-wartung.md#mehrere-alarme-auf-einmal-bestätigen)). Der Knopf nennt die Zahl.
 
 Jede Aktion läuft je Gerät mit deinen Rechten. Was scheitert, steht danach mit Grund da; der Rest ist erledigt.
 

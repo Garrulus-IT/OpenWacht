@@ -18,6 +18,8 @@ import {
 import { CheckVerlauf, einheitAus } from "./Verlauf";
 import { vor } from "./zeit";
 import { WartungHinweis, WartungMarke, WartungSteuerung } from "./Wartung";
+import { AuswahlLeiste, ZeilenKaestchen, type Auswahl } from "./Auswahl";
+import { bestaetigen as rueckmelden, stumm } from "./Rueckmeldung";
 
 // Fehlschläge in Folge bis zum Alarm, wenn der Sensor nichts Eigenes hat
 // (Standard der Zentrale seit 1.0.6; Warnungen gehen sofort raus).
@@ -276,6 +278,8 @@ export function CheckZeile(props: {
   onBearbeiten: () => void;
   onGeaendert: () => void;
   melden: (e: unknown) => void;
+  // Auswahl für Aktionen an mehreren Sensoren (1.0.23)
+  auswahl?: Auswahl;
 }) {
   const { c, jetzt, offen } = props;
   const a = anzeige(c);
@@ -296,43 +300,54 @@ export function CheckZeile(props: {
       api("PUT", `/api/v1/checks/${c.id}`, { name: c.name, typ: c.typ, ziel: c.ziel, intervall_sekunden: c.intervall_sekunden, aktiv }),
     );
 
+  const kopf = (
+    <button className="host-kopf check-kopf" aria-expanded={offen} aria-controls={detailId} onClick={props.onUmschalten}>
+      <span className="host-name">
+        <span className={`signal signal-${a}`} aria-hidden="true" />
+        <span>
+          <span className="name">{c.name}</span>
+          <span className="klein">
+            {typText[c.typ]} · {zielText(c)}
+            {c.am_agent && <span className="marke">am Agent</span>}
+            {c.herkunft && (
+              <span className="marke" title="angelegt aus der Vorlage">
+                Vorlage: {c.herkunft}
+              </span>
+            )}
+            {c.veraltet && <span className="marke marke-alt">kein Ergebnis vom Agent</span>}
+            {c.wartung && c.aktiv && (
+              <>
+                {" "}
+                <WartungMarke w={c.wartung} />
+              </>
+            )}
+          </span>
+        </span>
+      </span>
+      <span className="check-stand">
+        <span className="check-meldung">
+          <span className="sr-only">{anzeigeText[a]}: </span>
+          {a === "neu" || a === "pause" ? anzeigeText[a] : c.meldung}
+        </span>
+        {c.seit && a !== "pause" && (
+          <span className="klein">
+            {anzeigeText[a]} seit {vor(c.seit, jetzt).replace(/^vor /, "")}
+          </span>
+        )}
+      </span>
+    </button>
+  );
+
   return (
     <li className={`host check-${a}`}>
-      <button className="host-kopf check-kopf" aria-expanded={offen} aria-controls={detailId} onClick={props.onUmschalten}>
-        <span className="host-name">
-          <span className={`signal signal-${a}`} aria-hidden="true" />
-          <span>
-            <span className="name">{c.name}</span>
-            <span className="klein">
-              {typText[c.typ]} · {zielText(c)}
-              {c.am_agent && <span className="marke">am Agent</span>}
-              {c.herkunft && (
-                <span className="marke" title="angelegt aus der Vorlage">
-                  Vorlage: {c.herkunft}
-                </span>
-              )}
-              {c.veraltet && <span className="marke marke-alt">kein Ergebnis vom Agent</span>}
-              {c.wartung && c.aktiv && (
-                <>
-                  {" "}
-                  <WartungMarke w={c.wartung} />
-                </>
-              )}
-            </span>
-          </span>
-        </span>
-        <span className="check-stand">
-          <span className="check-meldung">
-            <span className="sr-only">{anzeigeText[a]}: </span>
-            {a === "neu" || a === "pause" ? anzeigeText[a] : c.meldung}
-          </span>
-          {c.seit && a !== "pause" && (
-            <span className="klein">
-              {anzeigeText[a]} seit {vor(c.seit, jetzt).replace(/^vor /, "")}
-            </span>
-          )}
-        </span>
-      </button>
+      {props.auswahl ? (
+        <div className="check-zeile-auswahl">
+          <ZeilenKaestchen auswahl={props.auswahl} id={c.id} name={c.name} />
+          {kopf}
+        </div>
+      ) : (
+        kopf
+      )}
 
       {offen && (
         <div className="host-detail" id={detailId}>
@@ -1408,5 +1423,91 @@ export function AgentHinweis(props: { typ: AgentArt; hatAgent: boolean; freigabe
         </p>
       )}
     </div>
+  );
+}
+
+// ChecksAuswahl (1.0.23): Aktionen für mehrere markierte Sensoren eines
+// Geräts. Jede Aktion läuft je Sensor mit den Rechten des Benutzers; was
+// scheitert, steht danach in der Fehlermeldung, der Rest ist erledigt.
+export function ChecksAuswahl(props: { auswahl: Auswahl; checks: Check[]; onGeaendert: () => void; melden: (e: unknown) => void }) {
+  const [arbeitet, setArbeitet] = useState(false);
+  const [loeschen, setLoeschen] = useState(false);
+  const gewaehlt = props.checks.filter((c) => props.auswahl.hat(c.id));
+  const sensoren = (n: number) => (n === 1 ? "1 Sensor" : `${n} Sensoren`);
+
+  const jeSensor = async (ziele: Check[], f: (c: Check) => Promise<unknown>, text: (n: number) => string) => {
+    setArbeitet(true);
+    let ok = 0;
+    const fehler: string[] = [];
+    await stumm(async () => {
+      for (const c of ziele) {
+        try {
+          await f(c);
+          ok++;
+        } catch (e) {
+          fehler.push(`${c.name}: ${e instanceof Error ? e.message : String(e)}`);
+        }
+      }
+    });
+    setArbeitet(false);
+    setLoeschen(false);
+    if (ok > 0) rueckmelden(text(ok));
+    if (fehler.length > 0) props.melden(new Error(`Nicht bei allen geklappt: ${fehler.join("; ")}`));
+    props.onGeaendert();
+  };
+  const aktiv = (c: Check, an: boolean) =>
+    api("PUT", `/api/v1/checks/${c.id}`, { name: c.name, typ: c.typ, ziel: c.ziel, intervall_sekunden: c.intervall_sekunden, aktiv: an });
+
+  const pausierbar = gewaehlt.filter((c) => c.aktiv);
+  const fortsetzbar = gewaehlt.filter((c) => !c.aktiv);
+  return (
+    <AuswahlLeiste auswahl={props.auswahl} wort={["Sensor", "Sensoren"]}>
+      {loeschen ? (
+        <>
+          <span>{sensoren(gewaehlt.length)} mit Verlauf löschen?</span>
+          <button
+            className="knopf knopf-gefahr"
+            disabled={arbeitet}
+            onClick={() =>
+              void jeSensor(gewaehlt, (c) => api("DELETE", `/api/v1/checks/${c.id}`), (n) => `${sensoren(n)} gelöscht`).then(() =>
+                props.auswahl.leeren(),
+              )
+            }
+          >
+            Löschen
+          </button>
+          <button className="knopf" onClick={() => setLoeschen(false)}>
+            Abbrechen
+          </button>
+        </>
+      ) : (
+        <>
+          <button
+            className="knopf"
+            disabled={arbeitet || pausierbar.length === 0}
+            onClick={() => void jeSensor(pausierbar, (c) => api("POST", `/api/v1/checks/${c.id}/jetzt`), (n) => `${sensoren(n)}: Prüfung gestartet`)}
+          >
+            Jetzt prüfen
+          </button>
+          <button
+            className="knopf"
+            disabled={arbeitet || pausierbar.length === 0}
+            onClick={() => void jeSensor(pausierbar, (c) => aktiv(c, false), (n) => `${sensoren(n)} pausiert`)}
+          >
+            Pausieren
+          </button>
+          <button
+            className="knopf"
+            disabled={arbeitet || fortsetzbar.length === 0}
+            onClick={() => void jeSensor(fortsetzbar, (c) => aktiv(c, true), (n) => `${sensoren(n)} fortgesetzt`)}
+          >
+            Fortsetzen
+          </button>
+          <button className="knopf knopf-gefahr" disabled={arbeitet} onClick={() => setLoeschen(true)}>
+            Löschen …
+          </button>
+        </>
+      )}
+    </AuswahlLeiste>
   );
 }

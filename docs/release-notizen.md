@@ -4,6 +4,24 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 
 ## Unveröffentlicht
 
+- **Mehrere Alarme auf einmal bestätigen.** Unter Alarme → Aktiv lassen sich Alarme per Kästchen auswählen, alle oder
+  alle eines Geräts, und mit einem Kommentar zusammen bestätigen. Dazu „… Alarme bestätigen“ am Gerät und unter Hosts →
+  Mehrere bearbeiten für alle markierten Geräte. Jeder Alarm steht einzeln im Audit-Log; was nicht mehr offen ist oder
+  wofür das Recht fehlt, wird übersprungen und gezählt. Neuer Aufruf `POST /api/v1/alarme/bestaetigen`, Alarme nennen
+  ihr Gerät (`geraet_id`, `geraet`) ([Kapitel 8](handbuch/08-alarme-und-wartung.md#mehrere-alarme-auf-einmal-bestätigen)).
+- **Auswahl auch bei Sensoren und Wartungen.** Checks und eigene Sensoren eines Geräts lassen sich markieren und zusammen
+  jetzt prüfen, pausieren, fortsetzen oder löschen; laufende Wartungen zusammen beenden.
+- **Kästchen neben dem Text.** Im Formular „Bereitschaft und Eskalation“ und an anderen Stellen stand das Kästchen über
+  seinem Text.
+- **Agent: `-hostname` bleibt.** Ein bei `registrieren -hostname` gewählter eigener Name galt nur bis zur ersten Meldung;
+  danach stand der Systemname in der Agent-Liste. Jetzt bleibt er, solange er vom Systemnamen abweicht.
+- **API-Token und Dashboard-Layout.** Ein API-Token kann das Layout nur noch lesen, nicht ändern oder zurücksetzen
+  (bisher ging das Zurücksetzen auch mit einem Leser-Token).
+- **Management-Controller.** Bei iDRAC (erkannt an der sysObjectID) und Geräten, die sich als iLO, XClarity oder BMC
+  beschreiben, steht die Tabelle der Schnittstellen eingeklappt; sie zählen nicht als Switch.
+- **Schichtenplan und Hostliste.** Linien zwischen Mandanten laufen nicht mehr durch Texte; in der schmalen Hostliste
+  hat die zweite Zeile zwei Zeilen Platz und den ganzen Text im Tooltip.
+
 ## 1.0.22
 
 - **Alarmkanal: Stufe und Geräte.** Je Kanal lässt sich einstellen, dass er nur kritische Probleme meldet und nur für

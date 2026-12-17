@@ -4,7 +4,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { istSwitch } from "../src/switch.ts";
+import { istManagement, istSwitch } from "../src/switch.ts";
 
 const ports = (n: number) => Array.from({ length: n }, (_, i) => ({ index: i + 1, typ: 6, name: `Port ${i + 1}` })) as never[];
 
@@ -31,4 +31,14 @@ test("Switche bleiben Switche", () => {
 
 test("Unter acht Ports kein Bild", () => {
   assert.equal(istSwitch({ beschreibung: "Router", objekt_id: "1.3.6.1.4.1.9.1.1" }, ports(5)), false);
+});
+
+test("Management-Controller erkennen (iDRAC an der sysObjectID, andere an der Beschreibung)", () => {
+  assert.equal(istManagement({ beschreibung: "", objekt_id: ".1.3.6.1.4.1.674.10892.5" }), true);
+  assert.equal(istManagement({ beschreibung: "Integrated Lights-Out 5 2.72", objekt_id: "1.3.6.1.4.1.232.9.4.11" }), true);
+  assert.equal(istManagement({ beschreibung: "Lenovo XClarity Controller", objekt_id: "1.3.6.1.4.1.19046.11.1" }), true);
+  assert.equal(istManagement({ beschreibung: "Linux sw-01 5.10", objekt_id: "1.3.6.1.4.1.8072.3.2.10" }), false);
+  assert.equal(istManagement({ beschreibung: "LANCOM GS-3652XP", objekt_id: "1.3.6.1.4.1.2356.800.3.1" }), false);
+  assert.equal(istManagement({ beschreibung: "Dell PowerEdge Server", objekt_id: "1.3.6.1.4.1.674.10892.50" }), false);
+  assert.equal(istSwitch({ beschreibung: "", objekt_id: "1.3.6.1.4.1.674.10892.5" }, ports(10)), false);
 });

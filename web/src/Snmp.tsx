@@ -8,7 +8,7 @@
 // entfernen dürfen nur Admins. SNMPv3 nur mit authPriv (SHA, AES; MD5 und DES
 // nur für Geräte, die nichts anderes können, als „schwach“ gekennzeichnet).
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
   api,
   type Geraet,
@@ -32,6 +32,7 @@ import { bitrate, laufzeit, Pegel, prozent } from "./Pegel";
 import { bytes, vor } from "./zeit";
 import { TrapTeil } from "./Traps";
 import { OidsAuslesen } from "./OidsAuslesen";
+import { istManagement } from "./switch";
 
 // Anzeige der v3-Verfahren
 export const authText: Record<string, string> = {
@@ -142,6 +143,17 @@ export function snmpKurz(q: Snmp) {
   return teile.join(", ");
 }
 
+// Einklappbar: Inhalt eingeklappt in einem details, wenn an, sonst offen.
+function Einklappbar(props: { an: boolean; offen: boolean; titel: string; children: ReactNode }) {
+  if (!props.an) return <>{props.children}</>;
+  return (
+    <details className="erweitert snmp-mgmt-schnittstellen" open={props.offen || undefined}>
+      <summary>{props.titel}</summary>
+      {props.children}
+    </details>
+  );
+}
+
 // --- Teil im aufgeklappten Gerät ------------------------------------------------------
 
 export function SnmpTeil(props: {
@@ -208,6 +220,7 @@ export function SnmpTeil(props: {
 
   const ifs = (m?.schnittstellen ?? []).slice().sort((a, b) => ifRang(a) - ifRang(b) || a.index - b.index);
   const viele = ifs.length > 12;
+  const management = istManagement(m?.system);
   const gezeigt = viele && !alle ? ifs.filter((i) => i.status === "up" || aktuell.includes(i.name)) : ifs;
   // überwachte, die das Gerät nicht mehr meldet
   const fehlend = aktuell.filter((n) => !ifs.some((i) => i.name === n));
@@ -587,6 +600,12 @@ export function SnmpTeil(props: {
         })()}
 
       {ifs.length > 0 && (
+        // Management-Controller (iDRAC, iLO, BMC): Tabelle eingeklappt (1.0.23)
+        <Einklappbar
+          an={management}
+          offen={q.ueberwacht.length > 0 || geaendert}
+          titel={`${ifs.length === 1 ? "1 Schnittstelle" : `${ifs.length} Schnittstellen`} des Management-Controllers`}
+        >
         <div className="tabelle-rahmen">
           <table className="tabelle tabelle-kompakt">
             <caption className="klein">
@@ -711,6 +730,7 @@ export function SnmpTeil(props: {
             </div>
           )}
         </div>
+        </Einklappbar>
       )}
 
       {m && <SnmpVerlauf snmpId={q.id} schnittstellen={verlaufSchnittstellen(m, q.ueberwacht)} />}

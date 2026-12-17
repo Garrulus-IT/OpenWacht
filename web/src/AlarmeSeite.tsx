@@ -4,6 +4,7 @@
 // Aktiv = aktive Alarme mit Bestätigen und die Sensoren nach Zustand,
 // Protokoll = Alarme der letzten 30 Tage, Kanäle = Alarmkanäle (ntfy).
 // Alles im gewählten Bereich.
+// 1.0.23: mehrere Alarme auf einmal bestätigen (Auswahl, alle eines Geräts).
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, meldungMitWert, type Alarm, type Alarmkanal, type Sensor, type Wartung } from "./api";
@@ -14,6 +15,8 @@ import { wartungBis } from "./Wartung";
 import { Alarme } from "./Alarme";
 import { Hinweise, type HinweisDaten } from "./Hinweise";
 import { KennMarke, kennStil } from "./kennfarbe";
+import { AlleKaestchen, AuswahlLeiste, useAuswahl, ZeilenKaestchen, type Auswahl } from "./Auswahl";
+import { bestaetigen as rueckmelden, stumm } from "./Rueckmeldung";
 
 interface Props {
   bereich: Bereich;
@@ -77,6 +80,35 @@ export function dauer(von: string, bis: number) {
   return `${Math.round(h / 24)} Tage`;
 }
 
+export interface SammelErgebnis {
+  bestaetigt: number;
+  schon_bestaetigt: number;
+  beendet: number;
+  ohne_recht: number;
+  unbekannt: number;
+}
+
+// alarmeBestaetigen bestätigt mehrere Alarme mit einem Aufruf und meldet,
+// wie viele es waren und was übersprungen wurde.
+export async function alarmeBestaetigen(ids: string[], kommentar: string): Promise<SammelErgebnis> {
+  const r = await stumm(() => api<SammelErgebnis>("POST", "/api/v1/alarme/bestaetigen", { ids, kommentar }));
+  rueckmelden(sammelText(r));
+  return r;
+}
+
+export function sammelText(r: SammelErgebnis): string {
+  const teile = [r.bestaetigt === 1 ? "1 Alarm bestätigt" : `${r.bestaetigt} Alarme bestätigt`];
+  const weg = r.schon_bestaetigt + r.beendet + r.unbekannt;
+  if (weg > 0) teile.push(`${weg} schon bestätigt oder beendet`);
+  if (r.ohne_recht > 0) teile.push(`${r.ohne_recht} ohne Recht`);
+  return teile.join(", ");
+}
+
+// offenUnbestaetigt: Alarme, die man noch bestätigen kann.
+export function offenUnbestaetigt(a: Alarm) {
+  return !a.ende && !a.bestaetigt_am;
+}
+
 export function AlarmeSeite({ bereich, unter, melden, gehe }: Props) {
   return (
     <section className="ansicht" aria-labelledby="alarme-seite-titel">
@@ -103,6 +135,9 @@ function AlarmeDaten({ bereich, unter, melden, gehe }: Props) {
   const [d, setD] = useState<Daten | null>(null);
   const [filter, setFilter] = useState<Gruppe | "probleme">("probleme");
   const [protokollAlle, setProtokollAlle] = useState(false);
+  // bestätigbar: offen, noch nicht bestätigt, Recht im Mandanten
+  const bestaetigbar = (d?.alarme ?? []).filter((a) => offenUnbestaetigt(a) && darfPflegen(bereich, a.mandant_id));
+  const auswahl = useAuswahl(bestaetigbar.map((a) => a.id));
 
   const laden = useCallback(async () => {
     try {
@@ -268,19 +303,30 @@ function AlarmeDaten({ bereich, unter, melden, gehe }: Props) {
       {offen.length === 0 ? (
         <p className="leer">Keine aktiven Alarme.</p>
       ) : (
-        <ul className="alarm-liste">
-          {offen.map((a) => (
-            <AlarmZeile
-              key={a.id}
-              a={a}
-              wartung={wartungJe.get(alarmSchluessel(a))}
-              bereich={bereich}
-              jetzt={d.jetzt}
-              onGeaendert={laden}
-              melden={melden}
-            />
-          ))}
-        </ul>
+        <>
+          {bestaetigbar.length > 1 && <AuswahlKopf alarme={bestaetigbar} auswahl={auswahl} />}
+          <ul className="alarm-liste">
+            {offen.map((a) => (
+              <AlarmZeile
+                key={a.id}
+                a={a}
+                wartung={wartungJe.get(alarmSchluessel(a))}
+                bereich={bereich}
+                jetzt={d.jetzt}
+                auswahl={bestaetigbar.length > 1 ? auswahl : undefined}
+                geschwister={bestaetigbar.filter((x) => x.id !== a.id && !!a.geraet_id && x.geraet_id === a.geraet_id)}
+                onGeaendert={laden}
+                melden={melden}
+              />
+            ))}
+          </ul>
+          <AuswahlLeiste auswahl={auswahl} wort={["Alarm", "Alarme"]}>
+            <SammelBestaetigen ids={auswahl.ids} onFertig={() => {
+              auswahl.leeren();
+              void laden();
+            }} melden={melden} />
+          </AuswahlLeiste>
+        </>
       )}
 
       <div className="abschnitt-kopf">
@@ -336,6 +382,10 @@ export function AlarmZeile(props: {
   wartung?: Wartung;
   bereich: Bereich;
   jetzt: number;
+  // Auswahl für die Sammelbestätigung (nur wenn es mehr als einen gibt)
+  auswahl?: Auswahl;
+  // weitere bestätigbare Alarme desselben Geräts
+  geschwister?: Alarm[];
   onGeaendert: () => void;
   melden: (e: unknown) => void;
 }) {
@@ -343,13 +393,20 @@ export function AlarmZeile(props: {
   const darf = darfPflegen(bereich, a.mandant_id);
   const [offen, setOffen] = useState(false);
   const [kommentar, setKommentar] = useState("");
+  const [mitGeraet, setMitGeraet] = useState(false);
   const [arbeitet, setArbeitet] = useState(false);
+  const geschwister = props.geschwister ?? [];
+  const waehlbar = !!props.auswahl && darf && offenUnbestaetigt(a);
 
   const bestaetigen = async (e: FormEvent) => {
     e.preventDefault();
     setArbeitet(true);
     try {
-      await api("POST", `/api/v1/alarme/${a.id}/bestaetigen`, { kommentar });
+      if (mitGeraet && geschwister.length > 0) {
+        await alarmeBestaetigen([a.id, ...geschwister.map((x) => x.id)], kommentar);
+      } else {
+        await api("POST", `/api/v1/alarme/${a.id}/bestaetigen`, { kommentar });
+      }
       setOffen(false);
       props.onGeaendert();
     } catch (err) {
@@ -361,9 +418,15 @@ export function AlarmZeile(props: {
 
   return (
     <li
-      className={`alarm alarm-${a.status}${a.bestaetigt_am ? " alarm-bestaetigt" : ""}${kennStil(a.kennfarbe, a.status).className}`}
+      className={`alarm alarm-${a.status}${a.bestaetigt_am ? " alarm-bestaetigt" : ""}${waehlbar && props.auswahl!.hat(a.id) ? " alarm-markiert" : ""}${kennStil(a.kennfarbe, a.status).className}`}
       style={kennStil(a.kennfarbe, a.status).style}
     >
+      {props.auswahl &&
+        (waehlbar ? (
+          <ZeilenKaestchen auswahl={props.auswahl} id={a.id} name={a.name} />
+        ) : (
+          <span className="auswahl-platz" aria-hidden="true" />
+        ))}
       <span className={`signal signal-${a.status}`} aria-hidden="true" />
       <div className="alarm-text">
         <span className="name">{a.name}</span>
@@ -392,8 +455,16 @@ export function AlarmZeile(props: {
                 onChange={(e) => setKommentar(e.target.value)}
               />
             </label>
+            {geschwister.length > 0 && (
+              <label className="haken alarm-mit-geraet">
+                <input type="checkbox" checked={mitGeraet} onChange={(e) => setMitGeraet(e.target.checked)} />
+                <span>
+                  auch {geschwister.length === 1 ? "den anderen Alarm" : `die anderen ${geschwister.length} Alarme`} von {a.geraet} bestätigen
+                </span>
+              </label>
+            )}
             <button className="knopf knopf-haupt" disabled={arbeitet}>
-              Bestätigen
+              {mitGeraet && geschwister.length > 0 ? `${geschwister.length + 1} bestätigen` : "Bestätigen"}
             </button>
             <button type="button" className="knopf" onClick={() => setOffen(false)}>
               Abbrechen
@@ -411,5 +482,99 @@ export function AlarmZeile(props: {
         </button>
       )}
     </li>
+  );
+}
+
+// AuswahlKopf über den aktiven Alarmen: alle markieren oder alle eines Geräts.
+function AuswahlKopf(props: { alarme: Alarm[]; auswahl: Auswahl }) {
+  const { alarme, auswahl } = props;
+  const geraete = new Map<string, { name: string; ids: string[] }>();
+  for (const a of alarme) {
+    if (!a.geraet_id) continue;
+    const g = geraete.get(a.geraet_id) ?? { name: a.geraet ?? "", ids: [] };
+    g.ids.push(a.id);
+    geraete.set(a.geraet_id, g);
+  }
+  const mehrere = [...geraete.entries()]
+    .filter(([, g]) => g.ids.length > 1)
+    .sort((x, y) => y[1].ids.length - x[1].ids.length || x[1].name.localeCompare(y[1].name, "de"));
+  return (
+    <div className="auswahl-kopf">
+      <AlleKaestchen auswahl={auswahl} ids={alarme.map((a) => a.id)} text={`alle ${alarme.length} unbestätigten auswählen`} />
+      {mehrere.length > 0 && (
+        <label className="feld-inline">
+          <span className="klein">Alle eines Geräts:</span>
+          <select
+            value=""
+            onChange={(e) => {
+              const g = geraete.get(e.target.value);
+              if (g) auswahl.setzeAlle(g.ids, true);
+            }}
+          >
+            <option value="">Gerät wählen …</option>
+            {mehrere.map(([id, g]) => (
+              <option key={id} value={id}>
+                {g.name} ({g.ids.length})
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+    </div>
+  );
+}
+
+// SammelBestaetigen: Kommentar und Knopf in der Auswahlleiste.
+export function SammelBestaetigen(props: { ids: string[]; onFertig: () => void; melden: (e: unknown) => void }) {
+  const [kommentar, setKommentar] = useState("");
+  const [arbeitet, setArbeitet] = useState(false);
+  const los = async (e: FormEvent) => {
+    e.preventDefault();
+    setArbeitet(true);
+    try {
+      await alarmeBestaetigen(props.ids, kommentar);
+      setKommentar("");
+      props.onFertig();
+    } catch (err) {
+      props.melden(err);
+    } finally {
+      setArbeitet(false);
+    }
+  };
+  return (
+    <form className="sammel-bestaetigen" onSubmit={(e) => void los(e)}>
+      <input
+        maxLength={300}
+        value={kommentar}
+        placeholder="Kommentar (optional)"
+        aria-label="Kommentar zur Bestätigung"
+        onChange={(e) => setKommentar(e.target.value)}
+      />
+      <button className="knopf knopf-haupt" disabled={arbeitet || props.ids.length === 0}>
+        {props.ids.length === 1 ? "Bestätigen" : `${props.ids.length} bestätigen`}
+      </button>
+    </form>
+  );
+}
+
+// AlarmeDesGeraets: „Alarme bestätigen“ an einem Gerät, alle offenen auf einmal.
+export function AlarmeDesGeraets(props: { name: string; ids: string[]; onFertig: (geaendert: boolean) => void; melden: (e: unknown) => void }) {
+  return (
+    <div className="einschub">
+      <div className="formular formular-flach">
+        <h3 className="einschub-titel">
+          {props.ids.length === 1 ? "Offenen Alarm" : `Alle ${props.ids.length} offenen Alarme`} von {props.name} bestätigen
+        </h3>
+        <p className="klein formular-voll">
+          Danach keine Erinnerungen mehr; Entwarnung und Verschlimmerung werden weiter gemeldet.
+        </p>
+        <div className="aktionen formular-voll">
+          <SammelBestaetigen ids={props.ids} onFertig={() => props.onFertig(true)} melden={props.melden} />
+          <button type="button" className="knopf" onClick={() => props.onFertig(false)}>
+            Abbrechen
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

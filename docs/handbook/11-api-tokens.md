@@ -14,7 +14,8 @@ curl -H "Authorization: Bearer owt1.…" https://openwacht.beispiel.example/api/
 ```
 
 - A token sees and may do what its role allows in the tenant and below, never admin rights.
-- Not possible: sessions, two-factor, administration and settings.
+- Not possible: sessions, two-factor, administration and settings. A token can read the dashboard layout but cannot
+  change or reset it.
 - At most 300 requests per minute and token. Creating and revoking are recorded in the audit log. “Zuletzt benutzt”
   (last used) shows whether a token is still needed; “Widerrufen” (revoke) blocks it immediately.
 - **“Entfernen”** (remove) takes revoked and expired tokens out of the list for good (from 1.0.16; the token's account goes

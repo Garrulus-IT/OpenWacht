@@ -196,6 +196,13 @@ async function foto(page: Page, name: string, opt: FotoOpt = {}) {
   if (!gewollt(name)) return;
   await ruhe(page);
   await wieInstalliert(page);
+  // „pruef-…“: nur zum Ansehen beim Entwickeln, als PNG im Arbeitsordner
+  if (name.startsWith("pruef-")) {
+    const ziel = join(ARBEIT, `${name}.png`);
+    writeFileSync(ziel, opt.element ? await opt.element.screenshot({ animations: "disabled" }) : await page.screenshot({ fullPage: opt.ganz ?? false, animations: "disabled" }));
+    console.log(`   ${ziel}`);
+    return;
+  }
   const box = opt.element && opt.hoehe ? await opt.element.boundingBox() : null;
   const png = box
     ? await page.screenshot({ animations: "disabled", clip: { x: box.x, y: box.y, width: box.width, height: Math.min(box.height, opt.hoehe!) } })
@@ -825,6 +832,16 @@ async function seiten(page: Page, api: Api, demo: Demo, geheimnis: string) {
 
   await gehe(page, "/alarme");
   await foto(page, "alarme");
+  // 1.0.23: zwei Alarme markieren, die Leiste zum Bestätigen erscheint
+  if (gewollt("alarme-auswahl")) {
+    const kaestchen = page.locator(".alarm-liste .auswahl-kaestchen");
+    if ((await kaestchen.count()) >= 2) {
+      await kaestchen.nth(0).check();
+      await kaestchen.nth(1).check();
+      await foto(page, "alarme-auswahl");
+      await page.getByRole("button", { name: "Auswahl aufheben" }).click();
+    }
+  }
   await gehe(page, "/alarme/protokoll");
   await foto(page, "alarme-protokoll");
   await gehe(page, "/alarme/kanaele");
@@ -833,6 +850,27 @@ async function seiten(page: Page, api: Api, demo: Demo, geheimnis: string) {
   await vorlagensaetze(page, demo);
   await gehe(page, "/wartung");
   await foto(page, "wartung");
+  // Prüfbilder der Auswahl (1.0.23), nur mit BILDER_NUR=pruef-…
+  if (gewollt("pruef-wartung")) {
+    await api.rufe("PUT", `/api/v1/geraete/${demo.geraete["drucker-eg"]}/wartung`, { minuten: 60, grund: "Toner" });
+    await gehe(page, "/wartung");
+    const k = page.locator(".wartung-tabelle .auswahl-kaestchen");
+    if ((await k.count()) > 0) await k.first().check();
+    await foto(page, "pruef-wartung", { ganz: true });
+  }
+  if (gewollt("pruef-checks")) {
+    await gehe(page, `/hosts?geraet=${demo.geraete["drucker-eg"]}`);
+    const k = page.locator(".geraet-checks .auswahl-kaestchen");
+    if ((await k.count()) > 0) await k.first().check();
+    await foto(page, "pruef-checks", { ganz: true });
+  }
+  if (gewollt("pruef-bereitschaft")) {
+    await gehe(page, "/alarme/kanaele");
+    await page.getByText("Bereitschaft IT").first().click();
+    const knopf = page.getByRole("button", { name: "Bereitschaft und Eskalation" }).first();
+    if ((await knopf.count()) > 0) await knopf.click();
+    await foto(page, "pruef-bereitschaft", { ganz: true });
+  }
   await gehe(page, "/berichte");
   await page.locator('select:has(option[value^="20"])').first().selectOption({ index: 0 }); // laufender Monat
   await foto(page, "berichte");
@@ -1468,6 +1506,13 @@ async function wandanzeige(admin: Page, api: Api, demo: Demo) {
   const a = await api.rufe<{ link: string }>("POST", `/api/v1/mandanten/${demo.haupt}/anzeigen`, { name: "Leitstand", netz: "", mit_untermandanten: true });
   const ctx = await browser.newContext({ viewport: { width: 1600, height: 900 }, colorScheme: "dark", locale: "de-DE", timezoneId: "Europe/Berlin" });
   const page = await ctx.newPage();
+  // Fehlerantworten beim Laden der Wandanzeige melden (Befund H2, 1.0.20)
+  page.on("response", (r) => {
+    if (r.status() >= 400) console.log(`   Wandanzeige: ${r.status()} ${r.request().method()} ${new URL(r.url()).pathname}`);
+  });
+  page.on("console", (m) => {
+    if (m.type() === "error") console.log(`   Wandanzeige, Konsole: ${m.text()}`);
+  });
   await page.goto(a.link);
   await page.locator(".wand-flaeche .sonne").waitFor();
   await foto(page, "wandanzeige", { breite: 1600 });

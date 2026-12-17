@@ -157,6 +157,7 @@ func cmdRegister(ctx context.Context, args []string, stdin io.Reader, out io.Wri
 		}
 		*token = strings.TrimSpace(line)
 	}
+	fixed := eigenerName(*hostname)
 	if *hostname == "" {
 		h, err := os.Hostname()
 		if err != nil {
@@ -176,6 +177,11 @@ func cmdRegister(ctx context.Context, args []string, stdin io.Reader, out io.Wri
 	id, err := agent.Register(regCtx, *dir, *zentrale, *token, *hostname, *replace)
 	if err != nil {
 		return err
+	}
+	if fixed {
+		if err := agent.KeepHostname(*dir, *hostname); err != nil {
+			return err
+		}
 	}
 	fmt.Fprintf(out, "Registriert als %q (Agent-ID %s).\n", *hostname, id)
 	if finish == nil {
@@ -467,6 +473,21 @@ type packageOptions struct {
 	// Freigaben aus dem Assistenten des MSI (1.0.6), leer = unverändert
 	arten, ordner, indikatoren, netze string
 	neu                               bool // bestehende Registrierung ersetzen („Neu einrichten“)
+	// festerName: eigener Name angegeben, gilt auch für spätere Meldungen
+	festerName bool
+}
+
+// eigenerName: Ein angegebener Name, der vom Namen des Systems abweicht,
+// bleibt fest (Befund N2). Gleicht er ihm (Setup und MSI tragen den
+// Systemnamen vor), folgt der Agent weiter dem System, auch nach einer
+// Umbenennung des Rechners.
+func eigenerName(angegeben string) bool {
+	angegeben = strings.TrimSpace(angegeben)
+	if angegeben == "" {
+		return false
+	}
+	h, err := os.Hostname()
+	return err != nil || !strings.EqualFold(angegeben, h)
 }
 
 func cmdPackageSetup(ctx context.Context, args []string, stdin io.Reader, out io.Writer) error {
@@ -513,6 +534,7 @@ func cmdPackageSetup(ctx context.Context, args []string, stdin io.Reader, out io
 		return err
 	}
 	o.dir = abs
+	o.festerName = eigenerName(o.hostname)
 	if o.token != "" && o.hostname == "" {
 		h, err := os.Hostname()
 		if err != nil {
@@ -568,6 +590,11 @@ func registerFromPackage(ctx context.Context, o packageOptions, out io.Writer) e
 	id, err := agent.Register(regCtx, o.dir, o.zentrale, o.token, o.hostname, o.neu)
 	if err != nil {
 		return fmt.Errorf("Registrierung: %w", err)
+	}
+	if o.festerName {
+		if err := agent.KeepHostname(o.dir, o.hostname); err != nil {
+			return fmt.Errorf("Registrierung: %w", err)
+		}
 	}
 	fmt.Fprintf(out, "Registriert als %q (Agent-ID %s).\n", o.hostname, id)
 	return nil
