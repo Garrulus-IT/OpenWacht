@@ -186,7 +186,13 @@ func (s *Server) verbundNetzAufnehmen(ctx context.Context, tx pgx.Tx, z *verbund
 		if s.pinned(setTargets) {
 			return badRequest("Die Alarmziele sind per Startoption gesetzt. Bitte dort ergänzen.")
 		}
-		t, err := alarm.ParseTargets(strings.Join(append(s.alertTargets.List(), origin), ","))
+		// Aus dieser Transaktion lesen: Ein zweiter Antrag im selben Zug darf das
+		// Ziel des ersten nicht verlieren.
+		var liste []string
+		if err := tx.QueryRow(ctx, `SELECT coalesce(alert_targets, '{}') FROM openwacht.settings`).Scan(&liste); err != nil {
+			return err
+		}
+		t, err := alarm.ParseTargets(strings.Join(append(liste, origin), ","))
 		if err != nil {
 			return badRequest("Alarmziele: " + err.Error() + ".")
 		}
