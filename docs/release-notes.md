@@ -5,6 +5,10 @@ in German with a translation in brackets. Links point to the [English handbook](
 
 ## Unreleased
 
+- **SNMPv3: missing rights on the device explained.** Instead of “Gerät meldet Fehler AuthorizationError” the message now
+  says that sign-in works and that the group or access right is missing on the device; the device no longer counts as
+  down (warning instead of critical). Devices whose read view only releases the vendor's branch can now be monitored
+  ([chapter 6](handbook/06-snmp.md#snmp-on-a-device)).
 - **My profile.** At the top right and at the bottom of the sidebar: name, job title, department, phone, mobile number
   for SMS, alert mails on/off, layout and time zone of alert mails, appearance, notices and sound, recovery codes and
   passkeys in one place. Job title, department and phone appear in the user list; the mobile number stays private. With

@@ -271,6 +271,13 @@ export function SnmpTeil(props: {
         </p>
       ) : null}
 
+      {m?.system.eingeschraenkt && (
+        <p className="meldung">
+          Das Gerät antwortet, gibt diesem Zugang aber Name, Beschreibung und Laufzeit nicht frei. Was die Lese-Ansicht am Gerät erlaubt, lässt sich mit
+          eigenen OIDs überwachen („OIDs auslesen“).
+        </p>
+      )}
+
       {m && (
         <dl className="eckdaten">
           {m.system.beschreibung && (
@@ -299,7 +306,7 @@ export function SnmpTeil(props: {
           <div>
             <dt>Läuft seit</dt>
             <dd>
-              {laufzeit(m.system.laufzeit_s)}
+              {m.system.eingeschraenkt ? "nicht freigegeben" : laufzeit(m.system.laufzeit_s)}
               {q.neustart_am && ` (Neustart erkannt ${vor(q.neustart_am, props.jetzt)})`}
             </dd>
           </div>
@@ -1147,7 +1154,9 @@ export function PruefErgebnis({ e }: { e: { ok: true; system: SnmpSystem } | { o
     );
   return (
     <p className="meldung meldung-ok formular-voll" role="status">
-      Verbunden mit „{e.system.name || "ohne Namen"}“: {e.system.beschreibung || "keine Beschreibung"}
+      {e.system.eingeschraenkt
+        ? "Verbunden. Name und Beschreibung gibt das Gerät diesem Zugang nicht frei (Lese-Ansicht am Gerät)."
+        : `Verbunden mit „${e.system.name || "ohne Namen"}“: ${e.system.beschreibung || "keine Beschreibung"}`}
     </p>
   );
 }

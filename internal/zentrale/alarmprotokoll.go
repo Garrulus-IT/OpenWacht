@@ -844,6 +844,9 @@ func (s *Server) snmpSensors(ctx context.Context, tx pgx.Tx, open map[string]*al
 				case stale:
 					since := time.Now().Add(-in.Silent).Truncate(time.Second)
 					sn.Status, sn.Meldung, sn.Seit = alarm.Crit, "antwortet nicht", &since
+					if alarm.SNMPDenied(in.LastError) { // Gerät ist da, nur ohne Leserechte
+						sn.Status, sn.Meldung = alarm.Warn, "keine Messwerte"
+					}
 					if in.LastError != "" {
 						sn.Meldung += ": " + in.LastError
 					}

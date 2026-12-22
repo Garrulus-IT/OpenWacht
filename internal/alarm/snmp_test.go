@@ -80,6 +80,12 @@ func TestEvaluateSNMP(t *testing.T) {
 	if len(fs) != 1 || fs[0].Subject != SubjectSilent || fs[0].Status != Crit || !strings.Contains(fs[0].Message, "keine Antwort") {
 		t.Errorf("stumm: %+v", fs)
 	}
+	// Rechte am Gerät fehlen: Das Gerät antwortet, also Warnung statt Ausfall.
+	in.LastError = snmp.ErrDenied.Error()
+	fs = EvaluateSNMP(in, map[string]string{"if:Port 2": Crit}, snmpLim)
+	if len(fs) != 1 || fs[0].Subject != SubjectSilent || fs[0].Status != Warn || !strings.Contains(fs[0].Message, "keine Rechte") || strings.Contains(fs[0].Message, "antwortet nicht") {
+		t.Errorf("ohne Rechte: %+v", fs)
+	}
 	// Langes Intervall: stumm erst nach drei Intervallen.
 	in.Interval, in.Silent = 10*time.Minute, 20*time.Minute
 	if f := findings(EvaluateSNMP(in, nil, snmpLim)); f[SubjectSilent].Status != OK {

@@ -88,6 +88,22 @@ func NewLoop(t *testing.T, community, loop string, pdus ...gosnmp.SnmpPDU) *Agen
 	return start(t, "127.0.0.1:0", community, loop, pdus...)
 }
 
+// NewLeer: Gegenstelle ohne Systemdaten, nur mit pdus (Lese-Ansicht ohne MIB-2).
+func NewLeer(t *testing.T, community string, pdus ...gosnmp.SnmpPDU) *Agent {
+	f := start(t, "127.0.0.1:0", community, "", pdus...)
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.sorted = f.sorted[:0]
+	for _, k := range []string{sysDescr, sysObjectID, sysUpTime, sysName} {
+		delete(f.values, k)
+	}
+	for k := range f.values {
+		f.sorted = append(f.sorted, k)
+	}
+	sort.Slice(f.sorted, func(i, j int) bool { return oidAfter(f.sorted[j], f.sorted[i]) })
+	return f
+}
+
 // NewUnsortiert: wie New, aber GETNEXT/GETBULK liefern die pdus in der
 // übergebenen Reihenfolge, nicht in OID-Ordnung (Geräte wie TP-Link Omada).
 func NewUnsortiert(t *testing.T, community string, pdus ...gosnmp.SnmpPDU) *Agent {

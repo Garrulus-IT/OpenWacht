@@ -15,6 +15,17 @@ Gelesen werden feste Werte (keine MIB-Dateien): Name, Laufzeit (Neustart), CPU, 
 Schnittstellen mit Verkehr, Temperaturen, Toner, USV und RAID bei Synology. „Schnittstelle down“ alarmiert nur
 für Ports, die man als überwacht markiert. Antwortet ein Gerät drei Intervalle nicht, gibt es „antwortet nicht“.
 
+**Wenn das Gerät antwortet, aber nichts freigibt:**
+
+- „Das Gerät antwortet, gibt diesem Benutzer aber keine Rechte“ (SNMP: `authorizationError`): Benutzer, Passwörter und
+  Verfahren stimmen. Am Gerät fehlt die Zuordnung des Benutzers zu einer Gruppe, das Zugriffsrecht der Gruppe für
+  authPriv oder die dort genannte Lese-Ansicht. An OpenWacht ist nichts zu ändern. Das Gerät gilt damit nicht als
+  ausgefallen: Statt „antwortet nicht“ (kritisch) gibt es eine Warnung.
+- „gibt … Name, Beschreibung und Laufzeit nicht frei“: Die Lese-Ansicht am Gerät enthält MIB-2 (`1.3.6.1.2.1`) nicht,
+  nur den Zweig des Herstellers. Das Gerät ist trotzdem grün, eigene OIDs aus dem freigegebenen Zweig gehen. Es fehlen
+  Schnittstellen, Laufzeit und die Erkennung des Modells, damit auch Vorlagensätze mit Modell-Filter. Fragt ein Agent
+  als Sammler ab, braucht er dafür dieselbe Version wie die Zentrale.
+
 **Verkehr mit 32-Bit-Zählern (ab 1.0.16):** Hat ein Gerät für einen Port nur 32-Bit-Zähler (ohne `ifHCInOctets`),
 läuft der Zähler an schnellen Ports zwischen zwei Abfragen womöglich mehrfach über, an 1 Gbit/s alle 34 Sekunden. Wie
 oft, verraten die Zähler nicht. OpenWacht zeigt den Verkehr dann als Untergrenze mit „≥“; genau wird er mit

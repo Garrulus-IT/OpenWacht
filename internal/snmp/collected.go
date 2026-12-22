@@ -100,8 +100,8 @@ func (s *Snapshot) ValidateCollected(now time.Time) error {
 			return err
 		}
 	}
-	if sys.Descr == "" && sys.Name == "" {
-		return errors.New("system: ohne Beschreibung und Namen")
+	if (sys.Descr == "" && sys.Name == "") != sys.Restricted {
+		return errors.New("system: Beschreibung und Name passen nicht zu eingeschraenkt")
 	}
 	if len(sys.ObjectID) > 300 || !validOID(sys.ObjectID) {
 		return errors.New("system.objekt_id: keine OID")

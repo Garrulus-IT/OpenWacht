@@ -11,6 +11,10 @@ import (
 	"github.com/garrulus-it/openwacht/internal/snmp"
 )
 
+// SNMPDenied: Die letzte Abfrage scheiterte an den Rechten des Benutzers am
+// Gerät; das Gerät selbst antwortet.
+func SNMPDenied(lastError string) bool { return strings.HasPrefix(lastError, snmp.DeniedText) }
+
 // Gegenstände eines SNMP-Geräts zusätzlich zu stumm, speicher, cpu, platte:.
 const (
 	SubjectReboot      = "neustart"
@@ -189,6 +193,10 @@ func evaluateSNMP(in SNMPInput, prev map[string]string, lim HostLimits) []Findin
 		}
 		if in.Citrix {
 			msg = "antwortet nicht (Citrix Monitor Service), " + since(in.Silent)
+		}
+		if SNMPDenied(in.LastError) {
+			// Das Gerät ist da, nur die Rechte am Gerät fehlen: kein Ausfall.
+			return []Finding{{SubjectSilent, in.Name, Warn, Clean("keine Messwerte, "+since(in.Silent)+": "+in.LastError, 300)}}
 		}
 		if in.LastError != "" {
 			msg += ": " + in.LastError

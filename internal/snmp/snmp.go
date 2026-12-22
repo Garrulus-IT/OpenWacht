@@ -234,6 +234,25 @@ func describe(err error) error {
 	return errors.New(clean(msg, 150))
 }
 
+// ErrDenied: Das Gerät antwortet, gibt dem Benutzer aber keine Rechte. Nach
+// RFC 3413 (3.2, Schritt 5) kommt authorizationError nur, wenn das Gerät für
+// den Benutzer keine Gruppe, keinen Zugriffseintrag oder keine Ansicht
+// findet; Anmeldung und Verschlüsselung haben da schon geklappt. Eine zu enge
+// Ansicht meldet das Gerät anders (noSuchObject je OID).
+var ErrDenied = errors.New(DeniedText + " (am Gerät: Benutzer einer Gruppe zuordnen, Zugriffsrecht mit Lese-Ansicht für authPriv)")
+
+// DeniedText beginnt jede solche Meldung; daran erkennt der Alarm, dass das
+// Gerät antwortet (auch bei Meldungen von einem Sammler).
+const DeniedText = "Das Gerät antwortet, gibt diesem Benutzer aber keine Rechte"
+
+// deviceError macht aus dem Fehlercode einer Antwort eine Meldung.
+func (s *session) deviceError(e gosnmp.SNMPError) error {
+	if s.version == V3 && e == gosnmp.AuthorizationError {
+		return ErrDenied
+	}
+	return fmt.Errorf("Gerät meldet Fehler %s", e)
+}
+
 func (s *session) count() error {
 	s.requests++
 	limit := maxRequests
@@ -382,7 +401,7 @@ func (s *session) get(oids ...string) (map[string]value, error) {
 			continue
 		}
 		if pkt.Error != gosnmp.NoError && pkt.Error != gosnmp.NoSuchName {
-			return nil, fmt.Errorf("Gerät meldet Fehler %s", pkt.Error)
+			return nil, s.deviceError(pkt.Error)
 		}
 		for _, p := range pkt.Variables {
 			name := strings.TrimPrefix(p.Name, ".")
@@ -429,7 +448,7 @@ func (s *session) walk(root string, limit int) ([]row, error) {
 			return out, nil
 		}
 		if pkt.Error != gosnmp.NoError {
-			return nil, fmt.Errorf("Gerät meldet Fehler %s", pkt.Error)
+			return nil, s.deviceError(pkt.Error)
 		}
 		if len(pkt.Variables) == 0 {
 			return out, nil

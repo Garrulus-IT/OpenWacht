@@ -103,6 +103,9 @@ type System struct {
 	// Hundertstelsekunden; 0 = nicht geliefert. sysUpTime zählt nur den
 	// SNMP-Dienst und springt auch zurück, wenn nur er neu startet.
 	HostUptimeTicks uint32 `json:"rechner_laufzeit_ticks,omitempty"`
+	// Restricted: Das Gerät antwortet, gibt Beschreibung und Namen aber nicht
+	// frei (Lese-Ansicht ohne MIB-2).
+	Restricted bool `json:"eingeschraenkt,omitempty"`
 }
 
 type CPU struct {
@@ -211,6 +214,7 @@ type CounterInfo struct {
 
 // OIDs (ohne führenden Punkt).
 const (
+	oidEnterprises = "1.3.6.1.4.1"
 	oidSysDescr    = "1.3.6.1.2.1.1.1.0"
 	oidSysObjectID = "1.3.6.1.2.1.1.2.0"
 	oidSysUpTime   = "1.3.6.1.2.1.1.3.0"
@@ -325,7 +329,17 @@ func (s *session) system() (System, error) {
 	up, _ := v[oidSysUpTime].uint()
 	// dieselbe Regel wie ValidateCollected (Sammler): ohne Beschreibung und Namen kein Gerät
 	if sys.Descr == "" && sys.Name == "" {
-		return System{}, errors.New("das Gerät liefert keine Systemdaten (SNMPv2-MIB)")
+		// Die Lese-Ansicht am Gerät kann MIB-2 ausschließen und nur den Zweig
+		// des Herstellers freigeben. Liefert der etwas, ist das Gerät da und
+		// eigene OIDs lassen sich überwachen.
+		rows, err := s.walk(oidEnterprises, 1)
+		if err != nil && !errors.Is(err, ErrTooMuch) {
+			return System{}, err
+		}
+		if len(rows) == 0 {
+			return System{}, errors.New("das Gerät gibt keine Werte frei (weder Systemdaten noch Herstellerzweig; Lese-Ansicht am Gerät prüfen)")
+		}
+		sys.Restricted = true
 	}
 	// sysUpTime ist TimeTicks (32 Bit); größere Werte (falscher Typ) gelten als unbekannt
 	if up > math.MaxUint32 {
@@ -591,6 +605,9 @@ func RebootCounts(prevUptimeS uint64) bool {
 func HostRebooted(prev, cur *Snapshot) bool {
 	if prev == nil || cur == nil || prev.Counters == nil || cur.Counters == nil {
 		return false
+	}
+	if cur.System.Restricted {
+		return false // Laufzeit nicht freigegeben: 0 ist hier kein Neustart
 	}
 	dt := cur.Counters.At.Sub(prev.Counters.At).Seconds()
 	old, now := prev.System.UptimeTicks, cur.System.UptimeTicks

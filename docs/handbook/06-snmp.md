@@ -15,6 +15,17 @@ Fixed values are read (no MIB files): name, uptime (restart), CPU, memory, disks
 temperatures, toner, UPS and RAID on Synology. “Interface down” only alerts for ports marked as monitored. If a device
 does not answer for three intervals, it becomes “antwortet nicht” (not responding).
 
+**If the device answers but releases nothing:**
+
+- “Das Gerät antwortet, gibt diesem Benutzer aber keine Rechte” (the device answers but gives this user no rights; SNMP:
+  `authorizationError`): user, passwords and methods are correct. On the device, the user is not assigned to a group, or
+  the group's access right for authPriv or the read view named there is missing. Nothing needs changing in OpenWacht.
+  The device does not count as down: instead of “antwortet nicht” (critical) there is a warning.
+- “gibt … Name, Beschreibung und Laufzeit nicht frei” (does not release name, description and uptime): the read view on
+  the device does not include MIB-2 (`1.3.6.1.2.1`), only the vendor's branch. The device is still green, and your own
+  OIDs from the released branch work. Interfaces, uptime and model detection are missing, and with them template sets
+  with a model filter. If an agent queries the device as a collector, it needs the same version as the server.
+
 **Traffic with 32-bit counters (from 1.0.16):** If a device has only 32-bit counters for a port (no `ifHCInOctets`),
 the counter may wrap several times between two polls on fast ports, every 34 seconds at 1 Gbit/s. The counters do not
 reveal how often. OpenWacht then shows the traffic as a lower bound with “≥”; it becomes exact with 64-bit counters

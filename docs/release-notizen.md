@@ -4,6 +4,10 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 
 ## Unveröffentlicht
 
+- **SNMPv3: fehlende Rechte am Gerät verständlich.** Statt „Gerät meldet Fehler AuthorizationError“ steht jetzt, dass die
+  Anmeldung klappt und am Gerät Gruppe oder Zugriffsrecht fehlt; das Gerät gilt dabei nicht mehr als ausgefallen
+  (Warnung statt kritisch). Geräte, deren Lese-Ansicht nur den Zweig des Herstellers freigibt, lassen sich jetzt
+  überwachen ([Kapitel 6](handbuch/06-snmp.md#snmp-an-einem-gerät)).
 - **Mein Profil.** Oben rechts und unten in der Seitenleiste: Name, Funktion, Abteilung, Telefon, Mobilnummer für SMS,
   Alarm-Mails an/aus, Layout und Zeitzone der Alarm-Mails, Darstellung, Hinweise und Ton, Wiederherstellungscodes und
   Passkeys an einer Stelle. Funktion, Abteilung und Telefon stehen in der Benutzerliste; die Mobilnummer bleibt privat.

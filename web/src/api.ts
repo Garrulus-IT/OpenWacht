@@ -516,7 +516,7 @@ export interface SnmpLldpNachbar {
 
 export interface SnmpMesswerte {
   erfasst: string;
-  system: { beschreibung: string; name: string; standort: string; objekt_id: string; laufzeit_s: number };
+  system: { beschreibung: string; name: string; standort: string; objekt_id: string; laufzeit_s: number; eingeschraenkt?: boolean };
   cpu?: { kerne: number; auslastung_prozent: number };
   speicher?: { gesamt: number; verfuegbar: number };
   platten: { einhaengepunkt: string; gesamt: number; frei: number }[];
@@ -799,6 +799,7 @@ export interface SnmpSystem {
   standort: string;
   objekt_id: string;
   laufzeit_s: number;
+  eingeschraenkt?: boolean;
 }
 
 // --- Wandanzeige ------------------------------------------------------------
