@@ -64,6 +64,18 @@ afterwards as usual.
 - A `/16` takes a few minutes depending on the network (every silent address waits one second for ping and, with a
   profile, up to three seconds for SNMP).
 
+### Serial number and MAC addresses
+
+From 1.0.23 OpenWacht reads serial number and MAC addresses of every device so that an inventory can recognise it. The API
+returns them under `GET /api/v1/geraete` (`seriennummer`, `macs`).
+
+- **Agent on Windows:** serial number from the BIOS, MAC addresses of the network cards.
+- **Agent on Linux:** MAC addresses. Only root may read the serial number there; the agent runs without root and omits it.
+- **SNMP:** MAC addresses of the interfaces, serial number of the chassis (ENTITY-MIB); printers and Synology use their own MIB.
+
+Locally administered addresses (containers, bridges, random Wi-Fi addresses) and placeholders such as “Default string” are
+dropped. Update the server first, then the agents: an older server rejects reports with the new values.
+
 ## Editing several devices
 
 **Mehrere bearbeiten** (edit several; from 1.0.12, for operators and admins) shows the devices as tiles to mark, with a

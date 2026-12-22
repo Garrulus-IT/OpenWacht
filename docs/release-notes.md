@@ -11,6 +11,11 @@ in German with a translation in brackets. Links point to the [English handbook](
   command `openwacht verbund`, migration 0091 ([chapter 19](handbook/19-anbindungen.md#verbund-connecting-without-typing)).
 - **Connections: suggestions from an installer.** The company directory (LDAPS or OpenID Connect) and a menu with the other
   programs arrive as suggestions and only need confirming. Migration 0092.
+- **Instructions on a sensor.** An address that says what to do in case of an alert; visible on the alert and in the alert mail,
+  also on templates and template sets. Migration 0093 ([chapter 7](handbook/07-sensoren-und-vorlagen.md)).
+- **Serial number and MAC addresses.** Agent and SNMP polling read them and `GET /api/v1/geraete` returns them so that an inventory
+  can recognise a device. Update the server first, then the agents
+  ([chapter 4](handbook/04-hosts.md#serial-number-and-mac-addresses)).
 - **Commands inside the container.** `openwacht einrichtungslink` and the other commands now find the database themselves
   inside the container.
 - **SNMPv3: missing rights on the device explained.** Instead of “Gerät meldet Fehler AuthorizationError” the message now

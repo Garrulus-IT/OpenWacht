@@ -825,6 +825,7 @@ func (s *Server) pollSNMP(ctx context.Context, c claimedSNMP) {
 		snap, pollErr = s.snmpFor(c.tenant).Poll(ctx, cfg, prev)
 		if pollErr == nil {
 			snmp.KeepLLDP(snap, prev)
+			snmp.KeepSerial(snap, prev)
 		}
 		if pollErr == nil && prev != nil && prev.Counters != nil && snap.Counters != nil {
 			dt := snap.Counters.At.Sub(prev.Counters.At).Seconds()

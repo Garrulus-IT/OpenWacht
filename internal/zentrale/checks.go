@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -35,6 +37,27 @@ type checkIn struct {
 	// Fehlversuche bis zum Alarm (1.0.6): 1 bis 10, 0 = Standard der
 	// Zentrale; fehlt das Feld beim Ändern, bleibt der Wert.
 	Fehlversuche *int `json:"fehlversuche"`
+	// Anleitung: Adresse mit dem, was bei einem Alarm zu tun ist; "" entfernt
+	// sie, fehlt das Feld beim Ändern, bleibt sie.
+	Anleitung *string `json:"anleitung"`
+}
+
+var anleitungRE = regexp.MustCompile(`^https?://[^/?#@\s\\"<>]+([/?#][^\s\\"<>]*)?$`)
+
+// parseAnleitung prüft „anleitung“ wie valid_anleitung in der Datenbank; nil
+// bleibt nil, leer heißt keine.
+func parseAnleitung(v *string) (*string, error) {
+	if v == nil {
+		return nil, nil
+	}
+	a := strings.TrimSpace(*v)
+	if a == "" {
+		return &a, nil
+	}
+	if u, err := url.Parse(a); err != nil || u.Host == "" || u.User != nil || utf8.RuneCountInString(a) > 500 || !anleitungRE.MatchString(a) || !noControl(a) {
+		return nil, badRequest("Anleitung: eine vollständige Adresse mit https:// oder http://, höchstens 500 Zeichen, ohne Zugangsdaten und Leerzeichen.")
+	}
+	return &a, nil
 }
 
 // parseThreshold prüft „fehlversuche“; nil bleibt nil, 0 heißt Standard.
@@ -72,8 +95,9 @@ type checkOut struct {
 	// Agent-Sensor ohne Ergebnis seit mehr als drei Intervallen
 	Veraltet bool `json:"veraltet"`
 	// 1.0.6: eigene Fehlversuche (nil = Standard) und die geltende Zahl
-	Fehlversuche *int `json:"fehlversuche"`
-	FehlGrenze   int  `json:"fehlversuche_gilt"`
+	Fehlversuche *int    `json:"fehlversuche"`
+	FehlGrenze   int     `json:"fehlversuche_gilt"`
+	Anleitung    *string `json:"anleitung"`
 }
 
 func (s *Server) networksText() string {
@@ -177,7 +201,7 @@ func (s *Server) handleCheckList(w http.ResponseWriter, r *http.Request) {
 				openwacht.is_agent_kind(c.kind),
 				openwacht.is_agent_kind(c.kind) AND c.enabled AND coalesce(c.last_run, c.created_at)
 					< now() - make_interval(secs => 3 * c.interval_s + 120),
-				c.fail_threshold
+				c.fail_threshold, c.anleitung
 			FROM openwacht.checks c
 			WHERE ($1 = '' OR c.tenant_id = $1::uuid) ORDER BY lower(c.name)`, filter)
 		if err != nil {
@@ -188,7 +212,7 @@ func (s *Server) handleCheckList(w http.ResponseWriter, r *http.Request) {
 			var target []byte
 			err := row.Scan(&c.ID, &c.MandantID, &c.GeraetID, &c.Name, &c.Typ, &target, &c.Intervall, &c.Aktiv,
 				&c.Status, &c.Meldung, &c.Messwert, &c.Seit, &c.Zuletzt, &c.FehlerFolg, &c.Naechste, &c.Herkunft,
-				&c.AmAgent, &c.Veraltet, &c.Fehlversuche)
+				&c.AmAgent, &c.Veraltet, &c.Fehlversuche, &c.Anleitung)
 			c.Ziel = target
 			c.FehlGrenze = s.threshold(c.Fehlversuche)
 			c.Wartung = maint[alarmKeyCheck(c.ID)]
@@ -229,6 +253,10 @@ func (s *Server) handleCheckCreate(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return 0, nil, err
 		}
+		anleitung, err := parseAnleitung(in.Anleitung)
+		if err != nil {
+			return 0, nil, err
+		}
 		enabled := in.Aktiv == nil || *in.Aktiv
 		origin, err := cleanOrigin(in.Herkunft)
 		if err != nil {
@@ -247,14 +275,14 @@ func (s *Server) handleCheckCreate(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		var id, tid string
-		if err := tx.QueryRow(ctx, `INSERT INTO openwacht.checks (device_id, name, kind, target, interval_s, enabled, origin, fail_threshold)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, nullif($8::smallint, 0)) RETURNING id::text, tenant_id::text`,
-			device, name, in.Typ, target, interval, enabled, origin, threshold).
+		if err := tx.QueryRow(ctx, `INSERT INTO openwacht.checks (device_id, name, kind, target, interval_s, enabled, origin, fail_threshold, anleitung)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, nullif($8::smallint, 0), nullif($9, '')) RETURNING id::text, tenant_id::text`,
+			device, name, in.Typ, target, interval, enabled, origin, threshold, anleitung).
 			Scan(&id, &tid); err != nil {
 			return 0, nil, nameTaken(err, name) // Leser: 42501 → 403
 		}
 		if err := audit(ctx, tx, &tid, "check.angelegt", map[string]any{"id": id, "name": name, "typ": in.Typ,
-			"geraet": device, "herkunft": origin, "fehlversuche": threshold}); err != nil {
+			"geraet": device, "herkunft": origin, "fehlversuche": threshold, "anleitung": anleitung}); err != nil {
 			return 0, nil, err
 		}
 		return http.StatusCreated, map[string]any{"id": id, "name": name}, nil
@@ -280,6 +308,10 @@ func (s *Server) handleCheckUpdate(w http.ResponseWriter, r *http.Request) {
 			return 0, nil, err
 		}
 		threshold, err := parseThreshold(in.Fehlversuche)
+		if err != nil {
+			return 0, nil, err
+		}
+		anleitung, err := parseAnleitung(in.Anleitung)
 		if err != nil {
 			return 0, nil, err
 		}
@@ -313,13 +345,14 @@ func (s *Server) handleCheckUpdate(w http.ResponseWriter, r *http.Request) {
 		var tenant, device string
 		if err := tx.QueryRow(ctx, `UPDATE openwacht.checks SET name = $2, kind = $3, target = $4, interval_s = $5, enabled = $6,
 				device_id = coalesce(nullif($7, '')::uuid, device_id),
-				fail_threshold = CASE WHEN $8::smallint IS NULL THEN fail_threshold ELSE nullif($8::smallint, 0) END
-			WHERE id = $1 RETURNING tenant_id::text, device_id::text`, id, name, in.Typ, target, interval, enabled, in.GeraetID, threshold).
+				fail_threshold = CASE WHEN $8::smallint IS NULL THEN fail_threshold ELSE nullif($8::smallint, 0) END,
+				anleitung = CASE WHEN $9::text IS NULL THEN anleitung ELSE nullif($9::text, '') END
+			WHERE id = $1 RETURNING tenant_id::text, device_id::text`, id, name, in.Typ, target, interval, enabled, in.GeraetID, threshold, anleitung).
 			Scan(&tenant, &device); err != nil {
 			return 0, nil, nameTaken(err, name)
 		}
 		if err := audit(ctx, tx, &tenant, "check.geaendert", map[string]any{"id": id, "name": name, "typ": in.Typ,
-			"aktiv": enabled, "geraet": device, "fehlversuche": threshold}); err != nil {
+			"aktiv": enabled, "geraet": device, "fehlversuche": threshold, "anleitung": anleitung}); err != nil {
 			return 0, nil, err
 		}
 		return http.StatusNoContent, nil, nil

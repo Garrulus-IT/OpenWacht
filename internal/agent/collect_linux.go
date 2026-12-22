@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/garrulus-it/openwacht/internal/agentproto"
+	"github.com/garrulus-it/openwacht/internal/kennung"
 	"github.com/garrulus-it/openwacht/internal/version"
 )
 
@@ -106,6 +107,14 @@ func (c *Collector) Collect() (agentproto.Snapshot, error) {
 			})
 		}
 	}
+	// Lesen darf die Seriennummer nur root. Der Dienst läuft ohne Root, dann
+	// bleibt sie leer; dafür bekommt er keine Rechte mehr.
+	for _, f := range []string{"/sys/class/dmi/id/product_serial", "/sys/firmware/devicetree/base/serial-number"} {
+		if b, err := c.read(f); err == nil && s.Serial == "" {
+			s.Serial = kennung.Seriennummer(strings.TrimRight(string(b), "\x00\n"))
+		}
+	}
+	s.MACs = macs()
 	s.CollectedAt = time.Now()
 	return s, nil
 }

@@ -1417,6 +1417,12 @@ function AgentTeil(props: {
               {m.kernel} ({m.arch})
             </dd>
           </div>
+          {m.seriennummer && (
+            <div>
+              <dt>Seriennummer</dt>
+              <dd>{m.seriennummer}</dd>
+            </div>
+          )}
           <div>
             <dt>Läuft seit</dt>
             <dd>{laufzeit(m.laufzeit_s)}</dd>

@@ -114,7 +114,7 @@ export function Verbund({ teamsLaden }: { teamsLaden?: (mandant: string) => Prom
 
   const eigene = d.mandanten.filter((m) => m.eigen);
   const name = (id: string | null) => d.mandanten.find((m) => m.id === id)?.name ?? "–";
-  const artVon = (e: Eintrag) => d.arten.find((a) => a.rolle === e.rolle && a.art === e.art && a.partner.includes(e.produkt));
+  const artVon = (e: Eintrag) => d.arten.find((a) => a.rolle === e.rolle && a.art === e.art && (a.partner.includes(e.produkt) || (e.rolle === "anbieter" && a.partner.includes("*"))));
   const offen = d.eintraege.filter((e) => e.zustand === "vorschlag" || e.zustand === "bestaetigt");
   const stehen = d.eintraege.filter((e) => e.zustand === "verbunden");
   const erledigt = d.eintraege.filter((e) => !offen.includes(e) && !stehen.includes(e));

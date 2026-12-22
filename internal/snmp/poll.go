@@ -13,6 +13,7 @@ import (
 
 	"github.com/gosnmp/gosnmp"
 
+	"github.com/garrulus-it/openwacht/internal/kennung"
 	"github.com/garrulus-it/openwacht/internal/safe"
 )
 
@@ -52,6 +53,10 @@ type Snapshot struct {
 	// Liste selbst (KeepLLDP); die Topologie zeigt damit, welches Gerät hinter
 	// einem ausgefallenen Port hing.
 	LLDPRecent []LLDPRecent `json:"lldp_zuletzt,omitempty"`
+	// Seriennummer des Geräts und MAC-Adressen seiner Schnittstellen (1.0.23),
+	// damit ein Inventar das Gerät wiederfindet
+	Serial string   `json:"seriennummer,omitempty"`
+	MACs   []string `json:"macs,omitempty"`
 }
 
 // PoEPort: eine Zeile aus pethPsePortTable (RFC 3621). Status ist
@@ -418,6 +423,9 @@ func (c *Client) Poll(ctx context.Context, cfg Config, prev *Snapshot) (_ *Snaps
 	if ctx.Err() == nil {
 		s.lldp(snap)
 	}
+	if ctx.Err() == nil {
+		s.serial(snap)
+	}
 	if ctx.Err() != nil {
 		snap.Partial = append(snap.Partial, "Zeitgrenze")
 	}
@@ -471,6 +479,14 @@ func (s *session) interfaces(snap *Snapshot) error {
 	}
 	// Seit wann (1.0.11): freiwillig, ein Fehler hier kostet nicht die Schnittstellen.
 	lastChange, _, _ := s.column(oidIfLastChange, MaxInterfaces)
+	// MAC-Adressen (1.0.23): ebenso freiwillig.
+	phys, _, _ := s.column(oidIfPhysAddress, MaxInterfaces)
+	for _, v := range phys {
+		if b, ok := v.pdu.Value.([]byte); ok {
+			snap.MACs = append(snap.MACs, kennung.MAC(b))
+		}
+	}
+	snap.MACs = kennung.Sortiert(snap.MACs)
 	for _, idx := range order {
 		n, err := strconv.Atoi(idx)
 		if err != nil || n < 0 {

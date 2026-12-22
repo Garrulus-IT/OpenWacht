@@ -1610,6 +1610,17 @@
               ]
             }
           },
+          "seriennummer": {
+            "type": "string",
+            "description": "Seriennummer aus Agent oder SNMP-Abfrage (ab 1.0.23), leer = unbekannt"
+          },
+          "macs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "MAC-Adressen fester Netzwerkkarten aus Agent und SNMP-Abfrage (ab 1.0.23), klein und mit Doppelpunkten"
+          },
           "ebene": {
             "type": [
               "string",
@@ -1770,6 +1781,13 @@
           "veraltet": {
             "type": "boolean",
             "description": "Ergebnis älter als erwartet"
+          },
+          "anleitung": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Adresse mit dem, was bei einem Alarm zu tun ist (ab 1.0.23); beim Ändern: fehlt = bleibt, leer = entfernen"
           },
           "fehlversuche": {
             "type": [
@@ -2093,6 +2111,13 @@
               "string",
               "null"
             ]
+          },
+          "anleitung": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Anleitung des Sensors (ab 1.0.23), fehlt ohne"
           },
           "geraet_id": {
             "type": [

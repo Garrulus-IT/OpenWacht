@@ -151,6 +151,7 @@ export interface Messwerte {
   arch: string;
   agent: string;
   laufzeit_s: number;
+  seriennummer?: string;
   cpu: { kerne: number; auslastung_prozent: number; last1: number; last5: number; last15: number; ohne_last?: boolean };
   speicher: { gesamt: number; verfuegbar: number; swap_gesamt: number; swap_frei: number };
   platten: { einhaengepunkt: string; dateisystem: string; gesamt: number; frei: number }[] | null;
@@ -285,6 +286,7 @@ export interface Vorlage {
   fehlversuche?: number | null; // 1.0.6: null = Standard der Zentrale
   modelle?: string[]; // 1.0.16: nur für diese Modelle (Vorlagensätze)
   werk_id?: string; // 1.0.17: angepasste Fassung dieser eingebauten Vorlage
+  anleitung?: string | null; // Adresse: was bei einem Alarm zu tun ist
 }
 
 export interface Check {
@@ -311,6 +313,7 @@ export interface Check {
   // 1.0.6: eigene Fehlversuche bis zum Alarm (null = Standard) und die geltende Zahl
   fehlversuche: number | null;
   fehlversuche_gilt: number;
+  anleitung: string | null;
 }
 
 // Was die Zentrale meldet (Schalter der Zentrale). Schwellen 0 = aus.
@@ -453,6 +456,7 @@ export interface Alarm {
   // Gerät der Quelle (1.0.23); fehlt bei gelöschter Quelle
   geraet_id: string | null;
   geraet: string | null;
+  anleitung?: string; // vom Sensor
 }
 
 export interface Sensor {

@@ -36,7 +36,8 @@ type satzEintragDB struct {
 	// 1.0.6: Fehlversuche bis zum Alarm; 0 = Standard
 	Fehlversuche int `json:"fehlversuche,omitempty"`
 	// 1.0.16: nur für diese Modelle
-	Modelle []string `json:"modelle,omitempty"`
+	Modelle   []string `json:"modelle,omitempty"`
+	Anleitung string   `json:"anleitung,omitempty"`
 }
 
 type eigenerSatzOut struct {
@@ -105,8 +106,12 @@ func parseSetIn(in satzIn) (satzIn, []byte, error) {
 		if err != nil {
 			return in, nil, badRequest("Sensor " + itoa(i+1) + ": " + err.Error())
 		}
+		anleitung := ""
+		if v.Anleitung != nil {
+			anleitung = *v.Anleitung
+		}
 		items = append(items, satzEintragDB{Name: v.Name, Typ: v.Typ, Ziel: target, Intervall: v.Intervall, Notiz: v.Notiz, Kennfarbe: color,
-			Fehlversuche: fails, Modelle: modelle})
+			Fehlversuche: fails, Modelle: modelle, Anleitung: anleitung})
 	}
 	raw, err := json.Marshal(items)
 	return in, raw, err
@@ -148,6 +153,10 @@ func setItemsOut(id string, raw []byte) ([]vorlageOut, error) {
 		if t.Kennfarbe != "" {
 			k := t.Kennfarbe
 			out[i].Kennfarbe = &k
+		}
+		if t.Anleitung != "" {
+			a := t.Anleitung
+			out[i].Anleitung = &a
 		}
 		if t.Fehlversuche >= 1 && t.Fehlversuche <= maxFailThreshold {
 			n := t.Fehlversuche

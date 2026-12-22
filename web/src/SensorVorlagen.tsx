@@ -9,6 +9,7 @@ import { api, type CheckTyp, type CheckZiel, type Geraet, type Gruppe, type Vorl
 import { darfPflegen, mandantName, type Bereich } from "./bereich";
 import { CheckFormular, typText, zielText } from "./Checks";
 import { modellText, nachHersteller, sichtFuer, useKennfarben, useVorlagen, type VorlagenListe } from "./SensorenReiter";
+import { AnleitungLink } from "./Anleitung";
 import { Kennfarben } from "./Kennfarben";
 
 const intervallKurz = (s: number) => (s % 3600 === 0 ? `${s / 3600}\u00a0Std.` : s % 60 === 0 ? `${s / 60}\u00a0Min.` : `${s}\u00a0s`);
@@ -83,7 +84,7 @@ export function SensorVorlagen({ bereich, melden }: { bereich: Bereich; melden: 
     );
   };
 
-  const speichern = async (body: { name: string; typ: CheckTyp; ziel: CheckZiel; intervall_sekunden: number; fehlversuche: number }) => {
+  const speichern = async (body: { name: string; typ: CheckTyp; ziel: CheckZiel; intervall_sekunden: number; fehlversuche: number; anleitung: string }) => {
     if (form.startsWith("werk:")) {
       await api("POST", `/api/v1/mandanten/${bereich.mandant.id}/sensor-vorlagen`, { ...body, notiz: vorbelegt?.notiz ?? "", werk_id: form.slice(5) });
     } else if (form && !form.startsWith("kopie:") && form !== "neu") {
@@ -112,6 +113,7 @@ export function SensorVorlagen({ bereich, melden }: { bereich: Bereich; melden: 
       <td>
         {intervallKurz(v.intervall_sekunden)}
         {v.fehlversuche ? <span className="klein"> · Alarm nach {v.fehlversuche}</span> : null}
+        {v.anleitung && <AnleitungLink url={v.anleitung} />}
       </td>
       <td className="aktionen-zelle">
         {darf && (
@@ -488,6 +490,7 @@ function SatzFormular(props: {
         intervall_sekunden: v.intervall_sekunden,
         notiz: v.notiz,
         ...(v.kennfarbe_id ? { kennfarbe_id: v.kennfarbe_id } : {}),
+        ...(v.anleitung ? { anleitung: v.anleitung } : {}),
         ...(v.fehlversuche ? { fehlversuche: v.fehlversuche } : {}),
         ...(v.modelle?.some((m) => m.trim()) ? { modelle: v.modelle.map((m) => m.trim()).filter(Boolean) } : {}),
       })),

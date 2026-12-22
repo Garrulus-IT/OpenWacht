@@ -36,6 +36,11 @@ Vorlagen und eigene Vorlagensätze tragen den Wert mit und geben ihn beim Anwend
 („meldet sich nicht“) und SNMP-Geräte („antwortet nicht“) gilt eigenes: Sie gelten erst nach drei ausgebliebenen
 Meldungen bzw. Abfragen als stumm.
 
+**Anleitung** (ab 1.0.23, freiwillig): eine Adresse mit dem, was bei einem Alarm zu tun ist, etwa eine Seite im eigenen Wiki.
+Sie steht als Link am Alarm, am Sensor und in der Alarm-Mail (auch in Teams und im Webhook). Erlaubt sind `https://` und
+`http://` ohne Zugangsdaten. OpenWacht ruft die Adresse nie selbst auf. Eigene Vorlagen und Vorlagensätze geben sie beim
+Anwenden an den Sensor weiter; wer sie dort später ändert, ändert vorhandene Sensoren nicht mit.
+
 **Löschen** direkt im Reiter „Sensoren“: unter dem Namen „Löschen“, mit Bestätigung. Über der Tabelle
 steht je Vorlage bzw. Vorlagensatz, aus dem Sensoren stammen, „Von diesem Gerät entfernen“: Das löscht alle Sensoren
 dieser Herkunft am Gerät auf einmal (z. B. einen versehentlich angewandten Satz), andere Sensoren bleiben. Verlauf und

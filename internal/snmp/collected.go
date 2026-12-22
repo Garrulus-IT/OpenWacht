@@ -8,6 +8,8 @@ import (
 	"math"
 	"slices"
 	"time"
+
+	"github.com/garrulus-it/openwacht/internal/kennung"
 )
 
 // Messwerte von einem Sammler (Etappe 15): Ein Agent fragt das Gerät ab und
@@ -87,6 +89,9 @@ func (s *Snapshot) ValidateCollected(now time.Time) error {
 	}
 	if s.Citrix != nil {
 		return errors.New("citrix: kommt nicht vom Sammler")
+	}
+	if err := kennung.Pruefe(s.Serial, s.MACs); err != nil {
+		return err
 	}
 	if err := validateExtra(s.Extra); err != nil {
 		return err

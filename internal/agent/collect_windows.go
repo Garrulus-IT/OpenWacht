@@ -17,14 +17,16 @@ import (
 	"golang.org/x/sys/windows/registry"
 
 	"github.com/garrulus-it/openwacht/internal/agentproto"
+	"github.com/garrulus-it/openwacht/internal/kennung"
 	"github.com/garrulus-it/openwacht/internal/version"
 )
 
 // Nur aus System32 laden, nie aus dem Programmverzeichnis.
 var (
-	kernel32                 = windows.NewLazySystemDLL("kernel32.dll")
-	procGetSystemTimes       = kernel32.NewProc("GetSystemTimes")
-	procGlobalMemoryStatusEx = kernel32.NewProc("GlobalMemoryStatusEx")
+	kernel32                   = windows.NewLazySystemDLL("kernel32.dll")
+	procGetSystemTimes         = kernel32.NewProc("GetSystemTimes")
+	procGetSystemFirmwareTable = kernel32.NewProc("GetSystemFirmwareTable")
+	procGlobalMemoryStatusEx   = kernel32.NewProc("GlobalMemoryStatusEx")
 )
 
 type memoryStatusEx struct {
@@ -114,8 +116,26 @@ func (c *Collector) Collect() (agentproto.Snapshot, error) {
 	s.Arch = runtime.GOARCH
 	s.AgentVersion = clip(version.Version, 40)
 	s.Disks = fixedDisks()
+	s.Serial = biosSerial()
+	s.MACs = macs()
 	s.CollectedAt = time.Now()
 	return s, nil
+}
+
+// biosSerial liest die Seriennummer aus der SMBIOS-Tabelle. Das geht ohne
+// besondere Rechte und ohne WMI.
+func biosSerial() string {
+	const rsmb = 0x52534D42 // „RSMB“
+	n, _, _ := procGetSystemFirmwareTable.Call(rsmb, 0, 0, 0)
+	if n < 8 || n > 1<<20 {
+		return ""
+	}
+	buf := make([]byte, n)
+	got, _, _ := procGetSystemFirmwareTable.Call(rsmb, 0, uintptr(unsafe.Pointer(&buf[0])), n)
+	if got < 8 || got > n {
+		return ""
+	}
+	return kennung.SMBIOSSerial(buf[8:got]) // davor: Version und Länge
 }
 
 func readWindowsVersion() (product, displayVersion string, ubr uint64) {

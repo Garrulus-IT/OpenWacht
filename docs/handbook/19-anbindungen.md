@@ -70,7 +70,7 @@ and access → Connections, address `/verwaltung/verbund`). Procedure, file form
 
 | Kind | Who asks | What is created here |
 | --- | --- | --- |
-| `sensoren-lesen` | OpenPforte at OpenWacht | API token with the reader role for exactly one tenant, valid for 365 days |
+| `sensoren-lesen` | OpenPforte or another program at OpenWacht | API token with the reader role for exactly one tenant, valid for 365 days |
 | `alarme-senden` | OpenWacht at OpenPforte | signed webhook channel; it takes effect once an alert rule uses it |
 
 - **Confirming:** tick the proposal, choose the tenant (never preselected if there are several) and confirm with a fresh

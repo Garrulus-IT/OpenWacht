@@ -19,6 +19,8 @@ import (
 	"time"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/garrulus-it/openwacht/internal/kennung"
 )
 
 // Pfade auf dem Agent-Port der Zentrale.
@@ -157,6 +159,10 @@ type Snapshot struct {
 	// CertCA: Fingerabdruck der CA, die das Client-Zertifikat ausgestellt hat.
 	// Setzt die Zentrale aus der geprüften TLS-Kette; ein Wert des Agents wird überschrieben.
 	CertCA string `json:"zert_ca,omitempty"`
+	// Seriennummer (BIOS) und MAC-Adressen fester Netzwerkkarten (ab 1.0.23);
+	// damit findet ein Inventar das Gerät wieder. Fehlt = nicht lesbar.
+	Serial string   `json:"seriennummer,omitempty"`
+	MACs   []string `json:"macs,omitempty"`
 }
 
 // Collector: lokale Freigabe als Sammler. Die Netze legt der Betreiber des
@@ -260,6 +266,9 @@ func (s *Snapshot) Validate(now time.Time) error {
 		if fp != "" && !fingerprintRE.MatchString(fp) {
 			return errors.New("cas: Fingerabdruck ungültig")
 		}
+	}
+	if err := kennung.Pruefe(s.Serial, s.MACs); err != nil {
+		return err
 	}
 	if s.CollectedAt.IsZero() || s.CollectedAt.After(now.Add(10*time.Minute)) || s.CollectedAt.Before(now.Add(-24*time.Hour)) {
 		return errors.New("erfasst: Zeitstempel unplausibel (Uhr des Agents prüfen)")

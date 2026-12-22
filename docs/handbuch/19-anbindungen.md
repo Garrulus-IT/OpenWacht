@@ -69,7 +69,7 @@ Adressen, Zertifikate oder Schlüssel. Die Seite steht unter **Einstellungen →
 
 | Art | Wer fragt | Was entsteht hier |
 | --- | --- | --- |
-| `sensoren-lesen` | OpenPforte bei OpenWacht | API-Token mit der Rolle Leser für genau einen Mandanten, 365 Tage gültig |
+| `sensoren-lesen` | OpenPforte oder ein anderes Programm bei OpenWacht | API-Token mit der Rolle Leser für genau einen Mandanten, 365 Tage gültig |
 | `alarme-senden` | OpenWacht bei OpenPforte | signierter Webhook-Kanal; er wirkt, sobald ihn eine Alarmregel nutzt |
 
 - **Bestätigen:** Vorschlag ankreuzen, Mandant wählen (nie vorausgewählt, wenn es mehrere gibt) und mit einem frischen

@@ -392,6 +392,18 @@ func (s *Server) buildReports(ctx context.Context, list []pending, maint mainten
 		}
 	}
 	rows.Close()
+	anleitung := map[string]string{}
+	if len(checkIDs) > 0 {
+		if rows, err := s.pool.Query(ctx, `SELECT check_id::text, anleitung FROM openwacht.alert_anleitungen($1::uuid[])`, checkIDs); err == nil {
+			for rows.Next() {
+				var id, a string
+				if rows.Scan(&id, &a) == nil {
+					anleitung[id] = a
+				}
+			}
+			rows.Close()
+		}
+	}
 	var devices []string
 	for id := range devSet {
 		devices = append(devices, id)
@@ -432,6 +444,9 @@ func (s *Server) buildReports(ctx context.Context, list []pending, maint mainten
 		r.Device = si.device
 		r.Sensor = alarm.SplitLabel(p.item.Check, si.device)
 		r.Since, r.LastOK = si.since, si.lastOK
+		if kind == "check" {
+			r.Guide = anleitung[id]
+		}
 		if base != nil {
 			u := *base
 			u.Path = strings.TrimRight(u.Path, "/") + "/hosts"

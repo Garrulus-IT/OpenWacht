@@ -88,6 +88,10 @@ type geraetOut struct {
 	GruppenOben []gruppeObenOut `json:"gruppen_oben"`
 	// Ebene im Schichtenplan (1.0.17), null = automatisch
 	Ebene *string `json:"ebene"`
+	// Seriennummer und MAC-Adressen (klein, mit Doppelpunkten) aus Agent und
+	// SNMP-Abfrage, damit ein Inventar das Gerät wiederfindet; leer = unbekannt
+	Seriennummer string   `json:"seriennummer"`
+	MACs         []string `json:"macs"`
 }
 
 // ebenen: erlaubte Werte für die Ebene eines Geräts (Migration 0074).
@@ -141,8 +145,15 @@ func (s *Server) handleDeviceList(w http.ResponseWriter, r *http.Request) {
 				CASE WHEN pd.id IS NOT NULL THEN d.parent_id::text END, d.parent_id IS NOT NULL AND pd.id IS NULL,
 				bd.name, b.blocker_id IS NOT NULL AND bd.id IS NULL, d.layer,
 				coalesce((SELECT jsonb_agg(jsonb_build_object('mandant_id', l.tenant_id, 'gruppe_id', l.group_id) ORDER BY l.tenant_id)
-				            FROM openwacht.device_group_links l WHERE l.device_id = d.id), '[]')
+				            FROM openwacht.device_group_links l WHERE l.device_id = d.id), '[]'),
+				coalesce(ag.snapshot->>'seriennummer', sq.snapshot->>'seriennummer', ''),
+				ARRAY(SELECT DISTINCT m FROM (
+					SELECT jsonb_array_elements_text(ag.snapshot->'macs') AS m WHERE jsonb_typeof(ag.snapshot->'macs') = 'array'
+					UNION ALL
+					SELECT jsonb_array_elements_text(sq.snapshot->'macs') WHERE jsonb_typeof(sq.snapshot->'macs') = 'array') x ORDER BY m)
 			FROM openwacht.devices d
+			LEFT JOIN openwacht.agents ag ON ag.device_id = d.id AND ag.revoked_at IS NULL
+			LEFT JOIN openwacht.snmp_sources sq ON sq.device_id = d.id
 			LEFT JOIN openwacht.devices pd ON pd.id = d.parent_id
 			LEFT JOIN openwacht.devices_blocked() b ON b.device_id = d.id
 			LEFT JOIN openwacht.devices bd ON bd.id = b.blocker_id
@@ -153,7 +164,7 @@ func (s *Server) handleDeviceList(w http.ResponseWriter, r *http.Request) {
 		list, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (geraetOut, error) {
 			var d geraetOut
 			err := row.Scan(&d.ID, &d.MandantID, &d.Name, &d.Adresse, &d.GruppeID, &d.Erstellt, &d.AgentID, &d.Checks, &d.SNMPID,
-				&d.AbhaengigVon, &d.AbhaengigOben, &d.Wegen, &d.WegenOben, &d.Ebene, &d.GruppenOben)
+				&d.AbhaengigVon, &d.AbhaengigOben, &d.Wegen, &d.WegenOben, &d.Ebene, &d.GruppenOben, &d.Seriennummer, &d.MACs)
 			if d.WegenOben {
 				w := wegenOben
 				d.Wegen = &w

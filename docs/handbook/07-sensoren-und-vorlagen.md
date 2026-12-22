@@ -37,6 +37,11 @@ immediately. Own templates and own template sets carry the value and pass it on 
 sich nicht”, not reporting) and SNMP devices (“antwortet nicht”, not answering) have their own rule: they only count as
 silent after three missed reports or polls.
 
+**Anleitung** (instructions, from 1.0.23, optional): an address that says what to do in case of an alert, such as a page in your
+own wiki. It appears as a link on the alert, on the sensor and in the alert mail (also in Teams and the webhook). `https://`
+and `http://` without credentials are allowed. OpenWacht never opens the address itself. Own templates and template sets pass
+it on to the sensor when applied; changing it there later does not change existing sensors.
+
 **Several sensors at once:** if a device has more than one check or own sensor, each has a checkbox in the overview under
 “Checks und eigene Sensoren” (checks and own sensors), with “alle auswählen” (select all) above. For the marked ones the
 bar at the bottom offers **Jetzt prüfen** (check now), **Pausieren** (pause), **Fortsetzen** (resume) and **Löschen …**

@@ -44,6 +44,18 @@ mit derselben Adresse mit; Sensoren mit anderem Ziel behalten es. Hat das Gerät
 Adresse ändern (die Zugangsdaten werden dafür neu verschlüsselt). Beim Update übernimmt jedes Gerät mit Abfrage deren
 Adresse (Migration 0085).
 
+### Seriennummer und MAC-Adressen
+
+Ab 1.0.23 liest OpenWacht zu jedem Gerät Seriennummer und MAC-Adressen, damit ein Inventar es wiederfindet. Sie stehen in der
+Schnittstelle unter `GET /api/v1/geraete` (`seriennummer`, `macs`).
+
+- **Agent unter Windows:** Seriennummer aus dem BIOS, MAC-Adressen der Netzwerkkarten.
+- **Agent unter Linux:** MAC-Adressen. Die Seriennummer darf dort nur root lesen; der Agent läuft ohne Root und lässt sie weg.
+- **SNMP:** MAC-Adressen der Schnittstellen, Seriennummer des Gehäuses (ENTITY-MIB), bei Druckern und Synology aus deren MIB.
+
+Lokal vergebene Adressen (Container, Brücken, zufällige WLAN-Adressen) und Platzhalter wie „Default string“ fallen weg. Zuerst die
+Zentrale aktualisieren, dann die Agents: Eine ältere Zentrale lehnt Meldungen mit den neuen Angaben ab.
+
 ## Netz durchsuchen
 
 ![Netz durchsuchen](bilder/netzsuche.webp)

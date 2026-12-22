@@ -12,6 +12,7 @@ import { darfPflegen, mandantName, type Bereich } from "./bereich";
 import { vor } from "./zeit";
 import { alarmListe, type AlarmReiter, type Ort } from "./navigation";
 import { wartungBis } from "./Wartung";
+import { AnleitungLink } from "./Anleitung";
 import { Alarme } from "./Alarme";
 import { Hinweise, type HinweisDaten } from "./Hinweise";
 import { KennMarke, kennStil } from "./kennfarbe";
@@ -235,6 +236,7 @@ function AlarmeDaten({ bereich, unter, melden, gehe }: Props) {
                         <div className="klein">
                           {bereich.mehrere && <span className="mandant-marke">{mandantName(bereich, a.mandant_id)}</span>}
                           {a.meldung}
+                          {a.anleitung && <AnleitungLink url={a.anleitung} />}
                         </div>
                       </td>
                       <td>
@@ -450,6 +452,7 @@ export function AlarmZeile(props: {
           {a.meldung} · Alarm seit {dauer(a.beginn, jetzt)}
           {props.wartung ? ` · Wartung ${wartungBis(props.wartung)}` : ""}
           <KennMarke k={a.kennfarbe} status={a.status} />
+          {a.anleitung && <AnleitungLink url={a.anleitung} />}
         </span>
         {a.bestaetigt_am && (
           <span className="klein alarm-quittung">

@@ -512,6 +512,7 @@ type importEintrag struct {
 	Kennfarbe    string          `json:"kennfarbe,omitempty"`
 	Fehlversuche int             `json:"fehlversuche,omitempty"`
 	Modelle      []string        `json:"modelle,omitempty"`
+	Anleitung    string          `json:"anleitung,omitempty"`
 }
 
 // importSatzPlan: was ein Satz an einem neuen Gerät anlegt.
@@ -556,6 +557,9 @@ func (imp *importer) planSet(s importSatz, addr *string, profile string) (*impor
 		e := importEintrag{Name: templateSensorName(t.Name), Typ: t.Typ, Ziel: target, Intervall: t.Intervall, Modelle: t.Modelle}
 		if t.Kennfarbe != nil {
 			e.Kennfarbe = *t.Kennfarbe
+		}
+		if t.Anleitung != nil {
+			e.Anleitung = *t.Anleitung
 		}
 		if t.Fehlversuche != nil {
 			e.Fehlversuche = *t.Fehlversuche
@@ -794,8 +798,8 @@ func (imp *importer) create(ctx context.Context, tx pgx.Tx, name string, addr, g
 		if err != nil {
 			return "", err
 		}
-		if _, err := tx.Exec(ctx, `INSERT INTO openwacht.checks (device_id, name, kind, target, interval_s, enabled, origin)
-			VALUES ($1, $2, $3, $4, $5, true, $6)`, id, templateSensorName(tmpl.Name), tmpl.Typ, target, tmpl.Intervall, tmpl.Name); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO openwacht.checks (device_id, name, kind, target, interval_s, enabled, origin, anleitung)
+			VALUES ($1, $2, $3, $4, $5, true, $6, nullif($7, ''))`, id, templateSensorName(tmpl.Name), tmpl.Typ, target, tmpl.Intervall, tmpl.Name, tmpl.Anleitung); err != nil {
 			return "", err
 		}
 	}
@@ -806,10 +810,10 @@ func (imp *importer) create(ctx context.Context, tx pgx.Tx, name string, addr, g
 				kennfarbe = &e.Kennfarbe
 			}
 			if _, err := tx.Exec(ctx, `INSERT INTO openwacht.checks (device_id, name, kind, target, interval_s, enabled, origin,
-					kennfarbe_id, fail_threshold)
+					kennfarbe_id, fail_threshold, anleitung)
 				VALUES ($1, $2, $3, $4, $5, true, $6, CASE WHEN openwacht.kennfarbe_allowed($7::uuid, $8::uuid) THEN $7::uuid END,
-					nullif($9::smallint, 0))
-				ON CONFLICT DO NOTHING`, id, e.Name, e.Typ, e.Ziel, e.Intervall, plan.name, kennfarbe, imp.tenant, e.Fehlversuche); err != nil {
+					nullif($9::smallint, 0), nullif($10, ''))
+				ON CONFLICT DO NOTHING`, id, e.Name, e.Typ, e.Ziel, e.Intervall, plan.name, kennfarbe, imp.tenant, e.Fehlversuche, e.Anleitung); err != nil {
 				return "", err
 			}
 		}

@@ -112,6 +112,7 @@ var layoutTmpl = map[string]*template.Template{
 <strong>{{.Title}}</strong>{{if .Lead}} – {{.Lead}}{{end}}
 {{if .Facts}}<div style="color:#526172;margin-top:2px">{{range $i, $f := .Facts}}{{if $i}} · {{end}}{{$f.Label}}: {{$f.Value}}{{end}}</div>{{end}}
 {{if .Others}}<div style="color:#526172;margin-top:2px">Weitere offene Probleme: {{len .Others}}</div>{{end}}
+{{if .Guide}}<div style="margin-top:4px;word-break:break-all">Anleitung: <a href="{{.Guide}}" style="color:#0b6a8a;font-weight:bold">{{.Guide}}</a></div>{{end}}
 {{if .Link}}<div style="margin-top:4px"><a href="{{.Link}}" style="color:#0b6a8a;font-weight:bold">In OpenWacht öffnen</a></div>{{end}}
 </td></tr>{{end}}
 <tr><td style="padding:6px 12px;border-top:1px solid #e3e8ee;font-size:11px;color:#526172">{{.Foot}}</td></tr>
@@ -132,6 +133,7 @@ var layoutTmpl = map[string]*template.Template{
 <div style="font-size:12px;color:#526172;margin-top:4px">{{.Caption}}</div>{{end}}
 {{if .Others}}<div style="font-size:15px;font-weight:bold;margin-top:12px">Weitere offene Probleme am Gerät</div>
 <ul style="margin:4px 0 0 18px;padding:0;font-size:15px">{{range .Others}}<li>{{.}}</li>{{end}}</ul>{{end}}
+{{if .Guide}}<div style="margin-top:12px;font-size:15px;word-break:break-all">Anleitung: <a href="{{.Guide}}" style="color:#0b6a8a;font-weight:bold">{{.Guide}}</a></div>{{end}}
 {{if .Link}}<div style="margin-top:16px"><a href="{{.Link}}" style="color:#0b6a8a;font-weight:bold;font-size:17px">In OpenWacht öffnen</a></div>{{end}}
 </td></tr>{{end}}
 <tr><td style="padding:10px 16px;border-top:1px solid #c9d3de;font-size:12px;color:#526172">{{.Foot}}</td></tr>
@@ -147,6 +149,7 @@ var layoutTmpl = map[string]*template.Template{
 {{range .Facts}}<tr><td style="border:1px solid #c9d3de;padding:4px 8px;color:#526172;width:30%;vertical-align:top">{{.Label}}</td><td style="border:1px solid #c9d3de;padding:4px 8px;font-family:Consolas,Menlo,monospace">{{.Value}}</td></tr>
 {{end}}{{range .Others}}<tr><td style="border:1px solid #c9d3de;padding:4px 8px;color:#526172">auch offen</td><td style="border:1px solid #c9d3de;padding:4px 8px">{{.}}</td></tr>
 {{end}}</table>
+{{if .Guide}}<div style="margin-top:8px;font-size:13px;word-break:break-all">Anleitung: <a href="{{.Guide}}" style="color:#0b6a8a;font-weight:bold">{{.Guide}}</a></div>{{end}}
 {{if .Link}}<div style="margin-top:8px;font-size:13px"><a href="{{.Link}}" style="color:#0b6a8a;font-weight:bold">In OpenWacht öffnen</a></div>{{end}}
 </td></tr>{{end}}
 <tr><td style="padding:8px 14px;border-top:1px solid #c9d3de;font-size:11px;color:#526172">{{.Foot}}</td></tr>
@@ -158,7 +161,7 @@ func PreviewMail(layout string, now time.Time, loc *time.Location) Mail {
 	since := now.Add(-14 * time.Minute)
 	r := Report{Item: Item{Event: Problem, Status: Crit, Tenant: "Beispiel GmbH", Check: "srv-app01 · Festplatte C:",
 		Message: "93 % belegt (Schwelle 90 %)"}, Device: "srv-app01", Sensor: "Festplatte C:", Since: &since,
-		Others: []Other{{Name: "Dienst Spooler", Status: Warn, Since: now.Add(-2 * time.Hour)}}, Link: "https://openwacht.beispiel.example/hosts"}
+		Others: []Other{{Name: "Dienst Spooler", Status: Warn, Since: now.Add(-2 * time.Hour)}}, Link: "https://openwacht.beispiel.example/hosts", Guide: "https://wiki.beispiel.example/platte-voll"}
 	m := BuildMail("Beispiel GmbH", "Bereitschaft IT", r, now, loc)
 	m.Images = nil
 	if layout == "standard" {

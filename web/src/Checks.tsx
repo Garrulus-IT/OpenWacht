@@ -17,6 +17,7 @@ import {
 } from "./api";
 import { CheckVerlauf, einheitAus } from "./Verlauf";
 import { vor } from "./zeit";
+import { AnleitungLink } from "./Anleitung";
 import { WartungHinweis, WartungMarke, WartungSteuerung } from "./Wartung";
 import { AuswahlLeiste, ZeilenKaestchen, type Auswahl } from "./Auswahl";
 import { bestaetigen as rueckmelden, stumm } from "./Rueckmeldung";
@@ -352,6 +353,7 @@ export function CheckZeile(props: {
       {offen && (
         <div className="host-detail" id={detailId}>
           {c.wartung && c.aktiv && <WartungHinweis w={c.wartung} />}
+          {c.anleitung && <AnleitungLink url={c.anleitung} knopf />}
           <dl className="eckdaten">
             <div>
               <dt>Ziel</dt>
@@ -479,7 +481,7 @@ export function CheckFormular(props: {
   // Namen der Checks am Gerät (für die Nummer im Vorschlag, wie die Zentrale)
   vergeben?: string[];
   // Vorlage bearbeiten statt Sensor anlegen: speichert über diese Funktion
-  speichern?: (body: { name: string; typ: CheckTyp; ziel: CheckZiel; intervall_sekunden: number; fehlversuche: number }) => Promise<void>;
+  speichern?: (body: { name: string; typ: CheckTyp; ziel: CheckZiel; intervall_sekunden: number; fehlversuche: number; anleitung: string }) => Promise<void>;
   titel?: string;
   onFertig: (neueId?: string) => void;
   melden: (e: unknown) => void;
@@ -495,6 +497,7 @@ export function CheckFormular(props: {
   const [intervall, setIntervall] = useState(c?.intervall_sekunden ?? v?.intervall_sekunden ?? 300);
   // 1.0.6: Fehlversuche bis zum Alarm, 0 = Standard der Zentrale
   const [fehlversuche, setFehlversuche] = useState(c?.fehlversuche ?? v?.fehlversuche ?? 0);
+  const [anleitung, setAnleitung] = useState(c?.anleitung ?? v?.anleitung ?? "");
   const [geraetId, setGeraetId] = useState(props.geraet.id);
   // Neuer Check: Adresse des Geräts als Vorschlag, frei änderbar.
   const [host, setHost] = useState(z.host ?? (c || v ? "" : adresse));
@@ -733,11 +736,12 @@ export function CheckFormular(props: {
       intervall_sekunden: intervall,
       aktiv: c?.aktiv ?? true,
       fehlversuche,
+      anleitung,
       ...(v ? { herkunft: v.name } : {}),
     };
     try {
       if (props.speichern) {
-        await props.speichern({ name, typ, ziel: ziel(), intervall_sekunden: intervall, fehlversuche });
+        await props.speichern({ name, typ, ziel: ziel(), intervall_sekunden: intervall, fehlversuche, anleitung });
         props.onFertig();
       } else if (c) {
         await api("PUT", `/api/v1/checks/${c.id}`, geraetId !== props.geraet.id ? { ...body, geraet_id: geraetId } : body);
@@ -854,6 +858,17 @@ export function CheckFormular(props: {
               </option>
             ))}
           </select>
+        </label>
+        <label className="feld formular-voll">
+          <span>Anleitung (freiwillig)</span>
+          <input
+            type="url"
+            maxLength={500}
+            value={anleitung}
+            placeholder="https://wiki.example.com/was-tun"
+            onChange={(e) => setAnleitung(e.target.value)}
+          />
+          <span className="klein">Adresse mit dem, was bei einem Alarm zu tun ist. Sie steht am Alarm und in der Alarm-Mail.</span>
         </label>
 
         {(typ === "http" || typ === "http_json") && (

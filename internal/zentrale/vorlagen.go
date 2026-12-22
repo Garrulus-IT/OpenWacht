@@ -45,6 +45,8 @@ type vorlageOut struct {
 	Kennfarbe *string `json:"kennfarbe_id,omitempty"`
 	// 1.0.6: Fehlversuche bis zum Alarm (nil = Standard), beim Anwenden übernommen
 	Fehlversuche *int `json:"fehlversuche"`
+	// Anleitung: beim Anwenden an den Sensor übernommen
+	Anleitung *string `json:"anleitung,omitempty"`
 	// 1.0.16: nur für diese Modelle (Teiltext der Systembeschreibung oder
 	// sysObjectID, ohne Groß/klein); leer = alle Geräte
 	Modelle []string `json:"modelle,omitempty"`
@@ -767,7 +769,8 @@ type vorlageIn struct {
 	Notiz     string          `json:"notiz"`
 	Kennfarbe *string         `json:"kennfarbe_id"` // nur in eigenen Vorlagensätzen (1.0.1)
 	// 1.0.6: 1 bis 10, 0 oder leer = Standard der Zentrale
-	Fehlversuche *int `json:"fehlversuche"`
+	Fehlversuche *int    `json:"fehlversuche"`
+	Anleitung    *string `json:"anleitung"`
 	// 1.0.16: nur für diese Modelle (nur in Vorlagensätzen)
 	Modelle []string `json:"modelle"`
 	// 1.0.17, nur beim Anlegen: Kennung der eingebauten Vorlage, die für
@@ -820,13 +823,16 @@ func parseTemplateIn(in vorlageIn) (vorlageIn, []byte, error) {
 	if in.Fehlversuche, err = parseThreshold(in.Fehlversuche); err != nil {
 		return in, nil, err
 	}
+	if in.Anleitung, err = parseAnleitung(in.Anleitung); err != nil {
+		return in, nil, err
+	}
 	return in, target, nil
 }
 
 func (s *Server) handleTemplateList(w http.ResponseWriter, r *http.Request) {
 	s.handle(w, r, "vorlagen", func(ctx context.Context, tx pgx.Tx) (int, any, error) {
 		rows, err := tx.Query(ctx, `SELECT id::text, tenant_id::text, name, kind, target, interval_s, note, changed_at, fail_threshold,
-				coalesce(builtin_id, '')
+				coalesce(builtin_id, ''), anleitung
 			FROM openwacht.sensor_templates ORDER BY lower(name), id`)
 		if err != nil {
 			return 0, nil, err
@@ -836,7 +842,7 @@ func (s *Server) handleTemplateList(w http.ResponseWriter, r *http.Request) {
 			var tid string
 			var target []byte
 			var changed time.Time
-			err := row.Scan(&v.ID, &tid, &v.Name, &v.Typ, &target, &v.Intervall, &v.Notiz, &changed, &v.Fehlversuche, &v.WerkID)
+			err := row.Scan(&v.ID, &tid, &v.Name, &v.Typ, &target, &v.Intervall, &v.Notiz, &changed, &v.Fehlversuche, &v.WerkID, &v.Anleitung)
 			if b, ok := builtinTemplate(v.WerkID); ok {
 				v.Modelle = b.Modelle
 			}
@@ -879,9 +885,9 @@ func (s *Server) handleTemplateCreate(w http.ResponseWriter, r *http.Request) {
 		}
 		var id string
 		if err := tx.QueryRow(ctx, `INSERT INTO openwacht.sensor_templates (tenant_id, name, kind, target, interval_s, note, fail_threshold,
-				builtin_id)
-			VALUES ($1, $2, $3, $4, $5, $6, nullif($7::smallint, 0), nullif($8, '')) RETURNING id::text`,
-			tid, in.Name, in.Typ, target, in.Intervall, in.Notiz, in.Fehlversuche, in.WerkID).Scan(&id); err != nil {
+				builtin_id, anleitung)
+			VALUES ($1, $2, $3, $4, $5, $6, nullif($7::smallint, 0), nullif($8, ''), nullif($9, '')) RETURNING id::text`,
+			tid, in.Name, in.Typ, target, in.Intervall, in.Notiz, in.Fehlversuche, in.WerkID, in.Anleitung).Scan(&id); err != nil {
 			return 0, nil, schonAngepasst(err, in.Name) // fremder Mandant oder Leser: 42501 → 403
 		}
 		details := map[string]any{"id": id, "name": in.Name, "typ": in.Typ}
@@ -911,8 +917,9 @@ func (s *Server) handleTemplateUpdate(w http.ResponseWriter, r *http.Request) {
 		}
 		var tid string
 		if err := tx.QueryRow(ctx, `UPDATE openwacht.sensor_templates SET name = $2, kind = $3, target = $4, interval_s = $5, note = $6,
-				fail_threshold = CASE WHEN $7::smallint IS NULL THEN fail_threshold ELSE nullif($7::smallint, 0) END
-			WHERE id = $1 RETURNING tenant_id::text`, id, in.Name, in.Typ, target, in.Intervall, in.Notiz, in.Fehlversuche).Scan(&tid); err != nil {
+				fail_threshold = CASE WHEN $7::smallint IS NULL THEN fail_threshold ELSE nullif($7::smallint, 0) END,
+				anleitung = CASE WHEN $8::text IS NULL THEN anleitung ELSE nullif($8::text, '') END
+			WHERE id = $1 RETURNING tenant_id::text`, id, in.Name, in.Typ, target, in.Intervall, in.Notiz, in.Fehlversuche, in.Anleitung).Scan(&tid); err != nil {
 			return 0, nil, schonAngepasst(err, in.Name) // nicht sichtbar oder nur Leser: 404
 		}
 		if err := audit(ctx, tx, &tid, "vorlage.geaendert", map[string]any{"id": id, "name": in.Name, "typ": in.Typ}); err != nil {
@@ -978,9 +985,9 @@ func (s *Server) loadTemplate(ctx context.Context, tx pgx.Tx, id string) (vorlag
 	}
 	var v vorlageOut
 	var target []byte
-	err := tx.QueryRow(ctx, `SELECT id::text, name, kind, target, interval_s, fail_threshold, coalesce(builtin_id, '')
+	err := tx.QueryRow(ctx, `SELECT id::text, name, kind, target, interval_s, fail_threshold, coalesce(builtin_id, ''), anleitung
 		FROM openwacht.sensor_templates WHERE id = $1`, id).
-		Scan(&v.ID, &v.Name, &v.Typ, &target, &v.Intervall, &v.Fehlversuche, &v.WerkID)
+		Scan(&v.ID, &v.Name, &v.Typ, &target, &v.Intervall, &v.Fehlversuche, &v.WerkID, &v.Anleitung)
 	v.Ziel = target
 	if b, ok := builtinTemplate(v.WerkID); ok {
 		v.Modelle = b.Modelle
@@ -998,7 +1005,7 @@ type angepasst struct {
 // angepassteVorlagen liefert je Mandant die angepasste Fassung der
 // eingebauten Vorlage werk; nur sichtbare Mandanten (RLS).
 func angepassteVorlagen(ctx context.Context, tx pgx.Tx, werk string) (map[string]angepasst, error) {
-	rows, err := tx.Query(ctx, `SELECT tenant_id::text, id::text, name, kind, target, interval_s, fail_threshold
+	rows, err := tx.Query(ctx, `SELECT tenant_id::text, id::text, name, kind, target, interval_s, fail_threshold, anleitung
 		FROM openwacht.sensor_templates WHERE builtin_id = $1`, werk)
 	if err != nil {
 		return nil, err
@@ -1010,7 +1017,7 @@ func angepassteVorlagen(ctx context.Context, tx pgx.Tx, werk string) (map[string
 		var tid string
 		var target []byte
 		v := vorlageOut{WerkID: werk, Modelle: b.Modelle}
-		if err := rows.Scan(&tid, &v.ID, &v.Name, &v.Typ, &target, &v.Intervall, &v.Fehlversuche); err != nil {
+		if err := rows.Scan(&tid, &v.ID, &v.Name, &v.Typ, &target, &v.Intervall, &v.Fehlversuche, &v.Anleitung); err != nil {
 			return nil, err
 		}
 		v.Ziel = target
@@ -1212,11 +1219,11 @@ func (s *Server) handleTemplateApply(w http.ResponseWriter, r *http.Request) {
 				var id string
 				// Kennfarbe aus dem eigenen Satz (1.0.1) nur, wenn sie zum Mandanten des Geräts passt.
 				err = tx.QueryRow(ctx, `INSERT INTO openwacht.checks (device_id, name, kind, target, interval_s, enabled, origin, kennfarbe_id,
-					fail_threshold)
+					fail_threshold, anleitung)
 				VALUES ($1, $2, $3, $4, $5, true, $6,
-					CASE WHEN openwacht.kennfarbe_allowed($7::uuid, $8::uuid) THEN $7::uuid END, $9::smallint)
+					CASE WHEN openwacht.kennfarbe_allowed($7::uuid, $8::uuid) THEN $7::uuid END, $9::smallint, nullif($10, ''))
 				ON CONFLICT DO NOTHING RETURNING id::text`,
-					d.id, templateSensorName(t.Name), t.Typ, target, t.Intervall, origin, t.Kennfarbe, d.tenant, t.Fehlversuche).Scan(&id)
+					d.id, templateSensorName(t.Name), t.Typ, target, t.Intervall, origin, t.Kennfarbe, d.tenant, t.Fehlversuche, t.Anleitung).Scan(&id)
 				switch {
 				case errors.Is(err, pgx.ErrNoRows):
 					skip(d, "Name „"+templateSensorName(t.Name)+"“ ist schon vergeben")

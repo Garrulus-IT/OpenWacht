@@ -43,6 +43,7 @@ type Report struct {
 	Forecast    string // nur bei Platten
 	Maintenance bool
 	Link        string // Seite des Geräts in der Oberfläche
+	Guide       string // Anleitung des Sensors: Adresse, was zu tun ist
 	Chart       *Chart
 }
 
@@ -105,6 +106,14 @@ func (r Report) headline() string {
 		msg = "wieder in Ordnung"
 	}
 	return msg
+}
+
+// guide: die Anleitung, nur solange etwas zu tun ist.
+func (r Report) guide() string {
+	if r.Event == Recovered {
+		return ""
+	}
+	return r.Guide
 }
 
 // Fact: eine Zeile „Bezeichnung: Wert“.
@@ -286,6 +295,7 @@ var mailTmpl = template.Must(template.New("mail").Parse(`<!DOCTYPE html>
 <div style="font-size:12px;color:#526172;margin-top:4px">{{.Caption}}</div>{{end}}
 {{if .Others}}<div style="font-size:14px;font-weight:bold;margin-top:12px">Weitere offene Probleme am Gerät</div>
 <ul style="margin:4px 0 0 18px;padding:0;font-size:14px">{{range .Others}}<li>{{.}}</li>{{end}}</ul>{{end}}
+{{if .Guide}}<div style="margin-top:12px;font-size:14px;word-break:break-all">Anleitung: <a href="{{.Guide}}" style="color:#0b6a8a;font-weight:bold">{{.Guide}}</a></div>{{end}}
 {{if .Link}}<div style="margin-top:12px"><a href="{{.Link}}" style="color:#0b6a8a;font-weight:bold">In OpenWacht öffnen</a></div>{{end}}
 </td></tr>{{end}}
 <tr><td style="padding:10px 16px;border-top:1px solid #c9d3de;font-size:12px;color:#526172">{{.Foot}}</td></tr>
@@ -300,6 +310,7 @@ type mailBlock struct {
 	Caption  string
 	Others   []string
 	Link     string
+	Guide    string
 }
 
 // Farben der Kopfzeile nach docs/design/tokens.css (hell). Weiße Schrift
@@ -326,7 +337,7 @@ func BuildMail(channelTenant, channel string, r Report, now time.Time, loc *time
 	}
 	others := r.othersLines(now)
 	lead := r.headline()
-	b := mailBlock{Title: r.who(channelTenant) + " · " + Clean(r.Sensor, 100), Lead: lead, Facts: facts, Others: others, Link: r.Link}
+	b := mailBlock{Title: r.who(channelTenant) + " · " + Clean(r.Sensor, 100), Lead: lead, Facts: facts, Others: others, Link: r.Link, Guide: r.guide()}
 	var txt strings.Builder
 	txt.WriteString(b.Title + "\n")
 	if lead != "" {
@@ -349,6 +360,9 @@ func BuildMail(channelTenant, channel string, r Report, now time.Time, loc *time
 		for _, o := range others {
 			txt.WriteString("- " + o + "\n")
 		}
+	}
+	if b.Guide != "" {
+		txt.WriteString("\nAnleitung: " + b.Guide + "\n")
 	}
 	if r.Link != "" {
 		txt.WriteString("\nIn OpenWacht öffnen: " + r.Link + "\n")
@@ -470,6 +484,10 @@ func BuildSummary(channelTenant, channel string, rs []Report, link string) Mail 
 			}
 			b.Facts = append(b.Facts, Fact{st, line})
 			txt.WriteString("- " + st + " · " + line + "\n")
+			if g := r.guide(); g != "" {
+				b.Facts = append(b.Facts, Fact{"Anleitung", g})
+				txt.WriteString("  Anleitung: " + g + "\n")
+			}
 		}
 		blocks = append(blocks, b)
 	}
@@ -555,9 +573,15 @@ func teamsCard(channelTenant string, rs []Report, dropped int, now time.Time, lo
 			map[string]any{"type": "TextBlock", "text": noMarkdown(r.Subject(channelTenant)), "weight": "Bolder", "wrap": true},
 			map[string]any{"type": "FactSet", "facts": facts},
 		}
+		var actions []any
 		if r.Link != "" {
-			items = append(items, map[string]any{"type": "ActionSet", "actions": []any{
-				map[string]any{"type": "Action.OpenUrl", "title": "Gerät öffnen", "url": r.Link}}})
+			actions = append(actions, map[string]any{"type": "Action.OpenUrl", "title": "Gerät öffnen", "url": r.Link})
+		}
+		if g := r.guide(); g != "" {
+			actions = append(actions, map[string]any{"type": "Action.OpenUrl", "title": "Anleitung", "url": g})
+		}
+		if len(actions) > 0 {
+			items = append(items, map[string]any{"type": "ActionSet", "actions": actions})
 		}
 		body = append(body, map[string]any{"type": "Container", "style": style, "separator": true, "items": items})
 	}
@@ -604,6 +628,7 @@ type HookEvent struct {
 	Maint   bool       `json:"wartung"`
 	Others  int        `json:"weitere_probleme"`
 	Link    string     `json:"link,omitempty"`
+	Guide   string     `json:"anleitung,omitempty"`
 }
 
 // HookPayload: der Rumpf eines Webhooks (Version 1).
@@ -632,7 +657,7 @@ func BuildHook(channelTenant, channel string, rs []Report, now time.Time) []byte
 		p.Events = append(p.Events, HookEvent{Event: r.Event.String(), Status: r.Status, Tenant: Clean(r.Tenant, 100),
 			Device: Clean(r.Device, 100), Sensor: Clean(r.Sensor, 100), Message: Clean(r.Message, 300),
 			Since: r.Since, LastOK: r.LastOK, Fore: Clean(r.Forecast, 200), Maint: r.Maintenance,
-			Others: len(r.Others), Link: r.Link})
+			Others: len(r.Others), Link: r.Link, Guide: r.guide()})
 	}
 	b, _ := json.Marshal(p)
 	return b

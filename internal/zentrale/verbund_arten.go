@@ -59,8 +59,9 @@ func init() {
 	verbundArten = []verbundArt{
 		verbundVerzeichnisArt,
 		verbundUmschalter,
-		// Geräte, Sensoren und ihr Zustand, nur lesend.
-		{Art: "sensoren-lesen", Rolle: verbundAnbieter, Partner: []string{"openpforte"}, Extras: []verbundExtra{}, Braucht: map[string]string{},
+		// Geräte, Sensoren und ihr Zustand, nur lesend; für jedes Programm, das
+		// ein Admin bestätigt.
+		{Art: "sensoren-lesen", Rolle: verbundAnbieter, Partner: []string{"openpforte", "*"}, Extras: []verbundExtra{}, Braucht: map[string]string{},
 			ausstellen: verbundToken,
 			zuruecknehmen: func(ctx context.Context, tx pgx.Tx, z *verbundZeile) error {
 				_, err := tx.Exec(ctx, `SELECT openwacht.api_token_revoke($1)`, z.Ref) // false: schon widerrufen

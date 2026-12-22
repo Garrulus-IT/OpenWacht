@@ -10,6 +10,11 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
   Migration 0091 ([Kapitel 19](handbuch/19-anbindungen.md#verbund-verbinden-ohne-abtippen)).
 - **Verbund: Vorschläge eines Einrichters.** Das Firmenverzeichnis (LDAPS oder OpenID Connect) und ein Menü mit den anderen
   Programmen kommen als Vorschlag und werden nur noch bestätigt. Migration 0092.
+- **Anleitung am Sensor.** Eine Adresse, die sagt, was bei einem Alarm zu tun ist; sichtbar am Alarm und in der Alarm-Mail,
+  auch an Vorlagen und Vorlagensätzen. Migration 0093 ([Kapitel 7](handbuch/07-sensoren-und-vorlagen.md)).
+- **Seriennummer und MAC-Adressen.** Agent und SNMP-Abfrage lesen sie, `GET /api/v1/geraete` nennt sie, damit ein Inventar ein
+  Gerät wiederfindet. Zuerst die Zentrale aktualisieren, dann die Agents
+  ([Kapitel 4](handbuch/04-hosts.md#seriennummer-und-mac-adressen)).
 - **Befehle im Container.** `openwacht einrichtungslink` und die übrigen Befehle finden im Container die Datenbank selbst.
 - **SNMPv3: fehlende Rechte am Gerät verständlich.** Statt „Gerät meldet Fehler AuthorizationError“ steht jetzt, dass die
   Anmeldung klappt und am Gerät Gruppe oder Zugriffsrecht fehlt; das Gerät gilt dabei nicht mehr als ausgefallen

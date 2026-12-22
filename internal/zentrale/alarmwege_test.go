@@ -299,6 +299,10 @@ func TestAlarmwegeVersand(t *testing.T) {
 		return id
 	}
 	c1 := check("Ping")
+	const wiki = "https://wiki.firma.example/router"
+	if _, err := owner.Exec(ctx, `UPDATE openwacht.checks SET anleitung = $2 WHERE id = $1`, c1, wiki); err != nil {
+		t.Fatal(err)
+	}
 	// Verlauf für den Graphen: Antwortzeiten der letzten Stunden.
 	for i := 1; i <= 12; i++ {
 		if _, err := owner.Exec(ctx, `INSERT INTO openwacht.metrics_check_raw (tenant_id, check_id, ts, status, ms)
@@ -373,7 +377,7 @@ func TestAlarmwegeVersand(t *testing.T) {
 		t.Fatalf("Rumpf: %s", h.body)
 	}
 	if e := p.Events[0]; e.Event != "problem" || e.Status != "crit" || e.Device != "wege-router" || e.Sensor != "Ping" ||
-		e.Since == nil || !strings.Contains(e.Link, "/hosts?geraet="+dev) {
+		e.Since == nil || !strings.Contains(e.Link, "/hosts?geraet="+dev) || e.Guide != wiki {
 		t.Errorf("Ereignis: %+v", e)
 	}
 	if tb := string(got["/teams"][0].body); !strings.Contains(tb, "KRIT · wege\\\\-router · Ping") || got["/teams"][0].header.Get("webhook-signature") != "" {
@@ -389,7 +393,7 @@ func TestAlarmwegeVersand(t *testing.T) {
 	if len(msgs) != 1 || len(msgs[0].To) != 1 || msgs[0].To[0] != "wege@test.invalid" {
 		t.Fatalf("Mails: %+v", msgs)
 	}
-	if d := msgs[0].Data; !strings.Contains(d, "image/png") || !strings.Contains(d, "Subject: =?utf-8?q?KRIT_=C2=B7_wege-router_=C2=B7_Ping") {
+	if d := msgs[0].Data; !strings.Contains(d, "Anleitung: "+wiki) || !strings.Contains(d, "image/png") || !strings.Contains(d, "Subject: =?utf-8?q?KRIT_=C2=B7_wege-router_=C2=B7_Ping") {
 		t.Errorf("Mail:\n%.600s", d)
 	}
 	if len(hooks.take()) != 0 {

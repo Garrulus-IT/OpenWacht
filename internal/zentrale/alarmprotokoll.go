@@ -283,6 +283,8 @@ type alarmOut struct {
 	// „alle Alarme dieses Geräts bestätigen“ und die Auswahl in Listen
 	GeraetID *string `json:"geraet_id"`
 	Geraet   *string `json:"geraet"`
+	// Anleitung des Sensors, wie sie jetzt dort steht
+	Anleitung *string `json:"anleitung,omitempty"`
 }
 
 // alarmDeviceID: Gerät der Quelle eines Alarms (Check, Agent oder
@@ -300,14 +302,15 @@ const alarmColumns = `alarms.id::text, alarms.tenant_id::text, alarms.check_id::
 	alarms.started_at, alarms.changed_at, alarms.ended_at, alarms.ack_at, alarms.ack_by_name, alarms.ack_comment,
 	openwacht.kennfarbe_json(openwacht.kennfarbe_of(alarms.check_id, alarms.agent_id, alarms.snmp_id, alarms.subject)),
 	(SELECT d.id::text FROM openwacht.devices d WHERE d.id = ` + alarmDeviceID + `) AS geraet_id,
-	(SELECT d.name FROM openwacht.devices d WHERE d.id = ` + alarmDeviceID + `) AS geraet`
+	(SELECT d.name FROM openwacht.devices d WHERE d.id = ` + alarmDeviceID + `) AS geraet,
+	(SELECT c.anleitung FROM openwacht.checks c WHERE c.id = alarms.check_id) AS anleitung`
 
 func scanAlarm(row pgx.CollectableRow) (alarmOut, error) {
 	var a alarmOut
 	var kenn []byte
 	err := row.Scan(&a.ID, &a.MandantID, &a.CheckID, &a.AgentID, &a.SNMPID, &a.Gegenstand, &a.Name, &a.Status, &a.Schlimmster,
 		&a.Meldung, &a.Beginn, &a.Geaendert, &a.Ende, &a.BestaetigtAm, &a.BestaetigtVon, &a.Kommentar, &kenn,
-		&a.GeraetID, &a.Geraet)
+		&a.GeraetID, &a.Geraet, &a.Anleitung)
 	a.Kennfarbe = parseKennfarbeRef(kenn)
 	return a, err
 }
