@@ -7970,6 +7970,9 @@ tr.zeile-markiert > td {
   flex: 1 1 14rem;
   min-width: 0;
 }
+.verbund-reihe .code-feld {
+  flex: 0 0 auto;
+}
 .verbund-reihe select {
   max-width: 100%;
 }
