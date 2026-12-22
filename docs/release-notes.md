@@ -5,6 +5,12 @@ in German with a translation in brackets. Links point to the [English handbook](
 
 ## Unreleased
 
+- **Verbund (connections without typing).** Under Einstellungen → Benutzer und Zugänge → Verbund (Settings → Users and
+  access → Connections) requests from OpenPforte can be confirmed (read devices and state) and own requests made (send
+  alerts as tickets). The key is only created after confirmation with a fresh code and is transferred encrypted. New
+  command `openwacht verbund`, migration 0091 ([chapter 19](handbook/19-anbindungen.md#verbund-connecting-without-typing)).
+- **Commands inside the container.** `openwacht einrichtungslink` and the other commands now find the database themselves
+  inside the container.
 - **SNMPv3: missing rights on the device explained.** Instead of “Gerät meldet Fehler AuthorizationError” the message now
   says that sign-in works and that the group or access right is missing on the device; the device no longer counts as
   down (warning instead of critical). Devices whose read view only releases the vendor's branch can now be monitored

@@ -4,6 +4,11 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
 
 ## Unveröffentlicht
 
+- **Verbund: Verbindungen ohne Abtippen.** Unter Einstellungen → Benutzer und Zugänge → Verbund lassen sich Anträge von
+  OpenPforte bestätigen (Geräte und Zustand lesen) und eigene stellen (Alarme als Tickets senden). Der Schlüssel entsteht
+  erst nach der Bestätigung mit einem frischen Code und geht verschlüsselt hinüber. Neuer Befehl `openwacht verbund`,
+  Migration 0091 ([Kapitel 19](handbuch/19-anbindungen.md#verbund-verbinden-ohne-abtippen)).
+- **Befehle im Container.** `openwacht einrichtungslink` und die übrigen Befehle finden im Container die Datenbank selbst.
 - **SNMPv3: fehlende Rechte am Gerät verständlich.** Statt „Gerät meldet Fehler AuthorizationError“ steht jetzt, dass die
   Anmeldung klappt und am Gerät Gruppe oder Zugriffsrecht fehlt; das Gerät gilt dabei nicht mehr als ausgefallen
   (Warnung statt kritisch). Geräte, deren Lese-Ansicht nur den Zweig des Herstellers freigibt, lassen sich jetzt

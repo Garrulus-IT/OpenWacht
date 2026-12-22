@@ -61,6 +61,30 @@ heißt: weder das eine noch das andere vollständig. Rückmeldungen dazu sind wi
 | Zentrale als Debian-Paket mit systemd | ungeprüft | – |
 | Zentrale mit Docker Compose | nur in der CI (1.0.19, 02.12.2026) | Probe mit `postgres:17.7`, an keinem eigenen Docker-Host |
 
+## Verbund: verbinden ohne Abtippen
+
+Mit OpenPforte verbindet sich OpenWacht über Antrag und Antwort: Beide Seiten bestätigen im Browser, niemand kopiert
+Adressen, Zertifikate oder Schlüssel. Die Seite steht unter **Einstellungen → Benutzer und Zugänge → Verbund**
+(Adresse `/verwaltung/verbund`). Ablauf, Dateiformat und Befehl beschreibt [verbund.md](../verbund.md).
+
+| Art | Wer fragt | Was entsteht hier |
+| --- | --- | --- |
+| `sensoren-lesen` | OpenPforte bei OpenWacht | API-Token mit der Rolle Leser für genau einen Mandanten, 365 Tage gültig |
+| `alarme-senden` | OpenWacht bei OpenPforte | signierter Webhook-Kanal; er wirkt, sobald ihn eine Alarmregel nutzt |
+
+- **Bestätigen:** Vorschlag ankreuzen, Mandant wählen (nie vorausgewählt, wenn es mehrere gibt) und mit einem frischen
+  Code aus der Authenticator-App bestätigen. Erst dann entsteht der Schlüssel. Anträge gelten 24 Stunden und nur einmal.
+- **Untermandanten:** Ihre Admins sehen nur, was der Betreiber für ihren Mandanten freigegeben hat.
+- **Alarmziel:** Damit Alarme hinausgehen, muss die Adresse in den Alarmzielen stehen, und OpenWacht muss der Wurzel des
+  anderen Programms vertrauen. Beides nimmt der Betreiber beim Bestätigen mit einem Haken auf.
+- **Prüfen** schickt eine Probemeldung; sie öffnet kein Ticket.
+- **Trennen** widerruft das Token oder löscht den Kanal sofort. Alarmziel und Wurzel bleiben stehen, weil andere Kanäle
+  sie brauchen können. Bitte auch im anderen Programm trennen.
+- **Getrennte Rechner:** Antrag und Antwort gehen auch als Datei („Von Hand mit Dateien“ auf derselben Seite).
+
+Token und Webhook-Kanäle von Hand anzulegen geht weiter wie bisher ([Kapitel 11](11-api-tokens.md),
+[Kapitel 8](08-alarme-und-wartung.md#alarmkanäle)).
+
 ## Proxmox VE (nur lesend)
 
 Die Zentrale fragt einen Proxmox-Knoten über seine API ab. Am Gerät: Aktionsmenü → **Proxmox einrichten** (nur

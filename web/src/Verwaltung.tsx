@@ -6,6 +6,7 @@ import { darfPflegen, kinderVon, rolleIn, wurzeln, type Bereich } from "./bereic
 import { QRCode } from "./ZweiFaktor";
 import { Verzeichnisse } from "./Verzeichnisse";
 import { ApiTokens } from "./ApiTokens";
+import { Verbund } from "./Verbund";
 import { AgentUpdates } from "./AgentUpdates";
 import { vor } from "./zeit";
 import { AntraegeListe, AntragFormular } from "./Antraege";
@@ -77,6 +78,8 @@ export function Verwaltung({ ich, mandanten, bereich, reiter, unter: unterAdress
         <AgentUpdates key={mandant.id} ich={ich} mandant={mandant} bereich={bereich} melden={melden} />
       ) : unter === "api" ? (
         <ApiTokens key={mandant.id} mandant={mandant} melden={melden} />
+      ) : unter === "verbund" ? (
+        <Verbund />
       ) : unter === "anmeldung" ? (
         <Verzeichnisse key={mandant.id} mandant={mandant} mandanten={mandanten} melden={melden} />
       ) : unter === "downloads" ? (

@@ -63,6 +63,8 @@ const usage = `Aufruf: openwacht-zentrale <befehl> [optionen]
 Befehle:
   installieren Zentrale einrichten oder aktualisieren (root, mehrfach ausführbar; ruft das Debian-Paket auf)
   einrichtungslink  neuen Link für den Einrichtungsassistenten im Browser ausgeben (root)
+  verbund      Anträge für Verbindungen zu anderen Programmen stellen, annehmen und zustellen;
+               bestätigt wird nur im Browser (docs/verbund.md)
   container    Betrieb mit Docker (deploy/docker/compose.yaml): Geheimnisse aus /geheim/app, Sicherung vor
                Migrationen, migrieren, starten; Einrichtung und alles Weitere im Browser
   container-traps  Trap-Dienst im eigenen Container (Port 162/udp, Trap-Schlüssel aus /geheim/traps)
@@ -141,6 +143,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		err = cmdPasswordSet(ctx, args[1:], stdin, stdout)
 	case "installieren":
 		err = cmdInstall(ctx, args[1:], stdout)
+	case "verbund":
+		err = cmdVerbund(ctx, args[1:], stdin, stdout)
 	case "einrichtungslink":
 		err = cmdSetupLink(ctx, args[1:], stdout)
 	case "container":
@@ -204,6 +208,16 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 
 func connectEnv(ctx context.Context, env string) (*pgx.Conn, error) {
 	dsn := os.Getenv(env)
+	if dsn == "" && env == "OPENWACHT_DB_EIGENTUEMER" && imContainerUmgebung() {
+		// docker compose exec zentrale openwacht-zentrale …: Das Passwort des
+		// Eigentümers liegt im Ordner mit den Geheimnissen.
+		c := containerFromEnv()
+		pw, err := leseGeheim(ctx, c.geheim, "eigentuemer", time.Now())
+		if err != nil {
+			return nil, err
+		}
+		dsn = dsnFuer(c.host, "openwacht_owner", pw)
+	}
 	if dsn == "" {
 		return nil, fmt.Errorf("Umgebungsvariable %s ist nicht gesetzt", env)
 	}

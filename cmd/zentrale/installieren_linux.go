@@ -807,7 +807,8 @@ func cmdSetupLink(ctx context.Context, args []string, out io.Writer) error {
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	if os.Getenv("OPENWACHT_DB_EIGENTUEMER") != "" {
+	container := os.Getenv("OPENWACHT_DB_EIGENTUEMER") == "" && imContainerUmgebung()
+	if container || os.Getenv("OPENWACHT_DB_EIGENTUEMER") != "" {
 		conn, err := connectEnv(ctx, "OPENWACHT_DB_EIGENTUEMER")
 		if err != nil {
 			return err
@@ -816,6 +817,10 @@ func cmdSetupLink(ctx context.Context, args []string, out io.Writer) error {
 		l, err := newSetupLink(ctx, conn, 0)
 		if err != nil {
 			return err
+		}
+		if container && l.Offen {
+			printContainerLink(out, l, containerFromEnv())
+			return nil
 		}
 		neuerLinkHinweis = "openwacht-zentrale einrichtungslink (mit OPENWACHT_DB_EIGENTUEMER; Docker: docker compose exec zentrale …)"
 		printSetupLink(out, l, false)

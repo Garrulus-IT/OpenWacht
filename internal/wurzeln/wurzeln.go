@@ -32,7 +32,18 @@ import (
 // Max: höchstens so viele eigene Wurzeln.
 const Max = 20
 
-var aktuell atomic.Pointer[x509.CertPool]
+var (
+	aktuell atomic.Pointer[x509.CertPool]
+	eigene  atomic.Pointer[string] // PEM der eigenen Wurzeln
+)
+
+// PEM: die eigenen Wurzeln, leer = keine.
+func PEM() string {
+	if p := eigene.Load(); p != nil {
+		return *p
+	}
+	return ""
+}
 
 // Pool: Wurzeln des Systems plus eigene; nil = keine eigenen eingestellt.
 func Pool() *x509.CertPool {
@@ -43,6 +54,7 @@ func Pool() *x509.CertPool {
 func Set(pemText string) error {
 	if strings.TrimSpace(pemText) == "" {
 		aktuell.Store(nil)
+		eigene.Store(nil)
 		return nil
 	}
 	pool, err := x509.SystemCertPool()
@@ -53,6 +65,7 @@ func Set(pemText string) error {
 		return errors.New("eigene Wurzeln: kein Zertifikat lesbar")
 	}
 	aktuell.Store(pool)
+	eigene.Store(&pemText)
 	return nil
 }
 

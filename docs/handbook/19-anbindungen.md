@@ -61,6 +61,31 @@ neither of the two completely. Feedback is welcome.
 | Central server as Debian package with systemd | not verified | – |
 | Central server with Docker Compose | only in CI (1.0.19, 2 Dec 2026) | probe with `postgres:17.7`, on no own Docker host |
 
+## Verbund: connecting without typing
+
+OpenWacht connects to OpenPforte through a request and an answer: both sides confirm in the browser, nobody copies
+addresses, certificates or keys. The page is under **Einstellungen → Benutzer und Zugänge → Verbund** (Settings → Users
+and access → Connections, address `/verwaltung/verbund`). Procedure, file format and command are described in
+[verbund.md](../verbund.md) (German).
+
+| Kind | Who asks | What is created here |
+| --- | --- | --- |
+| `sensoren-lesen` | OpenPforte at OpenWacht | API token with the reader role for exactly one tenant, valid for 365 days |
+| `alarme-senden` | OpenWacht at OpenPforte | signed webhook channel; it takes effect once an alert rule uses it |
+
+- **Confirming:** tick the proposal, choose the tenant (never preselected if there are several) and confirm with a fresh
+  code from the authenticator app. Only then is the key created. Requests are valid for 24 hours and only once.
+- **Sub-tenants:** their admins only see what the operator has released for their tenant.
+- **Alert target:** for alerts to go out, the address must be listed in the alert targets and OpenWacht must trust the
+  root certificate of the other program. The operator adds both with one checkbox when confirming.
+- **Prüfen** (check) sends a test message; it does not open a ticket.
+- **Trennen** (disconnect) revokes the token or deletes the channel immediately. Alert target and root certificate stay,
+  because other channels may need them. Please disconnect in the other program as well.
+- **Separate machines:** request and answer can also be passed on as files (on the same page).
+
+Creating tokens and webhook channels by hand still works as before ([chapter 11](11-api-tokens.md),
+[chapter 8](08-alarme-und-wartung.md)).
+
 ## Proxmox VE (read-only)
 
 The central server queries a Proxmox node via its API. On the device: action menu → **Proxmox einrichten** (set up

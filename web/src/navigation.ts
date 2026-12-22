@@ -22,7 +22,7 @@ export type Reiter =
   "dashboard" | "hosts" | "topologie" | "zertifikate" | "alarme" | "berichte" | "vorlagen" | "snmpprofile" | "anzeigen" | "wartung" | "mandanten" | "zugaenge" | "agents" | "erscheinungsbild" | "einstellungen" | "profil";
 // Reiter innerhalb der Seiten „Benutzer und Zugänge“ und „Agents“ (seit 1.0.16;
 // bis dahin alle unter „Benutzer und Mandanten“, Downloads als eigene Seite).
-export type VerwaltungsReiter = "mandanten" | "benutzer" | "api" | "anmeldung" | "tokens" | "updates" | "downloads";
+export type VerwaltungsReiter = "mandanten" | "benutzer" | "api" | "verbund" | "anmeldung" | "tokens" | "updates" | "downloads";
 export type AlarmReiter = "aktiv" | "protokoll" | "kanaele";
 export type GeraetReiter = "uebersicht" | "sensoren";
 
@@ -125,6 +125,7 @@ export const unterListe: Partial<Record<Reiter, { id: VerwaltungsReiter; text: s
   zugaenge: [
     { id: "benutzer", text: "Benutzer" },
     { id: "api", text: "API-Tokens" },
+    { id: "verbund", text: "Verbund" },
     { id: "anmeldung", text: "Anmeldung (AD, SSO)" },
   ],
   agents: [
@@ -145,6 +146,8 @@ export function gueltigerUnter(r: Reiter, u?: string): VerwaltungsReiter {
 const alterVerwaltungsReiter: Record<string, [Reiter, VerwaltungsReiter]> = {
   benutzer: ["zugaenge", "benutzer"],
   api: ["zugaenge", "api"],
+  // Einrichter und die anderen Programme verlinken /verwaltung/verbund
+  verbund: ["zugaenge", "verbund"],
   anmeldung: ["zugaenge", "anmeldung"],
   tokens: ["agents", "tokens"],
   updates: ["agents", "updates"],

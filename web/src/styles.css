@@ -7903,3 +7903,76 @@ tr.zeile-markiert > td {
 .kanal-auswahl-liste legend {
   font-weight: 600;
 }
+
+/* ---- Verbund (Verbindungen zu anderen Programmen) -------------------------- */
+.verbund-liste {
+  list-style: none;
+  margin: 0 0 var(--a4);
+  padding: 0;
+}
+.verbund-liste > li {
+  padding: var(--a3) 0;
+  border-top: 1px solid var(--linie-zart);
+}
+.verbund-liste p {
+  margin: 0 0 var(--a2);
+}
+.verbund code {
+  overflow-wrap: anywhere;
+}
+.verbund-wahl {
+  display: grid;
+  gap: var(--a3);
+  max-width: 34rem;
+  margin: var(--a3) 0;
+}
+.verbund-wahl > * {
+  min-width: 0;
+}
+.verbund-wahl fieldset {
+  border: 1px solid var(--linie);
+  border-radius: var(--r);
+  margin: 0;
+  padding: var(--a2) var(--a3);
+}
+.verbund-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--a2);
+}
+.verbund.panel {
+  padding: var(--a4);
+  margin-bottom: var(--a4);
+  gap: var(--a3);
+}
+.verbund h2,
+.verbund h3 {
+  margin: 0;
+  font-size: var(--s0);
+}
+.verbund-haken {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--a2);
+  min-height: 1.5rem;
+}
+.verbund-haken input {
+  min-height: 0;
+  margin: 0.3rem 0 0;
+}
+.verbund-reihe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--a3);
+}
+.verbund-reihe .feld {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+.verbund-reihe select {
+  max-width: 100%;
+}
+.verbund-frage {
+  padding: var(--a4);
+}

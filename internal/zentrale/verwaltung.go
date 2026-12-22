@@ -105,6 +105,8 @@ func writeDBError(w http.ResponseWriter, where string, err error) {
 		writeError(w, ae.status, ae.msg)
 	case errors.Is(err, errNotFound), errors.Is(err, pgx.ErrNoRows):
 		writeError(w, http.StatusNotFound, "Nicht gefunden.")
+	case errors.As(err, &pe) && pe.Code == "P0002":
+		writeError(w, http.StatusNotFound, "Nicht gefunden.")
 	case errors.As(err, &pe) && pe.Code == "42501":
 		writeError(w, http.StatusForbidden, "Keine Berechtigung.")
 	case errors.As(err, &pe) && pe.Code == "23505":

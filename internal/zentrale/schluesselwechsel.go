@@ -98,6 +98,8 @@ var secretColumns = []secretColumn{
 	{Table: "snmp_sources", Column: "trap_secret_enc", Fields: []string{"id", "tenant_id", "version", "host", "port"},
 		Key: fixedKey(traps.DeriveKey),
 		AAD: func(f []string) []byte { return traps.AAD(f[0], f[1], f[3], atoiOr0(f[4]), f[2]) }},
+	{Table: "verbund", Column: "private_enc", Fields: []string{"id"},
+		Key: fixedKey(boxKeyOf), AAD: func(f []string) []byte { return verbundAAD(f[0]) }},
 }
 
 // RekeyReport: Ergebnis eines Schlüsselwechsels.
