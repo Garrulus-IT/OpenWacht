@@ -8,6 +8,8 @@ Englische Fassung: [`release-notes.md`](release-notes.md). Jede Änderung hier g
   OpenPforte bestätigen (Geräte und Zustand lesen) und eigene stellen (Alarme als Tickets senden). Der Schlüssel entsteht
   erst nach der Bestätigung mit einem frischen Code und geht verschlüsselt hinüber. Neuer Befehl `openwacht verbund`,
   Migration 0091 ([Kapitel 19](handbuch/19-anbindungen.md#verbund-verbinden-ohne-abtippen)).
+- **Verbund: Vorschläge eines Einrichters.** Das Firmenverzeichnis (LDAPS oder OpenID Connect) und ein Menü mit den anderen
+  Programmen kommen als Vorschlag und werden nur noch bestätigt. Migration 0092.
 - **Befehle im Container.** `openwacht einrichtungslink` und die übrigen Befehle finden im Container die Datenbank selbst.
 - **SNMPv3: fehlende Rechte am Gerät verständlich.** Statt „Gerät meldet Fehler AuthorizationError“ steht jetzt, dass die
   Anmeldung klappt und am Gerät Gruppe oder Zugriffsrecht fehlt; das Gerät gilt dabei nicht mehr als ausgefallen

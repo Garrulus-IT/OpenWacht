@@ -5,7 +5,7 @@
 // Mandanten gewählt und mit einem frischen Code bestätigt hat. Schreibrechte und
 // die Abfrage von Personen sind einzeln anzukreuzen.
 
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { api } from "./api";
 import { bestaetigungFertig, CodeFeld } from "./Bestaetigung";
 import { datum, useT, useTexte } from "./verbundTexte";
@@ -26,6 +26,8 @@ interface Eintrag {
   ablauf: string;
   kennzeichen: string;
   netz_fehlt: boolean;
+  angebot?: Record<string, string>;
+  ziel?: string;
 }
 interface Art {
   art: string;
@@ -54,6 +56,14 @@ interface Wahl {
 
 const PROGRAMME: Record<string, string> = { openwacht: "OpenWacht", openpforte: "OpenPforte" };
 const programm = (p: string) => PROGRAMME[p] ?? p;
+
+// Was der Einrichter vorschlägt, stellt niemand von Hand als Antrag.
+const stellbar = (a: Art) => a.rolle === "antragsteller" && !a.partner.includes("einrichter");
+
+const netzziel = (e: Eintrag) => {
+  const a = e.ziel || e.adresse;
+  return a ? new URL(a.replace(/^ldaps:/, "https:")).hostname : "";
+};
 
 function speichern(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
@@ -202,7 +212,7 @@ export function Verbund({ teamsLaden }: { teamsLaden?: (mandant: string) => Prom
                 mandant={mandantWahl(wahlVon(e).mandant, (v) => setze(e, { mandant: v, angaben: {} }))}
                 mandantName={e.mandant ? name(e.mandant) : ""}
                 onWahl={(neu) => setze(e, neu)}
-                onDatei={e.rolle === "antragsteller" ? () => holen(e) : undefined}
+                onDatei={e.rolle === "antragsteller" && e.produkt !== "einrichter" ? () => holen(e) : undefined}
                 onAblehnen={() =>
                   setFrage({
                     text: t("verbund.ablehnen_frage", e.name ?? programm(e.produkt)),
@@ -328,7 +338,7 @@ export function Verbund({ teamsLaden }: { teamsLaden?: (mandant: string) => Prom
               <select value={neu.art} onChange={(e) => setNeu({ ...neu, art: e.target.value })} required>
                 <option value="">{t("verbund.bitte_waehlen")}</option>
                 {d.arten
-                  .filter((a) => a.rolle === "antragsteller")
+                  .filter(stellbar)
                   .flatMap((a) =>
                     a.partner.map((p) => (
                       <option key={a.art + p} value={`${a.art}|${p}`}>
@@ -441,6 +451,7 @@ function Vorschlag({
         <br />
         {t("verbund.kennzeichen")} <code>{e.kennzeichen}</code> · {t("verbund.gilt_bis", datum(e.ablauf, sprache))}
       </p>
+      {e.angebot && <Angebot e={e} />}
       {e.zustand === "bestaetigt" && <p className="klein">{t("verbund.wartet_antwort", anderes, mandantName)}</p>}
       {e.zustand === "vorschlag" && !e.adresse && <p className="klein">{t("verbund.erst_antwort", anderes)}</p>}
       {e.zustand === "vorschlag" && e.adresse && !darf && !freigabe && <p className="klein">{t("verbund.freigabe_noetig")}</p>}
@@ -494,10 +505,10 @@ function Vorschlag({
             (betreiber ? (
               <label className="verbund-haken">
                 <input type="checkbox" checked={w.netz} onChange={(ev) => onWahl({ netz: ev.target.checked })} />
-                <span>{t("verbund.netz", e.adresse ? new URL(e.adresse).hostname : "")}</span>
+                <span>{t(e.ziel ? "verbund.netz_ziel" : "verbund.netz", netzziel(e))}</span>
               </label>
             ) : (
-              <p className="meldung meldung-warnung">{t("verbund.netz_fehlt", e.adresse ? new URL(e.adresse).hostname : "")}</p>
+              <p className="meldung meldung-warnung">{t(e.ziel ? "verbund.netz_ziel_fehlt" : "verbund.netz_fehlt", netzziel(e))}</p>
             ))}
         </div>
       )}
@@ -513,6 +524,34 @@ function Vorschlag({
         </button>
       </div>
     </li>
+  );
+}
+
+const ANGEBOT = ["anbindung", "name", "server", "wurzel", "basis", "konto", "domaenen", "netbios", "verschachtelt", "gruppen_claim", "adress_claim", "admin_gruppe"];
+
+/** Was ein Vorschlag des Einrichters enthält; das Kennwort zeigt niemand. */
+function Angebot({ e }: { e: Eintrag }) {
+  const t = useT();
+  const a = e.angebot ?? {};
+  if (e.art === "umschalter")
+    return (
+      <ul>
+        {Object.values(a).map((x) => (
+          <li key={x}>{x}</li>
+        ))}
+      </ul>
+    );
+  return (
+    <dl className="verbund-angebot">
+      {ANGEBOT.filter((k) => a[k]).map((k) => (
+        <Fragment key={k}>
+          <dt>{t("verbund.angebot_" + k)}</dt>
+          <dd>{k === "anbindung" || k === "verschachtelt" ? t("verbund.angebot_" + a[k]) : a[k]}</dd>
+        </Fragment>
+      ))}
+      <dt>{t("verbund.angebot_kennwort")}</dt>
+      <dd>{t("verbund.angebot_kennwort_text")}</dd>
+    </dl>
   );
 }
 

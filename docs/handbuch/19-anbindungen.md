@@ -80,6 +80,10 @@ Adressen, Zertifikate oder Schlüssel. Die Seite steht unter **Einstellungen →
 - **Prüfen** schickt eine Probemeldung; sie öffnet kein Ticket.
 - **Trennen** widerruft das Token oder löscht den Kanal sofort. Alarmziel und Wurzel bleiben stehen, weil andere Kanäle
   sie brauchen können. Bitte auch im anderen Programm trennen.
+- **Vorschläge des Einrichters:** Ist OpenWacht zusammen mit anderen Programmen über einen Einrichter installiert, kann er
+  das Firmenverzeichnis (`verzeichnis`, LDAPS oder OpenID Connect) und ein Menü mit den anderen Programmen (`umschalter`)
+  vorschlagen. Der Inhalt steht vor dem Bestätigen da, nur das Kennwort nicht. Ein so angelegtes Verzeichnis verlangt für
+  alle seine Konten den zweiten Faktor; das lässt sich danach an der Anbindung ändern.
 - **Getrennte Rechner:** Antrag und Antwort gehen auch als Datei („Von Hand mit Dateien“ auf derselben Seite).
 
 Token und Webhook-Kanäle von Hand anzulegen geht weiter wie bisher ([Kapitel 11](11-api-tokens.md),

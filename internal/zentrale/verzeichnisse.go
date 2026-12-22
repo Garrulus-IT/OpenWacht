@@ -547,41 +547,53 @@ func (s *Server) handleDirCreate(w http.ResponseWriter, r *http.Request) {
 		fail(err)
 		return
 	}
-	if err := s.testDir(r.Context(), in.Mandant, &in, in.Passwort); err != nil {
+	id, err := s.dirAnlegen(r.Context(), sessionFrom(r.Context()).UserID, &in, nil)
+	if err != nil {
 		fail(err)
 		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]any{"id": id})
+}
+
+// dirAnlegen prüft die Verbindung und legt die Anbindung mit den Rechten der
+// Person an. nach läuft in derselben Transaktion.
+func (s *Server) dirAnlegen(ctx context.Context, user string, in *dirIn, nach func(tx pgx.Tx, id string) error) (string, error) {
+	if err := s.testDir(ctx, in.Mandant, in, in.Passwort); err != nil {
+		return "", err
 	}
 	id, err := newUUID()
 	if err != nil {
-		fail(err)
-		return
+		return "", err
 	}
 	enc, err := auth.Seal(s.ldapKey(), []byte(in.Passwort), ldapAAD(id, in.Mandant, in.URL, in.BindDN))
 	if err != nil {
-		fail(err)
-		return
+		return "", err
 	}
 	nested := in.Verschachtelt == nil || *in.Verschachtelt
-	s.handle(w, r, "verzeichnis anlegen", func(ctx context.Context, tx pgx.Tx) (int, any, error) {
-		var ca *string
+	return id, s.withUser(ctx, user, func(tx pgx.Tx) error {
+		var ca, nb *string
 		if in.CA != "" {
 			ca = &in.CA
 		}
-		var nb *string
 		if in.NetBIOS != "" {
 			nb = &in.NetBIOS
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO openwacht.directories (id, tenant_id, name, url, ca_pem, bind_dn, bind_pass_enc, base_dn,
 			netbios, nested_groups, mfa_required, kind, email_claim, session_hours) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
 			id, in.Mandant, in.Name, in.URL, ca, in.BindDN, enc, in.BaseDN, nb, nested, in.ZweiFaktor, in.Art, in.AdressClaim, sessionHours(in.SitzungStunden)); err != nil {
-			return 0, nil, err
+			return err
 		}
-		if err := s.saveDirChildren(ctx, tx, id, in.Mandant, &in); err != nil {
-			return 0, nil, err
+		if err := s.saveDirChildren(ctx, tx, id, in.Mandant, in); err != nil {
+			return err
 		}
 		tid := in.Mandant
-		return http.StatusCreated, map[string]any{"id": id},
-			audit(ctx, tx, &tid, "verzeichnis.angelegt", map[string]any{"name": in.Name, "url": in.URL, "domaenen": in.Domaenen})
+		if err := audit(ctx, tx, &tid, "verzeichnis.angelegt", map[string]any{"name": in.Name, "url": in.URL, "domaenen": in.Domaenen}); err != nil {
+			return err
+		}
+		if nach == nil {
+			return nil
+		}
+		return nach(tx, id)
 	})
 }
 

@@ -81,6 +81,10 @@ and access → Connections, address `/verwaltung/verbund`). Procedure, file form
 - **Prüfen** (check) sends a test message; it does not open a ticket.
 - **Trennen** (disconnect) revokes the token or deletes the channel immediately. Alert target and root certificate stay,
   because other channels may need them. Please disconnect in the other program as well.
+- **Suggestions from the installer:** If OpenWacht was installed together with other programs by an installer, it can suggest
+  the company directory (`verzeichnis`, LDAPS or OpenID Connect) and a menu with the other programs (`umschalter`). The
+  content is shown before you confirm, except for the password. A directory created this way requires the second factor for
+  all its accounts; you can change that at the connection afterwards.
 - **Separate machines:** request and answer can also be passed on as files (on the same page).
 
 Creating tokens and webhook channels by hand still works as before ([chapter 11](11-api-tokens.md),

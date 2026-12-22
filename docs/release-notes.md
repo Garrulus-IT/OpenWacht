@@ -9,6 +9,8 @@ in German with a translation in brackets. Links point to the [English handbook](
   access → Connections) requests from OpenPforte can be confirmed (read devices and state) and own requests made (send
   alerts as tickets). The key is only created after confirmation with a fresh code and is transferred encrypted. New
   command `openwacht verbund`, migration 0091 ([chapter 19](handbook/19-anbindungen.md#verbund-connecting-without-typing)).
+- **Connections: suggestions from an installer.** The company directory (LDAPS or OpenID Connect) and a menu with the other
+  programs arrive as suggestions and only need confirming. Migration 0092.
 - **Commands inside the container.** `openwacht einrichtungslink` and the other commands now find the database themselves
   inside the container.
 - **SNMPv3: missing rights on the device explained.** Instead of “Gerät meldet Fehler AuthorizationError” the message now

@@ -23,6 +23,7 @@ import (
 // gedacht sind (Oberfläche, persönliche Einstellungen, Verwaltung). Ihre
 // Antworten können sich ohne Ankündigung ändern.
 var openAPINichtBeschrieben = map[string]string{
+	"/api/v1/verbund/verweise":                "Menü der Oberfläche, nur Verweise",
 	"/api/v1/dashboard/layout":                "persönliches Layout der Oberfläche",
 	"/api/v1/hinweise":                        "Hinweise der Oberfläche",
 	"/api/v1/ich/alarm-mobilnummer":           "eigenes Konto; das technische Konto eines Tokens hat keine",

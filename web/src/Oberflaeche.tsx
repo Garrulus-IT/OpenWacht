@@ -10,6 +10,7 @@ import { Zeichen } from "./Zeichen";
 import { ErscheinungsbildSeite } from "./ErscheinungsbildSeite";
 import { MarkeRahmen, MarkenFusszeile, MarkenName, MarkenZeichen } from "./MarkeAnzeige";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Umschalter } from "./Umschalter";
 import { api, ApiError, type Ich, type Mandant } from "./api";
 import { Hosts } from "./Hosts";
 import { AlarmeSeite } from "./AlarmeSeite";
@@ -359,6 +360,7 @@ export function Oberflaeche({ ich, onAbmelden, onAbgelaufen, thema, onThema }: P
               <kbd className="kopf-suche-taste">Strg K</kbd>
             </button>
             <div className="kopf-rechts" ref={setKopfZiel} />
+            <Umschalter />
             {/* Mein Profil oben rechts (1.0.23), immer sichtbar */}
             <a
               className="kopf-person"

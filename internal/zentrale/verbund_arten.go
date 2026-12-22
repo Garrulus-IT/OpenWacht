@@ -10,6 +10,8 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
+	"net/netip"
 	"slices"
 	"strings"
 	"time"
@@ -55,6 +57,8 @@ var verbundArten []verbundArt
 
 func init() {
 	verbundArten = []verbundArt{
+		verbundVerzeichnisArt,
+		verbundUmschalter,
 		// Geräte, Sensoren und ihr Zustand, nur lesend.
 		{Art: "sensoren-lesen", Rolle: verbundAnbieter, Partner: []string{"openpforte"}, Extras: []verbundExtra{}, Braucht: map[string]string{},
 			ausstellen: verbundToken,
@@ -155,7 +159,11 @@ func verbundPartner(p string) string {
 }
 
 // verbundNetzFrei: Ist die Adresse als Alarmziel zugelassen und ihre Wurzel bekannt?
-func (s *Server) verbundNetzFrei(_ context.Context, z *verbundZeile) bool {
+func (s *Server) verbundNetzFrei(ctx context.Context, z *verbundZeile) bool {
+	if z.Ziel != "" { // Verzeichnis: Netzfreigabe statt Alarmziel
+		ips, err := verbundAdressen(ctx, z.Ziel)
+		return err == nil && !slices.ContainsFunc(ips, func(ip netip.Addr) bool { return !s.guard.Allowed(ip) })
+	}
 	if !s.alertTargets.AllowedURL(strings.TrimRight(*z.Adresse, "/") + "/") {
 		return false
 	}
@@ -172,11 +180,68 @@ func verbundWurzelBekannt(vorhanden, neu string) bool {
 	return true
 }
 
+func verbundAdressen(ctx context.Context, adresse string) ([]netip.Addr, error) {
+	art, wert, ok := verbundZiel(adresse)
+	if !ok {
+		return nil, badRequest("Adresse ungültig.")
+	}
+	if art == "netz" {
+		return []netip.Addr{netip.MustParsePrefix(wert).Addr()}, nil
+	}
+	ctx, cancel := context.WithTimeout(ctx, time.Second)
+	defer cancel()
+	ips, err := net.DefaultResolver.LookupNetIP(ctx, "ip", wert)
+	if err != nil || len(ips) == 0 {
+		return nil, badRequest("Der Name „" + wert + "“ lässt sich nicht auflösen.")
+	}
+	for i := range ips {
+		ips[i] = ips[i].Unmap()
+		// Ein Name, der auf den Server selbst oder auf Metadaten-Dienste zeigt,
+		// kommt nicht still in die Netzfreigabe; als IP-Adresse stünde das da.
+		if ips[i].IsLoopback() || ips[i].IsLinkLocalUnicast() || ips[i].IsUnspecified() || ips[i].IsMulticast() {
+			return nil, badRequest("Der Name „" + wert + "“ zeigt auf diesen Server selbst oder auf eine besondere Adresse. Bitte in der Netzfreigabe von Hand eintragen.")
+		}
+	}
+	return ips, nil
+}
+
+// verbundNetzErgaenzen: genau die Adressen dieses einen Ziels in die Netzfreigabe.
+func (s *Server) verbundNetzErgaenzen(ctx context.Context, tx pgx.Tx, z *verbundZeile) error {
+	if s.pinned(setNets) {
+		return badRequest("Die Netzfreigabe ist per Startoption gesetzt. Bitte dort ergänzen.")
+	}
+	ips, err := verbundAdressen(ctx, z.Ziel)
+	if err != nil {
+		return err
+	}
+	// Bisher nur der Vorgabewert: Was gilt, gilt weiter.
+	netze := prefixStrings(s.guard.Networks())
+	var eigene *[]string
+	if err := tx.QueryRow(ctx, `SELECT check_nets::text[] FROM openwacht.settings`).Scan(&eigene); err != nil {
+		return err
+	}
+	if eigene != nil {
+		netze = *eigene
+	}
+	for _, ip := range ips {
+		netze = append(netze, netip.PrefixFrom(ip, ip.BitLen()).String())
+	}
+	alle, err := parseNets(netze)
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, `UPDATE openwacht.settings SET check_nets = $1`, alle)
+	return err
+}
+
 // verbundNetzAufnehmen: genau dieses Alarmziel und, falls nötig, seine Wurzel.
 // Beides gilt für die ganze Installation und darf nur der Betreiber.
 func (s *Server) verbundNetzAufnehmen(ctx context.Context, tx pgx.Tx, z *verbundZeile) error {
 	if err := requireOperator(ctx, tx); err != nil {
 		return err
+	}
+	if z.Ziel != "" {
+		return s.verbundNetzErgaenzen(ctx, tx, z)
 	}
 	_, origin, err := alarm.NormalizeHookURL(strings.TrimRight(*z.Adresse, "/") + "/")
 	if err != nil {
